@@ -19,12 +19,15 @@
 - Never publish secrets, API keys, private identifiers, or operational credentials.
 - Desktop-first visual design must remain readable and playable on mobile.
 - Notebook execution is sequential and resource-conservative: no dev server during implementation gates, low process priority for install/check/build, and RAM/load checked before heavy commands.
+- Dependency build scripts are deny-by-default; only `esbuild` is allowlisted for Task 1.
 
 ---
 
 ## File Structure
 
+- `apps/mcf-forge/.gitignore` — generated-artifact boundary.
 - `apps/mcf-forge/package.json` — app scripts and dependencies.
+- `apps/mcf-forge/pnpm-workspace.yaml` — explicit dependency build-script allowlist.
 - `apps/mcf-forge/astro.config.mjs` — static Astro configuration.
 - `apps/mcf-forge/src/content.config.ts` — episode schema.
 - `apps/mcf-forge/src/content/episodes/*.md` — canonical public episode metadata/notes.
@@ -38,7 +41,9 @@
 ### Task 1: Scaffold the isolated Astro application
 
 **Files:**
+- Create: `apps/mcf-forge/.gitignore`
 - Create: `apps/mcf-forge/package.json`
+- Create: `apps/mcf-forge/pnpm-workspace.yaml`
 - Create: `apps/mcf-forge/astro.config.mjs`
 - Create: `apps/mcf-forge/tsconfig.json`
 - Create: `apps/mcf-forge/src/pages/index.astro`
