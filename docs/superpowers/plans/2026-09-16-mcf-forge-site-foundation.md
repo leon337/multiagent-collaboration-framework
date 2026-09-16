@@ -18,6 +18,7 @@
 - Local video is selected only when a verified local asset exists; otherwise use the verified Explainer source.
 - Never publish secrets, API keys, private identifiers, or operational credentials.
 - Desktop-first visual design must remain readable and playable on mobile.
+- Notebook execution is sequential and resource-conservative: no dev server during implementation gates, low process priority for install/check/build, and RAM/load checked before heavy commands.
 
 ---
 
@@ -82,7 +83,7 @@ Expected: FAIL with `ENOENT` for `src/pages/index.astro`.
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": { "astro": "latest" },
-  "devDependencies": { "@astrojs/check": "latest", "typescript": "latest" }
+  "devDependencies": { "@astrojs/check": "latest", "typescript": "6.0.3" }
 }
 ```
 
