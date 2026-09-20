@@ -1,0 +1,43 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MediaPlayer from '../../components/MediaPlayer.astro';
+import { selectMedia } from '../../lib/media.mjs';
+
+export async function getStaticPaths() {
+  const episodes = (await getCollection('episodes')).sort((a, b) => a.data.number - b.data.number);
+  return episodes.map((episode, index) => ({
+    params: { slug: episode.id.replace(/\.md$/, '') },
+    props: { episode, previous: episodes[index - 1] ?? null, next: episodes[index + 1] ?? null },
+  }));
+}
+
+type EpisodeEntry = CollectionEntry<'episodes'>;
+interface Props { episode: EpisodeEntry; previous: EpisodeEntry | null; next: EpisodeEntry | null; }
+const { episode, previous, next } = Astro.props as Props;
+const media = selectMedia(episode.data);
+const slugOf = (entry: EpisodeEntry) => entry.id.replace(/\.md$/, '');
+---
+<BaseLayout title={`${episode.data.title} — MCF Forge`} description={episode.data.description}>
+  <main class="container episode-page">
+    <a href="/">← Voltar para a trilha</a>
+    <p class="eyebrow">Episódio {String(episode.data.number).padStart(2, '0')} · {episode.data.durationTarget}</p>
+    <h1>{episode.data.title}</h1>
+    <p class="lead">{episode.data.description}</p>
+    <MediaPlayer media={media} title={episode.data.title} />
+
+    <nav aria-label="Capítulos" class="chapter-nav">
+      <strong>Capítulos</strong>
+      <ol>{episode.data.chapters.map((chapter, index) => <li><a href={`#chapter-${index + 1}`}>{chapter.title}</a></li>)}</ol>
+    </nav>
+
+    <section aria-labelledby="objectives"><h2 id="objectives">Você vai aprender</h2><ul>{episode.data.learningObjectives.map((item) => <li>{item}</li>)}</ul></section>
+    <section aria-labelledby="chapters"><h2 id="chapters">Capítulos</h2>{episode.data.chapters.map((chapter, index) => <article id={`chapter-${index + 1}`}><h3>{chapter.title}</h3><p>{chapter.summary}</p></article>)}</section>
+    <section aria-labelledby="concepts"><h2 id="concepts">Conceitos-chave</h2><ul>{episode.data.keyConcepts.map((item) => <li>{item}</li>)}</ul></section>
+
+    <nav aria-label="Navegação entre episódios" class="episode-nav">
+      <span>{previous ? <a href={`/episodes/${slugOf(previous)}/`}>← {previous.data.title}</a> : ''}</span>
+      <span>{next ? <a href={`/episodes/${slugOf(next)}/`}>{next.data.title} →</a> : ''}</span>
+    </nav>
+  </main>
+</BaseLayout>

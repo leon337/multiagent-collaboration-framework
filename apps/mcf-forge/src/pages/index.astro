@@ -1,20 +1,12 @@
 ---
-const title = 'MCF Forge — Engenharia de Agentes Governados';
-const tagline = 'Do primeiro MCP à construção de uma workstation remota, segura e operável por agentes de IA.';
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import EpisodeCard from '../components/EpisodeCard.astro';
+const episodes = (await getCollection('episodes')).sort((a, b) => a.data.number - b.data.number);
 ---
-
-<!doctype html>
-<html lang="pt-BR">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
-    <title>{title}</title>
-  </head>
-  <body>
-    <main>
-      <p>MCF Forge</p>
-      <h1>Engenharia de Agentes Governados</h1>
-      <p>{tagline}</p>
-    </main>
-  </body>
-</html>
+<BaseLayout title="MCF Forge — Engenharia de Agentes Governados" description="Do primeiro MCP à construção de uma workstation remota, segura e operável por agentes de IA.">
+  <main class="container">
+    <header class="hero"><p class="eyebrow">TEMPORADA 1 · MCF</p><h1>MCF Forge</h1><p class="hero-subtitle">Engenharia de Agentes Governados</p><p>Do primeiro MCP à construção de uma workstation remota, segura e operável por agentes de IA.</p></header>
+    <section aria-labelledby="trilha"><h2 id="trilha">Trilha de aprendizagem</h2><div class="episode-grid">{episodes.map((episode) => <EpisodeCard episode={episode} />)}</div></section>
+  </main>
+</BaseLayout>

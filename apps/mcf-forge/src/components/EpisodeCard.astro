@@ -1,0 +1,9 @@
+---
+import type { CollectionEntry } from 'astro:content';
+interface Props { episode: CollectionEntry<'episodes'>; }
+const { episode } = Astro.props;
+const statusLabels: Record<CollectionEntry<'episodes'>['data']['status'], string> = { planned: 'Planejado', producing: 'Em produção', published: 'Publicado', revised: 'Revisado' };
+const slug = episode.id.replace(/\.md$/, '');
+const statusLabel = statusLabels[episode.data.status];
+---
+<article class="episode-card"><p class="episode-meta">Episódio {String(episode.data.number).padStart(2, '0')} · {episode.data.durationTarget}</p><h3><a href={`/episodes/${slug}/`}>{episode.data.title}</a></h3><p>{episode.data.description}</p><span class={`status status-${episode.data.status}`}>{statusLabel}</span></article>

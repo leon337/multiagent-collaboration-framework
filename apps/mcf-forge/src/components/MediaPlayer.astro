@@ -1,0 +1,9 @@
+---
+const { media, title } = Astro.props;
+---
+<section class="media-frame" aria-label={`Vídeo: ${title}`}>
+  {media.kind === 'local' && <video controls preload="metadata"><source src={media.src} /></video>}
+  {media.kind === 'embed' && <iframe src={media.src} title={`Vídeo: ${title}`} loading="lazy" allowfullscreen></iframe>}
+  {media.kind === 'link' && <p><a href={media.src} target="_blank" rel="noreferrer">Assistir no Explainer</a></p>}
+  {media.kind === 'unavailable' && <p>Vídeo ainda não disponível</p>}
+</section>
