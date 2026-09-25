@@ -99,3 +99,38 @@ kbd{padding:.12rem .3rem;border:1px solid var(--strong);background:var(--surface
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+@media (max-width: 360px) {
+  .site-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.4rem;
+    padding-inline: 0.75rem;
+  }
+
+  .brand {
+    min-width: 0;
+  }
+
+  .brand-copy {
+    min-width: 0;
+  }
+
+  .brand small {
+    max-width: 118px;
+    overflow-wrap: anywhere;
+  }
+
+  .header-actions {
+    min-width: 0;
+    gap: 0.35rem;
+  }
+
+  .evidence-toggle {
+    padding-inline: 0.4rem;
+  }
+
+  .menu-toggle {
+    flex: 0 0 38px;
+    width: 38px;
+  }
+}
