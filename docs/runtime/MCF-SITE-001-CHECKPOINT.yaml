@@ -1,0 +1,14 @@
+mission_id: MCF-SITE-001
+phase_id: PHASE-MCF-SITE-001
+canonical_pack: artifacts/phases/PHASE-MCF-SITE-001
+state: QA_CONDITIONAL
+registration_mode: RETROSPECTIVE_RECONCILED
+candidate_sha: aec00e863f6ba040f5454b1e54d6fef47fb9eee0
+decision_authority: LEANDRO
+orchestrator: MESTRE
+claims_gate: PASS
+qa_gate: CONDITIONAL
+merge_authorized: false
+deploy_authorized: false
+publication_authorized: false
+next_action: "Resolve or explicitly govern unavailable Edge/Safari/Lighthouse coverage before release boundary."

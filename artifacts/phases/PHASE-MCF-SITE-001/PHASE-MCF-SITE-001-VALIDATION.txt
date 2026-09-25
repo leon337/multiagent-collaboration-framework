@@ -1,0 +1,27 @@
+MCF-SITE-001 VALIDATION
+candidate=aec00e863f6ba040f5454b1e54d6fef47fb9eee0
+smoke=PASS_12_OF_12
+syntax_app_js=PASS
+syntax_data_js=PASS
+syntax_smoke_mjs=PASS
+chrome_320=PASS_STABLE
+chrome_375=PASS_STABLE
+chrome_390=PASS_STABLE
+chrome_430=PASS_STABLE
+chrome_1280=PASS_STABLE
+chrome_1440=PASS_STABLE
+chrome_1920=PASS_STABLE
+firefox_1360=PASS_VISUAL
+firefox_320=PASS_VISUAL
+mobile_menu=PASS
+evidence_mode=PASS
+human_gate=PASS
+reduced_motion=PASS
+keyboard_initial_focus=PASS
+minimum_sampled_contrast_ratio=5.51
+javascript_exceptions=0
+claims_gate=PASS
+qa_gate=CONDITIONAL
+merge_authorized=false
+deploy_authorized=false
+publication_authorized=false

@@ -1,0 +1,28 @@
+MCF-SITE-001 FULL VALIDATION NOTES
+
+Executed locally on LEANDRO notebook.
+
+Chrome:
+- stable layout measurement waited for document.readyState=complete, double requestAnimationFrame and two samples per viewport;
+- 320/375/390/430/1280/1440/1920: document/body scrollWidth <= clientWidth;
+- mobile menu opens and exposes Mission Trace, Especialistas, Governança;
+- Evidence Mode semantic state changes;
+- HUMAN_GATE exposes the automation boundary and acknowledgement changes state;
+- skip-link target exists;
+- prefers-reduced-motion reduce observed;
+- initial Tab sequence exposes visible focus;
+- sampled contrast ratios: 11.9, 9.32, 9.69, 9.69, 5.51, 8.95;
+- runtime exceptions: 0;
+- network finding: favicon.ico 404 only.
+
+Firefox 146:
+- 1360x768 render produced;
+- 320x844 render produced;
+- no structural break visible in inspected renders.
+
+Unavailable/not executed:
+- Edge;
+- Safari;
+- Lighthouse CLI / formal performance/SEO audit.
+
+No absent coverage was promoted to PASS by inference.

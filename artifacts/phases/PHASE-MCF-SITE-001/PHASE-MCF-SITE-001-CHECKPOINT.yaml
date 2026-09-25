@@ -1,0 +1,57 @@
+mission_id: MCF-SITE-001
+phase_id: PHASE-MCF-SITE-001
+state: QA_CONDITIONAL
+registered_at: "2026-09-25T06:34:19-03:00"
+registration_mode: RETROSPECTIVE_RECONCILED
+branch: feat/mcf-showcase-site-001
+candidate_sha: aec00e863f6ba040f5454b1e54d6fef47fb9eee0
+decision_authority: LEANDRO
+orchestrator: MESTRE
+selected_agents: [Emily, Sofia, Patrícia, Rafael, Renato, Eduardo]
+product:
+  path: apps/mcf-showcase
+  runtime_dependencies_external: false
+  live_telemetry: false
+  observed_at: null
+validation:
+  smoke: "PASS 12/12"
+  javascript_syntax: PASS
+  data_syntax: PASS
+  smoke_syntax: PASS
+  chrome_stable_viewports: {"320": PASS, "375": PASS, "390": PASS, "430": PASS, "1280": PASS, "1440": PASS, "1920": PASS}
+  firefox_1360_render: PASS_VISUAL
+  firefox_320_render: PASS_VISUAL
+  mobile_menu: PASS
+  evidence_mode: PASS
+  human_gate: PASS
+  reduced_motion: PASS
+  keyboard_initial_focus: PASS
+  minimum_sampled_contrast_ratio: 5.51
+  javascript_exceptions: 0
+gates:
+  claims: {agent: Emily, state: PASS, candidate_sha: "aec00e863f6ba040f5454b1e54d6fef47fb9eee0"}
+  qa:
+    agent: Renato
+    state: CONDITIONAL
+    candidate_sha: "aec00e863f6ba040f5454b1e54d6fef47fb9eee0"
+    resolved_findings: ["P1 horizontal overflow at 320px"]
+    remaining_coverage: [Edge, Safari, Lighthouse/performance/SEO]
+  adversarial:
+    agent: Patrícia
+    state: PARTIAL_RETEST
+    fixed: ["HUMAN_GATE / Mission Trace self-explanation"]
+    still_open_qualitative: ["secondary contrast visual risk; objective samples pass >= 5.51:1", "Evidence Mode purpose not fully self-explanatory from static screenshot"]
+    not_verifiable_by_her_available_renders: ["mobile navigation", "mobile MCF expansion", "mobile hero dominance"]
+    reconciled_with_runtime_evidence: ["mobile menu functional PASS", "mobile MCF expansion visible in browser render", "stable 320px geometry PASS"]
+known_findings:
+  - id: FAVICON-404
+    severity: P3
+    blocking: false
+    status: OPEN
+    evidence: "Chrome network log returned 404 for /favicon.ico."
+release_boundary:
+  merge_authorized: false
+  deploy_authorized: false
+  publication_authorized: false
+  qa_full_pass: false
+next_action: "LEANDRO decides whether unavailable QA coverage must be executed in another environment or formally waived; no merge/deploy by inference."

@@ -1,0 +1,13 @@
+MCF Showcase smoke: PASS (12/12)
+title PASS
+viewport PASS
+skip PASS
+evidence PASS
+HUMAN_GATE PASS
+trace PASS
+motion PASS
+deps PASS
+placeholders PASS
+
+Command:
+node apps/mcf-showcase/tests/smoke.mjs

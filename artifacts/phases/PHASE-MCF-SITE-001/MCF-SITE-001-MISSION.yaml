@@ -1,0 +1,432 @@
+mission_contract:
+  mission_id: MCF-SITE-001
+  parent_mission_id: null
+  phase_id: PHASE-MCF-SITE-001
+  title: "Showcase Web do Multiagent Collaboration Framework"
+  objective: "Criar no notebook de LEANDRO, usando VS Code e os seis agentes especializados coordenados pelo MESTRE, uma aplicação Web premium, moderna, auditável e tecnicamente defensável para apresentar o MCF."
+  expected_outcome: "Showcase funcional do MCF com narrativa de missão, HUMAN_GATE, Evidence Mode, papéis canônicos destacados, autoridade humana explícita, conteúdo estático versionado e evidência de QA suficiente para qualificar um candidato sem inventar claims ou telemetria."
+  scope:
+    - "Aplicação estática em apps/mcf-showcase"
+    - "Arquitetura e narrativa de produto"
+    - "Mission Trace interativo"
+    - "HUMAN_GATE explicativo e interativo"
+    - "Evidence Mode"
+    - "Seis papéis destacados: Emily, Sofia, Patrícia, Rafael, Renato e Eduardo"
+    - "Modelo de autoridade com LEANDRO como autoridade humana final e MESTRE como orquestrador"
+    - "Contrato estático window.MCF_SHOWCASE_DATA"
+    - "Responsividade, acessibilidade básica, reduced motion e teclado"
+    - "QA em Chrome e Firefox disponíveis no notebook"
+    - "Auditoria de claims e reconciliação da missão"
+  out_of_scope:
+    - "Backend de produção"
+    - "CMS"
+    - "Telemetria live"
+    - "Polling ou heartbeat"
+    - "Deploy"
+    - "Merge em main"
+    - "Publicação oficial"
+    - "Fabricar cobertura Edge, Safari ou Lighthouse ausentes no notebook"
+  inputs:
+    - "Instrução de LEANDRO para MESTRE + seis agentes criarem o site"
+    - "Instrução de LEANDRO para usar notebook e VS Code"
+    - "Instrução de LEANDRO para reconciliar antes de continuar"
+    - "Instrução de LEANDRO para registrar formalmente a missão no MCF"
+  source_of_truth:
+    - "branch feat/mcf-showcase-site-001"
+    - "candidate aec00e863f6ba040f5454b1e54d6fef47fb9eee0"
+    - "apps/mcf-showcase/"
+    - "apps/mcf-showcase/MISSION-RECONCILIATION.md"
+    - "apps/mcf-showcase/CLAIMS-AUDIT.md"
+    - "apps/mcf-showcase/ARCHITECTURE.md"
+    - "apps/mcf-showcase/PREMORTEM.md"
+    - "apps/mcf-showcase/tests/smoke.mjs"
+    - "artifacts/phases/PHASE-MCF-SITE-001/"
+  assumptions:
+    - "O showcase é uma apresentação do framework, não uma superfície de telemetria live."
+    - "Os seis agentes destacados são papéis canônicos; isso não implica seis modelos independentes."
+    - "Papéis/contratos canônicos não equivalem a igual número de modelos independentes."
+  acceptance_criteria:
+    - "Aplicação abre localmente sem dependências externas de runtime."
+    - "Smoke test retorna PASS 12/12."
+    - "app.js, data.js e smoke.mjs passam syntax check."
+    - "Chrome sem overflow nos viewports 320, 375, 390, 430, 1280, 1440 e 1920 após estabilização."
+    - "Menu mobile expõe Mission Trace, Especialistas e Governança."
+    - "Evidence Mode alterna estado semanticamente."
+    - "HUMAN_GATE interrompe progressão e exige acknowledgement humano."
+    - "prefers-reduced-motion é respeitado."
+    - "Foco inicial por teclado é visível."
+    - "Contraste amostrado mínimo >= 4.5:1."
+    - "Firefox renderiza desktop e 320px sem quebra estrutural visível."
+    - "Zero exceções JavaScript no candidato validado."
+    - "Emily aprova claims para o SHA candidato exato."
+    - "QA não promove cobertura ausente a PASS por inferência."
+  authorizations:
+    - "LEANDRO autorizou a criação do showcase usando MESTRE e os seis agentes."
+    - "LEANDRO autorizou uso do notebook e VS Code para a missão."
+    - "LEANDRO autorizou a reconciliação e continuidade."
+    - "LEANDRO autorizou o registro formal da missão no MCF."
+  prohibitions:
+    - "Sem merge automático."
+    - "Sem deploy ou publicação sem autorização explícita de LEANDRO."
+    - "Sem claims de telemetria live."
+    - "Sem inventar resultados de navegadores ou ferramentas indisponíveis."
+    - "Sem substituir autoridade humana final."
+  risk_class: B
+  current_state: EM_EXECUCAO
+  cycle: 2
+  selected_agents:
+    - MESTRE
+    - Emily
+    - Sofia
+    - Patrícia
+    - Rafael
+    - Renato
+    - Eduardo
+  decision_authority: LEANDRO
+  human_escalation_triggers:
+    - "merge"
+    - "deploy"
+    - "publicação"
+    - "expansão material de escopo"
+    - "qualquer decisão que altere claims aprovados"
+  phase_artifact_directory: artifacts/phases/PHASE-MCF-SITE-001
+
+communication_contract:
+  voice_checkpoints:
+    enabled: false
+    speaker_agent: MESTRE
+    transport: voicehub
+    preferred_delivery: rendered_audio
+    preferred_voice_profile: clear
+    fallback_delivery: speech_tts
+    non_blocking: true
+    deduplicate: true
+    emit_on: []
+    require_new_human_permission_for_reversible_steps: false
+    rendered_audio_directory: ~/.cache/voicehub-linux/generated
+    checkpoint_command: mcf-voice-checkpoint
+    evidence_fields: []
+
+human_delegation_firewall:
+  mode: TEAM_FIRST
+  human_as_executing_agent: false
+  team_execution_attempted: true
+  attempted_actions:
+    - "Arquitetura por Sofia"
+    - "Implementação por Rafael"
+    - "Debug e pre-mortem por Patrícia"
+    - "QA por Renato"
+    - "Contrato de dados por Eduardo"
+    - "Auditoria independente por Emily"
+    - "Orquestração, reconciliação e integração por MESTRE"
+  evidence:
+    - "apps/mcf-showcase/ARCHITECTURE.md"
+    - "apps/mcf-showcase/PREMORTEM.md"
+    - "apps/mcf-showcase/tests/TESTPLAN.md"
+    - "apps/mcf-showcase/CLAIMS-AUDIT.md"
+    - "apps/mcf-showcase/data.js"
+    - "candidate aec00e863f6ba040f5454b1e54d6fef47fb9eee0"
+  tool_limitation: "Edge, Safari e Lighthouse CLI indisponíveis no notebook durante a validação."
+  fallback_exhausted: false
+  intervention_required: false
+  leo_approved: true
+  human_action_count: 0
+  return_to_team_defined: true
+
+selection:
+  available_agents: 29
+  selected: [MESTRE, Emily, Sofia, Patrícia, Rafael, Renato, Eduardo]
+  justifications:
+    - "MESTRE: orquestração, reconciliação, integração e gates."
+    - "Sofia: arquitetura de software e arquitetura de informação."
+    - "Rafael: implementação frontend."
+    - "Patrícia: debugging, pré-mortem e revisão adversarial sem implementar correções."
+    - "Renato: critérios de aceite, smoke e QA."
+    - "Eduardo: contrato de dados e boundary de telemetria."
+    - "Emily: auditoria independente de claims e credibilidade."
+  initial_execution_order:
+    - "Especialistas em paralelo por contrato"
+    - "MESTRE reconcilia entregas"
+    - "Rafael implementa deltas confirmados"
+    - "Renato retesta"
+    - "Emily fecha claims gate"
+  control_agents:
+    Augusto: {required: false, reason: "Observabilidade formal não foi requisito desta missão."}
+    Beatriz: {required: false, reason: "Avaliação scorecard dos agentes não foi requisito desta missão."}
+    Miriam: {required: false, reason: "Gestão formal adicional de conhecimento não foi requisito inicial."}
+    Julia: {required: false, reason: "Não houve mudança de governança do framework."}
+
+chronological_execution:
+  - sequence: 1
+    cycle: 1
+    agent: MESTRE
+    activity_title: "Abrir ambiente real e distribuir sub-missões"
+    input_received: "Criar site premium do MCF usando notebook, VS Code e seis agentes."
+    action_executed: "Criou worktree isolado, abriu VS Code e distribuiu trabalho por especialidade."
+    tool_or_resource: "SentinelX + Dual Browser + VS Code"
+    evidence_observed: ["branch feat/mcf-showcase-site-001", "worktree /home/leo/mcf-workspaces/site/multiagent-collaboration-framework"]
+    result_and_analysis: "Ambiente isolado e equipe ativada."
+    decision_and_delivery: ["MESTRE permanece orquestrador; especialistas produzem por contrato."]
+    handoff_id: H-001
+  - sequence: 2
+    cycle: 1
+    agent: Sofia
+    activity_title: "Arquitetura"
+    input_received: "Showcase premium, não genérico."
+    action_executed: "Definiu arquitetura de informação, componentes e estados."
+    tool_or_resource: "Dual Browser"
+    evidence_observed: ["apps/mcf-showcase/ARCHITECTURE.md"]
+    result_and_analysis: "Arquitetura materializada."
+    decision_and_delivery: ["Zero dependências externas de runtime."]
+    handoff_id: H-002
+  - sequence: 3
+    cycle: 1
+    agent: Rafael
+    activity_title: "Implementação inicial"
+    input_received: "Arquitetura e requisitos."
+    action_executed: "Implementou index.html, styles.css e app.js."
+    tool_or_resource: "Dual Browser + VS Code worktree"
+    evidence_observed: ["apps/mcf-showcase/index.html", "apps/mcf-showcase/styles.css", "apps/mcf-showcase/app.js"]
+    result_and_analysis: "Primeiro candidato funcional criado."
+    decision_and_delivery: ["Submeter a QA e auditoria."]
+    handoff_id: H-003
+  - sequence: 4
+    cycle: 1
+    agent: Eduardo
+    activity_title: "Contrato de dados"
+    input_received: "Evitar claims de live telemetry."
+    action_executed: "Definiu window.MCF_SHOWCASE_DATA estático."
+    tool_or_resource: "Dual Browser"
+    evidence_observed: ["apps/mcf-showcase/data.js"]
+    result_and_analysis: "live=false e observedAt=null preservados."
+    decision_and_delivery: ["UI deve consumir dados estáticos sem polling."]
+    handoff_id: H-004
+  - sequence: 5
+    cycle: 1
+    agent: Renato
+    activity_title: "QA inicial"
+    input_received: "Candidato inicial."
+    action_executed: "Criou smoke/test plan, corrigiu falsos negativos e definiu gate."
+    tool_or_resource: "Dual Browser + Node + browser tests"
+    evidence_observed: ["apps/mcf-showcase/tests/smoke.mjs", "apps/mcf-showcase/tests/TESTPLAN.md"]
+    result_and_analysis: "Smoke estabilizado em PASS 12/12."
+    decision_and_delivery: ["Retestar deltas em browser real."]
+    handoff_id: H-005
+  - sequence: 6
+    cycle: 1
+    agent: Patrícia
+    activity_title: "Pré-mortem e revisão adversarial"
+    input_received: "Renders reais desktop/mobile."
+    action_executed: "Identificou navegação mobile, autoexplicação do gate e riscos visuais."
+    tool_or_resource: "Dual Browser"
+    evidence_observed: ["apps/mcf-showcase/PREMORTEM.md"]
+    result_and_analysis: "Findings enviados ao implementador sem Patrícia implementar correções."
+    decision_and_delivery: ["Rafael corrige somente defeitos confirmados."]
+    handoff_id: H-006
+  - sequence: 7
+    cycle: 1
+    agent: Emily
+    activity_title: "Auditoria de claims"
+    input_received: "Renders e contrato de dados."
+    action_executed: "Auditou claims e separou papéis canônicos de modelos independentes."
+    tool_or_resource: "Dual Browser"
+    evidence_observed: ["apps/mcf-showcase/CLAIMS-AUDIT.md"]
+    result_and_analysis: "Claims defensáveis; sem telemetria live fabricada."
+    decision_and_delivery: ["Gate de claims vinculado a SHA exato."]
+    handoff_id: H-007
+  - sequence: 8
+    cycle: 2
+    agent: MESTRE
+    activity_title: "Reconciliação de missão"
+    input_received: "LEANDRO ordenou reconciliar antes de continuar."
+    action_executed: "Coletou respostas, comparou worktree, renders e testes e definiu somente deltas pendentes."
+    tool_or_resource: "SentinelX + Dual Browser + Git"
+    evidence_observed: ["apps/mcf-showcase/MISSION-RECONCILIATION.md"]
+    result_and_analysis: "Trabalho repetido foi evitado e o estado real foi preservado."
+    decision_and_delivery: ["Continuar por deltas comprovados."]
+    handoff_id: H-008
+  - sequence: 9
+    cycle: 2
+    agent: Rafael
+    activity_title: "Delta R2"
+    input_received: "Findings confirmados + integração data.js."
+    action_executed: "Integração do contrato de dados e correções responsivas/semânticas."
+    tool_or_resource: "Dual Browser + VS Code worktree"
+    evidence_observed: ["commit dff09bf2e518ac15e7593e9aa4b9fa440ec20834"]
+    result_and_analysis: "Candidato R2 criado."
+    decision_and_delivery: ["Submeter a reteste."]
+    handoff_id: H-009
+  - sequence: 10
+    cycle: 2
+    agent: Renato
+    activity_title: "Finding P1 em 320px"
+    input_received: "Candidato R2."
+    action_executed: "Classificou overflow real em 320px como P1 BLOCKING."
+    tool_or_resource: "Chrome CDP"
+    evidence_observed: ["header excedia viewport antes da correção"]
+    result_and_analysis: "Critério objetivo: scrollWidth <= clientWidth."
+    decision_and_delivery: ["Retornar somente o P1 a Rafael."]
+    handoff_id: H-010
+  - sequence: 11
+    cycle: 2
+    agent: Rafael
+    activity_title: "Correção P1 320px"
+    input_received: "Critério de aceite objetivo de Renato."
+    action_executed: "Aplicou CSS isolado <=360px."
+    tool_or_resource: "VS Code worktree"
+    evidence_observed: ["commit aec00e863f6ba040f5454b1e54d6fef47fb9eee0"]
+    result_and_analysis: "Header contido em 320px."
+    decision_and_delivery: ["Reexecutar matriz estabilizada."]
+    handoff_id: H-011
+  - sequence: 12
+    cycle: 2
+    agent: MESTRE
+    activity_title: "Validação e gates do candidato"
+    input_received: "Correção P1."
+    action_executed: "Executou Chrome/Firefox, smoke, sintaxe, contraste, reduced motion, teclado, DOM/data e coletou gates."
+    tool_or_resource: "SentinelX + Chrome CDP + Firefox headless + Node"
+    evidence_observed:
+      - "Smoke PASS 12/12"
+      - "Chrome 320/375/390/430/1280/1440/1920 sem overflow estável"
+      - "Firefox 1360 e 320 sem quebra estrutural visível"
+      - "Emily claims PASS para aec00e863f6ba040f5454b1e54d6fef47fb9eee0"
+      - "Renato QA CONDITIONAL para aec00e863f6ba040f5454b1e54d6fef47fb9eee0"
+    result_and_analysis: "Sem bloqueador conhecido; QA permanece CONDITIONAL apenas por cobertura Edge/Safari/Lighthouse indisponível."
+    decision_and_delivery: ["Não promover cobertura ausente a PASS.", "Não mergear ou deployar sem LEANDRO."]
+    handoff_id: H-012
+
+handoffs:
+  - handoff_id: H-012
+    mission_id: MCF-SITE-001
+    parent_mission_id: null
+    phase_id: PHASE-MCF-SITE-001
+    cycle: 2
+    from: MESTRE
+    to: LEANDRO
+    objective_state: EM_EXECUCAO
+    delivered: ["candidate aec00e863f6ba040f5454b1e54d6fef47fb9eee0", "formal mission registration pack"]
+    evidence: ["Smoke PASS 12/12", "Emily claims PASS", "Renato QA CONDITIONAL"]
+    decisions: ["merge não autorizado", "deploy não autorizado"]
+    open_findings: ["Edge não executado", "Safari não executado", "Lighthouse/performance/SEO não executado", "favicon.ico 404 P3 não bloqueante"]
+    blockers: []
+    next_action: "Decidir se cobertura ausente deve ser executada em outro ambiente ou formalmente dispensada por governança."
+    acceptance_for_next_action: "Decisão explícita de LEANDRO ou nova evidência de cobertura."
+    return_to: MESTRE
+    continue_in_same_response: false
+
+objective_cycles:
+  - cycle: 1
+    hypothesis_or_task: "Criar primeira implementação premium."
+    action: "Arquitetura + implementação + QA + dados + auditoria em paralelo."
+    evidence: ["apps/mcf-showcase/"]
+    result: "Primeiro candidato produzido e revisado."
+    progress_against_acceptance: ["funcionalidade principal presente", "smoke criado"]
+    remaining_gaps: ["deltas de QA e integração"]
+    next_decision: "Executar R2."
+  - cycle: 2
+    hypothesis_or_task: "Corrigir somente deltas confirmados e qualificar candidato."
+    action: "R2, finding P1, correção 320px e reteste estabilizado."
+    evidence: ["candidate aec00e863f6ba040f5454b1e54d6fef47fb9eee0", "Chrome/Firefox local", "smoke 12/12"]
+    result: "Candidato sem bloqueador conhecido e com QA CONDITIONAL."
+    progress_against_acceptance: ["P1 320px resolvido", "claims PASS", "interações críticas validadas"]
+    remaining_gaps: ["Edge", "Safari", "Lighthouse/performance/SEO"]
+    next_decision: "Governança sobre cobertura ausente."
+
+phase_traceability_pack:
+  directory: artifacts/phases/PHASE-MCF-SITE-001
+  required_files:
+    plan: {path: PHASE-MCF-SITE-001-PLAN.md, status: PRESENTE}
+    report: {path: PHASE-MCF-SITE-001-REPORT.md, status: PRESENTE}
+    validation: {path: PHASE-MCF-SITE-001-VALIDATION.txt, status: PRESENTE}
+    validation_full: {path: PHASE-MCF-SITE-001-VALIDATION-FULL.txt, status: PRESENTE}
+    smoke: {path: PHASE-MCF-SITE-001-SMOKE.txt, status: PRESENTE}
+    checkpoint: {path: PHASE-MCF-SITE-001-CHECKPOINT.yaml, status: PRESENTE}
+    decisions: {path: PHASE-MCF-SITE-001-DECISIONS.md, status: PRESENTE}
+    manifest: {path: PHASE-MCF-SITE-001-ARTIFACT-MANIFEST.sha256, status: PRESENTE}
+    readme: {path: README.md, status: PRESENTE}
+  conditional_files: []
+  integrity_verified: true
+  package_delivery_reference: "candidate aec00e863f6ba040f5454b1e54d6fef47fb9eee0"
+
+observability:
+  agent: Augusto
+  mission_trace: ["mission retrospectively registered after explicit LEANDRO request", "reconciliation preserved actual chronological evidence"]
+  chronological_order_verified: true
+  retrospective_summary_used_as_execution: false
+  handoff_failures: ["Alguns anexos R2 não chegaram inicialmente a Patrícia; estado foi tratado como NOT_VERIFIABLE até nova evidência."]
+  recoveries: ["Renders existentes foram reutilizados quando disponíveis para evitar repetição.", "Medição transitória de overflow pós-patch foi rejeitada; reteste estabilizado substituiu a amostra."]
+  loop_efficiency_findings: ["Reconciliação antes de novos handoffs evitou repetição de trabalho."]
+  human_operator_actions: 0
+  team_attempt_before_human_verified: true
+  alerts: []
+
+agent_evaluation:
+  agent: Beatriz
+  applicable: false
+  criteria: []
+  scenarios: []
+  scorecard: []
+  regressions: []
+  verdict: NAO_APLICAVEL
+
+knowledge_management:
+  agent: Miriam
+  applicable: true
+  source_of_truth_map:
+    - "Mission contract -> artifacts/phases/PHASE-MCF-SITE-001/MCF-SITE-001-MISSION.yaml"
+    - "Product code -> apps/mcf-showcase/"
+    - "Current candidate -> aec00e863f6ba040f5454b1e54d6fef47fb9eee0"
+  provenance: ["Agent responses collected from Dual Browser and materialized into worktree artifacts.", "Browser evidence generated locally on LEANDRO notebook."]
+  contradictions: ["Initial mission execution preceded canonical registration; this pack is the formal retrospective registration."]
+  precedence_decisions: ["Materialized data.js wins over earlier speculative property names in agent reviews.", "Stable browser measurements win over transient pre-layout samples."]
+  context_package: ["apps/mcf-showcase/MISSION-RECONCILIATION.md", "artifacts/phases/PHASE-MCF-SITE-001/"]
+  checkpoint_recoverability_verified: true
+
+governance:
+  agent: Julia
+  applicable: true
+  risk_classification: B
+  responsibilities: ["LEANDRO retains final authority.", "MESTRE orchestrates and reconciles.", "Specialists remain bounded by role contracts."]
+  permissions_and_limits: ["Implementation and local validation authorized.", "Merge not authorized.", "Deploy/publication not authorized."]
+  supervision_requirements: ["HUMAN_GATE before merge/deploy/publication."]
+  hdf_compliance: PASS
+  compliance_findings: []
+  verdict: PASS
+
+audit:
+  agent: Emily
+  applicable: true
+  evidence_reviewed: ["Rendered candidate", "CLAIMS-AUDIT.md", "data.js static telemetry boundary", "candidate aec00e863f6ba040f5454b1e54d6fef47fb9eee0"]
+  execution_sequence_verified: true
+  phase_pack_verified: false
+  hdf_verified: true
+  findings: []
+  verdict: PASS_CLAIMS
+
+leo_gate:
+  decision: PENDENTE
+  justification: "LEANDRO autorizou execução e registro, mas não autorizou merge, deploy ou publicação."
+  execution_sequence_accepted: false
+  phase_traceability_pack_accepted: false
+  hdf_accepted: true
+  next_state: EM_EXECUCAO
+  next_action: "Aguardar decisão sobre cobertura QA ausente e posterior boundary de merge/deploy."
+  responsible: MESTRE
+  escalate_to_leandro: true
+
+mission_closeout:
+  mission_id: MCF-SITE-001
+  phase_id: PHASE-MCF-SITE-001
+  final_state: EM_EXECUCAO
+  objective_met: true
+  acceptance_results: ["Produto funcional: PASS", "Smoke: PASS 12/12", "Claims: PASS", "QA: CONDITIONAL"]
+  artifacts: ["apps/mcf-showcase/", "candidate aec00e863f6ba040f5454b1e54d6fef47fb9eee0"]
+  phase_traceability_pack: ["artifacts/phases/PHASE-MCF-SITE-001/"]
+  evidence: ["Chrome stable viewport matrix PASS", "Firefox render PASS visual", "No JS exceptions"]
+  unresolved_findings: ["Edge not executed", "Safari not executed", "Lighthouse/performance/SEO not executed", "favicon.ico 404 P3 non-blocking"]
+  blockers: []
+  leo_decision: ""
+  human_action_required: true
+  human_action_count: 0
+  next_action: "Governance decision on unavailable QA coverage before any release boundary."
+  checkpoint_recipient: LEANDRO
