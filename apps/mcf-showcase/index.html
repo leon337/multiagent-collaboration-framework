@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MCF — Multiagent Collaboration Framework. Coordenação governada, rastreável e orientada por evidência.">
+  <meta name="color-scheme" content="dark">
+  <title>MCF — Multiagent Collaboration Framework</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Ir para o conteúdo</a>
+
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="MCF — Multiagent Collaboration Framework — início">
+      <span class="brand-mark" aria-hidden="true">M</span>
+      <span class="brand-copy">
+        <strong>MCF</strong>
+        <small>Multiagent Collaboration Framework</small>
+      </span>
+    </a>
+
+    <nav class="primary-nav" aria-label="Navegação principal">
+      <a href="#trace">Mission Trace</a>
+      <a href="#roles">Especialistas</a>
+      <a href="#governance">Governança</a>
+    </nav>
+
+    <div class="header-actions">
+      <button
+        class="evidence-toggle"
+        id="evidence-toggle"
+        type="button"
+        role="switch"
+        aria-checked="false"
+        aria-label="Evidence Mode desativado — mostra contexto de evidência da demonstração"
+        aria-describedby="evidence-purpose"
+      >
+        <span class="toggle-indicator" aria-hidden="true"></span>
+        <span class="evidence-label">Evidence</span>
+        <span class="evidence-state" id="evidence-state">OFF</span>
+        <kbd>E</kbd>
+      </button>
+
+      <button
+        class="menu-toggle"
+        id="menu-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="mobile-nav"
+        aria-label="Abrir navegação"
+      >
+        <span aria-hidden="true"></span>
+        <span aria-hidden="true"></span>
+        <span aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Navegação móvel" hidden>
+      <a href="#trace">Mission Trace</a>
+      <a href="#roles">Especialistas</a>
+      <a href="#governance">Governança</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">GOVERNED MULTIAGENT EXECUTION</p>
+        <h1 id="hero-title">
+          Não apenas agentes.<br>
+          <em>Coordenação verificável.</em>
+        </h1>
+        <p class="hero-lead">
+          Um framework para transformar objetivos em missões governadas:
+          especialistas explícitos, handoffs rastreáveis, autoridade humana
+          preservada e evidência vinculada à execução.
+        </p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#trace">Explorar uma missão <span aria-hidden="true">↘</span></a>
+          <a class="button button-quiet" href="#governance">Ver autoridade</a>
+        </div>
+        <p class="evidence-note evidence-only" id="evidence-purpose">
+          EVIDENCE MODE // Expõe contexto de evidência desta demonstração.
+          Não representa telemetria ao vivo.
+        </p>
+      </div>
+
+      <aside class="hero-system" aria-label="Modelo operacional resumido">
+        <div class="system-label"><span>MISSION / CONTROL PLANE</span><span>01</span></div>
+        <ol class="system-flow">
+          <li><span class="flow-index">01</span><div><strong>OBJECTIVE</strong><small>intenção humana</small></div></li>
+          <li><span class="flow-index">02</span><div><strong>ORCHESTRATE</strong><small>missão + especialistas</small></div></li>
+          <li><span class="flow-index">03</span><div><strong>EXECUTE</strong><small>boundary + handoffs</small></div></li>
+          <li class="flow-gate"><span class="flow-index">04</span><div><strong>HUMAN_GATE</strong><small>automação para; humano autoriza</small></div></li>
+          <li><span class="flow-index">05</span><div><strong>EVIDENCE</strong><small>validar antes de declarar</small></div></li>
+        </ol>
+        <div class="system-footer"><span>OBJECTIVE → EVIDENCE</span><span class="pulse" aria-hidden="true"></span></div>
+      </aside>
+    </section>
+
+    <section class="principles" aria-label="Princípios do MCF">
+      <article><span>01</span><h2>Competência explícita</h2><p>O especialista é selecionado pelo trabalho que precisa ser feito.</p></article>
+      <article><span>02</span><h2>Autoridade delimitada</h2><p>Delegação operacional não substitui a autoridade humana final.</p></article>
+      <article><span>03</span><h2>Evidência primeiro</h2><p>Execução e sucesso precisam ser sustentados por evidência verificável.</p></article>
+    </section>
+
+    <section class="trace-section" id="trace" aria-labelledby="trace-title">
+      <header class="section-heading">
+        <div><p class="eyebrow">INTERACTIVE / MISSION TRACE</p><h2 id="trace-title">Veja a missão tomar forma.</h2></div>
+        <p>Percorra uma demonstração do fluxo. O HUMAN_GATE deixa explícito onde a progressão automatizada precisa parar para uma decisão humana.</p>
+      </header>
+
+      <div class="trace-layout">
+        <ol class="trace-nav" aria-label="Etapas da missão">
+          <li><button class="trace-step is-active" type="button" data-step="0"><span>01</span><span><strong>Intake</strong><small>Objetivo recebido</small></span></button></li>
+          <li><button class="trace-step" type="button" data-step="1"><span>02</span><span><strong>Orchestration</strong><small>Coordenação</small></span></button></li>
+          <li><button class="trace-step" type="button" data-step="2"><span>03</span><span><strong>Specialist work</strong><small>Execução delimitada</small></span></button></li>
+          <li><button class="trace-step gate-step" type="button" data-step="3"><span>04</span><span><strong>HUMAN_GATE</strong><small>Autorização requerida</small></span></button></li>
+          <li><button class="trace-step" type="button" data-step="4"><span>05</span><span><strong>Evidence</strong><small>Resultado verificável</small></span></button></li>
+        </ol>
+
+        <article class="trace-console" aria-live="polite" aria-atomic="true">
+          <div class="console-topbar"><span>TRACE / DEMONSTRATION</span><span id="trace-counter">01 / 05</span></div>
+          <div class="console-body">
+            <p class="console-kicker" id="trace-kicker">MISSION_CREATED</p>
+            <h3 id="trace-heading">O objetivo entra como missão.</h3>
+            <p id="trace-description"></p>
+
+            <dl class="trace-metadata">
+              <div><dt>Actor</dt><dd id="trace-actor"></dd></div>
+              <div><dt>State</dt><dd id="trace-state"></dd></div>
+              <div><dt>Authority</dt><dd id="trace-authority"></dd></div>
+            </dl>
+
+            <div class="evidence-panel evidence-only" id="trace-evidence">
+              <span>EVIDENCE CONTEXT</span>
+              <code id="trace-evidence-code"></code>
+              <p>Demonstração explicativa; não é telemetria operacional ao vivo.</p>
+            </div>
+
+            <div class="human-gate-panel" id="human-gate-panel" hidden>
+              <div class="gate-symbol" aria-hidden="true">!</div>
+              <div>
+                <p class="console-kicker">HUMAN AUTHORIZATION REQUIRED</p>
+                <h4>Progressão automatizada interrompida.</h4>
+                <p>
+                  O fluxo não pode avançar automaticamente neste ponto.
+                  LEANDRO permanece a autoridade humana final. A progressão
+                  só é retomada depois de autorização ou reconhecimento humano explícito.
+                </p>
+              </div>
+              <button class="button button-gate" id="gate-acknowledge" type="button" aria-pressed="false">
+                Autorizar retomada
+              </button>
+            </div>
+          </div>
+
+          <footer class="console-controls">
+            <button id="trace-prev" type="button">← Anterior</button>
+            <span>Use <kbd>←</kbd> <kbd>→</kbd> para navegar</span>
+            <button id="trace-next" type="button">Próxima →</button>
+          </footer>
+        </article>
+      </div>
+    </section>
+
+    <section class="roles-section" id="roles" aria-labelledby="roles-title">
+      <header class="section-heading">
+        <div><p class="eyebrow">CANONICAL / SPECIALISTS</p><h2 id="roles-title">Papéis, não personas genéricas.</h2></div>
+        <p>Seis especialistas destacados, apresentados diretamente a partir do dataset materializado do showcase.</p>
+      </header>
+      <div class="role-grid" id="role-grid" aria-live="off"></div>
+    </section>
+
+    <section class="governance-section" id="governance" aria-labelledby="governance-title">
+      <div class="governance-copy">
+        <p class="eyebrow">AUTHORITY / BOUNDARY</p>
+        <h2 id="governance-title">A automação termina onde a autoridade começa.</h2>
+        <p>Execução técnica e autorização são responsabilidades distintas. O modelo abaixo é renderizado a partir da fonte factual materializada do showcase.</p>
+      </div>
+      <div class="authority-stack" id="authority-stack"></div>
+    </section>
+
+    <section class="status-section" aria-labelledby="status-title">
+      <header class="section-heading">
+        <div><p class="eyebrow">STATUS / TAXONOMY</p><h2 id="status-title">Estado declarado, sem inferência.</h2></div>
+        <p>As categorias abaixo vêm diretamente do dataset materializado. Elas não indicam presença online, atividade em tempo real ou telemetria.</p>
+      </header>
+      <div class="status-grid" id="status-grid"></div>
+    </section>
+
+    <section class="manifesto" aria-labelledby="manifesto-title">
+      <p class="eyebrow">MCF / OPERATING IDEA</p>
+      <h2 id="manifesto-title">Inteligência sem governança produz respostas.<br><em>Colaboração governada produz trabalho verificável.</em></h2>
+      <div class="manifesto-line" aria-hidden="true"></div>
+      <p>Objetivo → missão → especialistas → execução → evidência → decisão.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div><strong>MCF</strong><span>Multiagent Collaboration Framework</span></div>
+    <p>Showcase estático · sem dependências externas · sem telemetria ao vivo</p>
+  </footer>
+</body>
+</html>
