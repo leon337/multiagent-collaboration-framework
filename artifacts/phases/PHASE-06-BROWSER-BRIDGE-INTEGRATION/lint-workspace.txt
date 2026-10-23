@@ -1,0 +1,14 @@
+
+/home/leo/Projetos/mcf-browser-bridge-demo-20261023/apps/rede-social-agentes/apps/server/src/mcf-runtime/mcf-browser-bridge.adapter.test.ts
+  167:44  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  167:52  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  258:40  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/leo/Projetos/mcf-browser-bridge-demo-20261023/apps/rede-social-agentes/apps/server/src/mcf-runtime/mcf-browser-bridge.adapter.ts
+  159:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+✖ 4 problems (4 errors, 0 warnings)
+
+[ELIFECYCLE] Command failed with exit code 1.
+
+$ eslint .

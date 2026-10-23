@@ -21,7 +21,7 @@ const skill: McfSkillDefinition = {
   purpose: 'Test only',
   ownerAgents: ['Mestre', 'Rafael'],
   requiredInputs: ['target_url', 'interaction_goal', 'authorizedScope'],
-  // Proposed permission exists only in this test, never in the canonical registry.
+  // Synthetic test skill; the candidate registry also lists MCF_Browser_Bridge, gated off by default.
   allowedTools: ['mcf-browser-bridge'],
   forbiddenTools: ['credential_capture'],
   permissionProfile: 'SCOPED_WRITE',

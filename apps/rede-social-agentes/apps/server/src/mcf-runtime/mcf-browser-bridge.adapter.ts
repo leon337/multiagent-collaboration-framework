@@ -119,7 +119,10 @@ export class McfBrowserBridgeAdapter implements ExternalActionAdapter {
       !Number.isSafeInteger(context.expectedMissionVersion) ||
       context.expectedMissionVersion < 0
     ) {
-      deny('INVALID_CONTEXT', 'Canonical mission context required (legacy fixture pair or strict UUID pair)');
+      deny(
+        'INVALID_CONTEXT',
+        'Canonical mission context required (legacy fixture pair or strict UUID pair)',
+      );
     }
     if (
       request.skill.permissionProfile !== 'SCOPED_WRITE' ||

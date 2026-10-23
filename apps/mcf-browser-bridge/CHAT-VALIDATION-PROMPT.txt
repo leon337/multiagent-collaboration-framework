@@ -1,0 +1,10 @@
+MESTRE, valide a demonstração experimental MCF Browser Bridge já instalada no notebook leo-N43SM. Use o aplicativo Remote Desktop Commander, conexão Predix, e selecione o dispositivo online correspondente ao notebook. Não use Browser para acessar páginas do ChatGPT.
+
+Execute somente o teste sintético existente, sem editar código, sem instalar dependências e sem acessar contas ou sites reais:
+
+PUPPETEER_CORE_PATH=/home/leo/.npm/_npx/4b4c857f6efdfb61/node_modules/puppeteer-core node /home/leo/Projetos/mcf-browser-bridge-demo-20261023/apps/mcf-browser-bridge/scripts/e2e-runtime-brave.cjs
+
+Se a execução continuar em segundo plano, acompanhe a saída do processo. Não execute o comando duas vezes.
+Considere sucesso somente exit 0, JSON status PASS e fases live=2/2 e after-stop=1/1, zero skipped.
+O teste abre Brave e extensão apenas em Xvfb/perfil descartável, usa fixture local e limpa os recursos de teste.
+Informe o resultado real e os limites: repositório/ledger em memória; sem sites reais, navegação ou cliques de negócio. Se a ferramenta não estiver disponível neste CHAT, declare essa limitação, sem afirmar execução.

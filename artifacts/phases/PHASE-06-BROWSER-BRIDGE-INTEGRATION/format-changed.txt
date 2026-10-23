@@ -1,0 +1,7 @@
+apps/server/src/mcf-runtime/evidence-validator.ts 433ms
+apps/server/src/mcf-runtime/mcf-browser-bridge.adapter.test.ts 106ms
+apps/server/src/mcf-runtime/mcf-browser-bridge.adapter.ts 60ms
+apps/server/src/mcf-runtime/mcf-runtime.module.ts 51ms
+apps/server/src/mcf-runtime/permission-engine.ts 69ms
+apps/server/src/mcf-runtime/skill-executor.ts 74ms
+

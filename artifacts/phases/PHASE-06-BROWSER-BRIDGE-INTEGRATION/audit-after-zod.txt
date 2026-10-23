@@ -1,0 +1,3 @@
+17 vulnerabilities found
+Severity: 1 low | 16 moderate
+

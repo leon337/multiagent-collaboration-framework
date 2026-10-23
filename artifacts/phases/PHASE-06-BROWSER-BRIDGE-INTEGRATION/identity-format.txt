@@ -1,0 +1,6 @@
+apps/server/src/mcf-runtime/evidence-validator.ts 479ms (unchanged)
+apps/server/src/mcf-runtime/mcf-browser-bridge.adapter.ts 93ms
+apps/server/src/mcf-runtime/mcf-browser-bridge.identity.ts 19ms
+apps/server/src/mcf-runtime/mcf-browser-bridge.identity.test.ts 87ms
+apps/server/src/mcf-runtime/mcf-browser-bridge.real-runtime.harness.test.ts 70ms
+

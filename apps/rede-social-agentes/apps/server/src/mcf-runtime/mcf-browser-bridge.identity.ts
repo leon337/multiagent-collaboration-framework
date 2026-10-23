@@ -8,6 +8,8 @@ const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
 
 export function isBridgeIdentityPair(missionId: unknown, phaseId: unknown): boolean {
   if (typeof missionId !== 'string' || typeof phaseId !== 'string') return false;
-  return (missionId === LEGACY_BRIDGE_MISSION_ID && phaseId === LEGACY_BRIDGE_PHASE_ID) ||
-    (UUID_V4.test(missionId) && UUID_V4.test(phaseId));
+  return (
+    (missionId === LEGACY_BRIDGE_MISSION_ID && phaseId === LEGACY_BRIDGE_PHASE_ID) ||
+    (UUID_V4.test(missionId) && UUID_V4.test(phaseId))
+  );
 }

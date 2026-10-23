@@ -1,0 +1,6 @@
+
+> mcf-browser-bridge-mvp@0.1.0 e2e:brave
+> node scripts/e2e-brave-disposable.cjs
+
+{"test":"e2e-brave-disposable","status":"PASS","disposable":true,"checks":["CONNECTED","VALIDATED","SYNTHETIC_PUBLIC_TEXT","REDACTED_EMAIL","NO_SENSITIVE_SENTINELS","STOPPED","SUMMARY_DISABLED"],"browser":"Chrome/155.0.8059.80"}
+

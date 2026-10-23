@@ -1,3 +1,24 @@
+# MCF Browser Bridge — candidato experimental de demonstração
+
+Atualização local: 23/10/2026. Integra bridge #460 + reparos #462/#463 e correções de qualificação.
+
+- Fixture sintética local apenas; desligado por padrão, sem instalação no perfil pessoal.
+- Fluxo de serviço MissionRuntime → SkillExecutor → dispatcher → adapter → CLI/Unix socket → Native Messaging → Brave exercitado com sucesso pelo novo harness, com ledger/repositório em memória.
+- Identidade aceita par legado ou par UUIDv4 estrito; mismatches continuam negados.
+- Opt-in exercitado por automação no popup real; não é teste humano de UX.
+- Sem navegação/cliques de negócio, screenshots ou contas reais. Uso no CHAT normal ainda requer teste próprio.
+- Veja `INVESTOR-DEMO.md`, `CHAT-VALIDATION-PROMPT.txt` e `../../artifacts/phases/PHASE-06-BROWSER-BRIDGE-INTEGRATION/`.
+
+## Demonstração reproduzível
+
+Defina `PUPPETEER_CORE_PATH` para um puppeteer-core já instalado e execute `npm run e2e:runtime`.
+Exige Linux, Brave, Xvfb, metacity, wmctrl, Python Xlib/XTest e dependências de teste do servidor já preparadas.
+PASS exige 2/2 testes live + 1/1 após STOP, sem skipped. Código 2 é NOT_RUN, nunca PASS.
+
+## Histórico preservado das fases anteriores
+
+Os cabeçalhos e limitações abaixo descrevem os checkpoints originais. O estado atual do candidato é o resumo acima e a evidência PHASE-06; não inferir produção.
+
 # MCF Browser Bridge — PHASE-02 MVP
 
 Protótipo local, reversível, zero dependências externas. Autorização desta fase: implementar/testar arquivos no workspace. **Não instalado, não integrado ao runtime, sem E2E Brave/Chrome realizado.** As restrições históricas de implementação da PHASE-01 são superadas somente pela missão PHASE-02 do humano, dentro deste escopo local.

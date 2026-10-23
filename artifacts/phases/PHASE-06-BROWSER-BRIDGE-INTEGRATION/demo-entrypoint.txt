@@ -1,0 +1,51 @@
+
+> mcf-browser-bridge-mvp@0.1.0 e2e:runtime
+> node scripts/e2e-runtime-brave.cjs
+
+{
+  "test": "e2e-runtime-brave-disposable",
+  "status": "PASS",
+  "disposable": true,
+  "checks": [
+    "CONNECTED",
+    "AUTOMATED_OPT_IN_REAL_POPUP",
+    "RUNTIME_LIVE_PHASE",
+    "STOPPED",
+    "AGENT_REVOKED",
+    "RUNTIME_DENIED_AFTER_STOP"
+  ],
+  "vitest": {
+    "live": {
+      "exitCode": 0,
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "tests": [
+        {
+          "name": "F-1 fixed: real MissionRuntimeService path (runtime UUID mission/phase) EXECUTES and yields a valid receipt bound to those ids",
+          "status": "passed"
+        },
+        {
+          "name": "SkillExecutor + real dispatcher + real adapter + real broker/Brave: EXECUTED and evidence VALID with literal ids",
+          "status": "passed"
+        }
+      ]
+    },
+    "after-stop": {
+      "exitCode": 0,
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "tests": [
+        {
+          "name": "real runtime path is denied with no retry and no receipt",
+          "status": "passed"
+        }
+      ]
+    }
+  },
+  "browser": "Chrome/155.0.8059.80"
+}
+

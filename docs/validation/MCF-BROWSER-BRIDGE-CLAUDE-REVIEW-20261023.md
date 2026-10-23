@@ -1,4 +1,7 @@
-# MCF-BROWSER-BRIDGE-001 — Revisão técnica independente (Claude)
+# MCF-BROWSER-BRIDGE-001 — Revisão técnica e correção (Claude)
+
+> Estado reconciliado pelo MESTRE: F-1 corrigido e retestado com sucesso no candidato integrado. Seções 1–4 preservam o diagnóstico anterior; a seção 5 descreve a correção. Claude revisou o baseline e depois implementou F-1; isto não é revisão independente da própria correção. A revisão do patch F-1 e a execução independente foram realizadas pelo MESTRE.
+
 
 2026-10-23 · base `0d93a7d` · branch `review/mcf-browser-bridge-claude-20261023` · sem merge/push/deploy.
 Escopo: auditar adapter, permissões, dispatcher e E2E existentes; exercitar SkillExecutor/ExternalActionDispatcher reais com broker/Brave reais, sem transporte fake. Alterações desta frente: somente harness novo + este relatório.
@@ -47,7 +50,6 @@ Uma tentativa anterior com o `puppeteer-core` do UI-TARS falhou na fase `file-pe
 ## 4. Resumo para investidor (sem promessa além do que existe)
 
 Existe e foi demonstrado em ambiente isolado: um agente do runtime MCF lê uma página **sintética local** num navegador Brave descartável, mediante opt-in no popup da extensão (nos testes, acionado por automação sob autorização de LEANDRO para a fixture, não por uma pessoa); o resultado vira um recibo verificado e registrado; após o botão STOP, novas leituras são recusadas. Ainda **não** existe: controle do navegador pelo ChatGPT, navegação em sites reais, ações de escrita/clique, ou execução pelo fluxo normal de missões (bloqueado por incompatibilidade de identificadores, já diagnosticada). Trata-se de protótipo experimental, desligado por padrão.
-</Content>
 
 ## 5. Correção F-1 (experimental, fixture-only) — identidade missão/fase
 

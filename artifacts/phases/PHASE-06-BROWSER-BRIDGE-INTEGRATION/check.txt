@@ -1,0 +1,6 @@
+
+> mcf-browser-bridge-mvp@0.1.0 check
+> node scripts/check.js
+
+PASS: JavaScript syntax, MV3 permissions, host template JSON
+

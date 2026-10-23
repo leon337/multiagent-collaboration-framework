@@ -1,0 +1,25 @@
+┌─────────────────────┬────────────────────────────────────────────────────────┐
+│ high                │ Zod can exhaust memory while validating oversized      │
+│                     │ constrained collections                                │
+├─────────────────────┼────────────────────────────────────────────────────────┤
+│ Package             │ zod                                                    │
+├─────────────────────┼────────────────────────────────────────────────────────┤
+│ Vulnerable versions │ <4.6.6                                                 │
+├─────────────────────┼────────────────────────────────────────────────────────┤
+│ Patched versions    │ >=4.6.6                                                │
+├─────────────────────┼────────────────────────────────────────────────────────┤
+│ Paths               │ apps__server>@modelcontextprotocol/sdk>zod             │
+│                     │                                                        │
+│                     │ apps__server>@modelcontextprotocol/sdk>zod-to-json-    │
+│                     │ schema>zod                                             │
+│                     │                                                        │
+│                     │ apps__server>zod                                       │
+│                     │                                                        │
+│                     │ ... Found 4 paths, run `pnpm why zod` for more         │
+│                     │ information                                            │
+├─────────────────────┼────────────────────────────────────────────────────────┤
+│ More info           │ https://github.com/advisories/GHSA-mrhx-c7xc-m3w5      │
+└─────────────────────┴────────────────────────────────────────────────────────┘
+18 vulnerabilities found
+Severity: 1 low | 16 moderate | 1 high
+

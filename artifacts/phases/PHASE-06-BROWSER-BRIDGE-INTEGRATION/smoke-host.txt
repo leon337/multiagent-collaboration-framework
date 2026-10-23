@@ -1,0 +1,10 @@
+
+> mcf-browser-bridge-mvp@0.1.0 smoke:host
+> node scripts/smoke-host.js
+
+PASS: missing config — nonzero exit, empty stdout, host denial
+PASS: wrong origin — nonzero exit, empty stdout, host denial
+PASS: valid native hello — VALIDATED
+PASS: attempted click — ACTION_POLICY_DENIED
+PASS: host process smoke 4/4 (no browser E2E)
+

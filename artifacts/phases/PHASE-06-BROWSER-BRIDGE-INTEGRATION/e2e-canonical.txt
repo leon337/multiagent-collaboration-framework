@@ -1,0 +1,6 @@
+
+> mcf-browser-bridge-mvp@0.1.0 e2e:canonical
+> node scripts/e2e-brave-disposable.cjs --canonical
+
+{"test":"e2e-canonical-disposable","status":"PASS","disposable":true,"checks":["CONNECTED","VALIDATED","SYNTHETIC_PUBLIC_TEXT","REDACTED_EMAIL","NO_SENSITIVE_SENTINELS","CANONICAL_REAL_CLI_CORRELATION","AGENT_REAL_CLI_SUMMARY","AGENT_SANITIZED","STOPPED","SUMMARY_DISABLED","AGENT_DENIED_AFTER_STOP"],"browser":"Chrome/155.0.8059.80"}
+

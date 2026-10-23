@@ -1,0 +1,19 @@
+mission_id: MCF-BROWSER-BRIDGE-001
+phase_id: PHASE-06-BROWSER-BRIDGE-INTEGRATION
+state: LOCAL_RUNTIME_BROWSER_DEMO_VERIFIED
+mission_complete: false
+human_authority: LEANDRO
+orchestrator: MESTRE
+collaborator: Claude_Sonnet_Antigravity
+claude_session: 2bd4ccc9-3550-496f-88aa-bc7095b6e54c
+candidate_branch: feat/mcf-browser-bridge-demo-20261023
+candidate_worktree: /home/leo/Projetos/mcf-browser-bridge-demo-20261023
+identity_fix_source: 0e0d41bb5497651f8f4d829bc8840fb5897ed394
+runtime_browser_e2e: PASS_3_OF_3
+persistence: IN_MEMORY_ONLY
+normal_chat: NOT_TESTED_BROWSER_HOST_BLOCKED
+full_server_suite: TIMEOUT_300_SECONDS
+remote_ci: NOT_EXECUTED
+production: NOT_AUTHORIZED_NOT_ACTIVATED
+canonical_independent_gate: NOT_EXECUTED
+next_action: Validar o comando entregue a partir do CHAT normal quando o acesso estiver disponível, e concluir homologação do candidato.

@@ -1,0 +1,4 @@
+
+$ pnpm --filter @rsa/contracts build && pnpm --filter @rsa/database build
+$ tsc -p tsconfig.json
+$ tsc -p tsconfig.json

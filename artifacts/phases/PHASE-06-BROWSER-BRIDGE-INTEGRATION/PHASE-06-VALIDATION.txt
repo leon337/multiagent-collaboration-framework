@@ -1,0 +1,2 @@
+24/24 Node bridge PASS; 58/58 adapter/identity/evidence PASS; 3/3 E2E runtime Brave PASS; entrada npm run e2e:runtime PASS; Native Host 4/4 PASS; sintaxe PASS; typecheck servidor/worker PASS; lint/formatação PASS; audit high PASS (16 moderate + 1 low).
+Suíte global servidor: TIMEOUT 300s, sem conclusão. CI remota: NOT_RUN. CHAT normal: NOT_TESTED, página bloqueada pelo host Browser. Detalhes e estágios anteriores em logs *.txt; não confundir resultados antigos com o último candidato.

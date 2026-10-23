@@ -1,0 +1,34 @@
+
+> mcf-browser-bridge-mvp@0.1.0 test
+> node --test --test-isolation=none tests/*.test.js
+
+✔ agent schema denies arbitrary actions, writes, extra properties, expiry and budget (5.129753ms)
+✔ private directory and existing paths fail closed; no default socket (6.21558ms)
+✔ real Unix IPC: opt-in, forged token, replay, concurrent, malformed, result, revoke, expiry (75.366224ms)
+✔ synthetic broker gate: absent/revoked consent, forged token, replay, concurrent and expiry (1.058856ms)
+✔ broker routes bounded denial; ignores stale/duplicate and timeout/revoke races (1.2166ms)
+✔ frames: byte-by-byte partial and multiple messages (1.813211ms)
+✔ frames: size, malformed JSON, UTF8, truncation and poisoned parser fail closed (3.520089ms)
+✔ schema strict, write/unknown actions denied, origin and budget fail closed (2.881934ms)
+✔ pure policy: expiration, replay, context and bounded action count (2.006831ms)
+✔ paired session binds target, denies independent/replayed commands and restart tokens (2.249894ms)
+✔ native caller must match exact configured extension origin (1.50573ms)
+✔ sanitizer excludes sensitive/form/frame nodes and CSS-hidden text; redacts common patterns (12.661426ms)
+✔ sanitizer node/text budgets and adversarial text remain data (6.765369ms)
+✔ canonical v2 strict identity, schema, expiry, replay and revoked grant (1.49136ms)
+✔ canonical result must echo pending binding; consent, timeout, STOP and duplicate fail closed (2.025016ms)
+✔ stale canonical or legacy replies do not revoke an unrelated active read (1.341578ms)
+✔ real popup code + worker: connect/reset preserves consent, enables read; STOP/drift revoke (25.666536ms)
+✔ mocked worker: consent, read, STOP, missing permission, tab/document swaps and restart deny (24.916546ms)
+✔ revocation during either awaited current() prevents scheduling any snapshot (63.139782ms)
+✔ agent worker: opt-in and deferred revocation before/after snapshot; malformed/replay/busy deny (207.780323ms)
+✔ native rpc ignores typed unsolicited request and rejects unknown/malformed host data (8.90715ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 558.358559
+

@@ -1,0 +1,13 @@
+Scope: 3 of 6 workspace projects
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Progress: resolved 86, reused 0, downloaded 0, added 0
+Progress: resolved 226, reused 0, downloaded 0, added 0
+Progress: resolved 346, reused 0, downloaded 0, added 0
+[WARN] 2 deprecated subdependencies found: @esbuild-kit/core-utils@3.3.2, @esbuild-kit/esm-loader@2.6.5
+Progress: resolved 424, reused 0, downloaded 0, added 0
+.                                        |   +3 -102 +----------
+Progress: resolved 424, reused 104, downloaded 0, added 1
+Progress: resolved 424, reused 104, downloaded 1, added 3, done
+Done in 7s using pnpm v11.17.0
+

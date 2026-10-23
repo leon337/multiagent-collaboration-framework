@@ -12,6 +12,7 @@
     "smoke:host": "node scripts/smoke-host.js",
     "e2e:canonical": "node scripts/e2e-brave-disposable.cjs --canonical",
     "e2e:agent": "node scripts/e2e-brave-disposable.cjs --agent",
-    "e2e:brave": "node scripts/e2e-brave-disposable.cjs"
+    "e2e:brave": "node scripts/e2e-brave-disposable.cjs",
+    "e2e:runtime": "node scripts/e2e-runtime-brave.cjs"
   }
 }

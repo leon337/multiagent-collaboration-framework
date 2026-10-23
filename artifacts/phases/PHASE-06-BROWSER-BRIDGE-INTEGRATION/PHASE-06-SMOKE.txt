@@ -1,0 +1,1 @@
+Entrada entregue npm run e2e:runtime executada no candidato integrado: exit0, PASS, live2/2, after-stop1/1, 0 skipped. Ver demo-entrypoint.txt. Browser real em Xvfb, fixture file://; persistência do harness em memória; sem CHAT/HTTP API/contas reais.
