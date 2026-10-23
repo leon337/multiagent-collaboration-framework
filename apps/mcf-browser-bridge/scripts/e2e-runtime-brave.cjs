@@ -1,6 +1,6 @@
 'use strict';
 // Real-stack qualification harness (disposable): Xvfb + metacity + Brave with the unpacked extension and
-// Native Messaging host, human opt-in through the real popup, then Vitest drives the REAL
+// Native Messaging host, opt-in in the REAL popup driven by test automation (XTest/CDP userGesture; not a person clicking), then Vitest drives the REAL
 // MissionRuntimeService/SkillExecutor/ExternalActionDispatcher/McfBrowserBridgeAdapter/CLI/broker.
 // No fake transport. Synthetic local fixture only. No production imports, no dependency installs.
 //
@@ -222,7 +222,7 @@ d.sync(); d.close()
   assert.equal(fs.existsSync(path.join(socketDir, 'mcf-agent.sock')), false);
   await evaluate('document.querySelector("#agent-consent").click()', true);
   await poll(() => evaluate('document.querySelector("#agent-state").textContent.includes("agent read allowed: true")'), 'AGENT_ALLOWED');
-  evidence.checks.push('HUMAN_OPT_IN_REAL_POPUP');
+  evidence.checks.push('AUTOMATED_OPT_IN_REAL_POPUP');
 
   phase = 'runtime-live';
   await runVitest('live', socketDir);
