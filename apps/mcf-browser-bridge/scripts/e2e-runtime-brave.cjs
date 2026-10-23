@@ -9,6 +9,10 @@
 //
 // Required env:
 //   PUPPETEER_CORE_PATH  absolute path of an EXISTING puppeteer-core (read-only; not installed by this script)
+// Optional --postgres: canonical PostgreSQL repository/ledger; requires an explicitly opted-in,
+// fresh loopback lab database (mcf_lab user, mcf_browser_bridge_lab[_suffix] database).
+// Set MCF_BRIDGE_POSTGRES_DISPOSABLE=1 and DATABASE_URL from a trusted disposable provisioner.
+// This script never provisions a database or reads .env files.
 // Optional env:
 //   BRAVE_EXECUTABLE_PATH (default /usr/bin/brave-browser), VITEST_BIN (default server workspace vitest)
 const fs = require('node:fs');
@@ -21,7 +25,8 @@ const exec = promisify(execFile);
 
 const base = path.resolve(__dirname, '..');
 const serverDir = path.resolve(base, '../rede-social-agentes/apps/server');
-const testFile = 'src/mcf-runtime/mcf-browser-bridge.real-runtime.harness.test.ts';
+const postgres = process.argv.includes('--postgres');
+const testFile = postgres ? 'src/mcf-runtime/mcf-browser-bridge.postgres-runtime.harness.test.ts' : 'src/mcf-runtime/mcf-browser-bridge.real-runtime.harness.test.ts';
 const vitestBin = process.env.VITEST_BIN || path.resolve(serverDir, '../../node_modules/.bin/vitest');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const children = [];
@@ -72,7 +77,7 @@ async function poll(check, label, timeout = 8000) {
   throw Error(label + '_TIMEOUT');
 }
 // Runs the real-stack Vitest file in one phase; parses the JSON reporter, never prints page content.
-const expectedTests = { live: 2, 'after-stop': 1 };
+const expectedTests = { live: postgres ? 1 : 2, 'after-stop': 1 };
 async function runVitest(name, socketDir) {
   const out = path.join(temporary, `vitest-${name}.json`);
   const env = { ...process.env, MCF_REAL_BRIDGE_SOCKET_DIR: socketDir, MCF_REAL_BRIDGE_PHASE: name };
@@ -92,6 +97,17 @@ async function runVitest(name, socketDir) {
   return summary;
 }
 async function main() {
+  if (postgres) {
+    assert.equal(process.env.MCF_BRIDGE_POSTGRES_DISPOSABLE, '1', 'POSTGRES_DISPOSABLE_OPT_IN_REQUIRED');
+    assert.notEqual(process.env.NODE_ENV, 'production', 'POSTGRES_PRODUCTION_FORBIDDEN');
+    const url = new URL(process.env.DATABASE_URL || '');
+    assert.match(url.protocol, /^postgres(ql)?:$/);
+    assert.equal(url.hostname, '127.0.0.1');
+    assert.ok(Number(url.port) > 1024);
+    assert.equal(url.username, 'mcf_lab');
+    assert.match(url.pathname, /^\/mcf_browser_bridge_lab(?:_[a-z0-9]+)?$/);
+    evidence.persistence = 'canonical-postgresql';
+  }
   let puppeteer;
   try { puppeteer = require(process.env.PUPPETEER_CORE_PATH || 'puppeteer-core'); }
   catch { throw Error('OPTIONAL_PUPPETEER_CORE_UNAVAILABLE'); }
