@@ -1,0 +1,2 @@
+Smoke de retomada executado: npm run smoke:host, 4/4 PASS no head 6451209. Isto testa processo Native Messaging, não navegador nem CHAT ponta a ponta.
+Smoke global CHAT→MissionRuntime→Brave: NOT_IMPLEMENTED_OR_NOT_QUALIFIED; pendente, não aprovado.

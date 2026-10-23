@@ -1,0 +1,20 @@
+mission_id: MCF-BROWSER-BRIDGE-001
+phase_id: PHASE-05-CONTEXT-RECONCILIATION
+state: RECONCILED_FOR_CONTROLLED_RESUMPTION
+mission_open: true
+human_authority: LEANDRO
+orchestrator: MESTRE
+bridge_head: 6451209ba8b85aab38a963fb784bf92f47e55825
+repair_head: 03fa6404e8bfa26e6691562359031f199a1fa310
+security_head: b021b06b33196f67cb9f52f0f0d60cb2fa2c10f8
+main_head: 460d6e6fc4c5ac8dc8b0962bcf76a62c059a1615
+simulated_combined_tree: be3c858070a09ef17da4eb680f5f31cd5842c5c8
+implemented_scope: LOCAL_SYNTHETIC_FIXTURE_SUMMARY_READ
+chat_to_browser_e2e: NOT_QUALIFIED
+remote_channel: NOT_IMPLEMENTED
+independent_audit: NOT_EXECUTED
+leo_gate: NOT_EXECUTED
+production_authorized_by_this_phase: false
+merge_authorized_by_this_phase: false
+next_action: Criar candidato isolado combinando bridge e reparos existentes e validar o novo SHA.
+checkpoint_recipient: MESTRE

@@ -1,0 +1,8 @@
+GitHub live: heads e checks reconciliados; main 460d6e6; bridge 6451209; repair 03fa640; security b021b06.
+Notebook: três worktrees originais limpos e correspondentes a GitHub.
+Node v24.22.0 / npm 11.19.1.
+Bridge npm test: 21/21 PASS, 0 skipped.
+Bridge npm run check: PASS.
+Bridge npm run smoke:host: 4/4 PASS.
+Merge-tree bridge+security: exit 0, tree be3c858070a09ef17da4eb680f5f31cd5842c5c8, sem conflitos.
+E2E GUI/adapter/global/audit: não reexecutados nesta fase.

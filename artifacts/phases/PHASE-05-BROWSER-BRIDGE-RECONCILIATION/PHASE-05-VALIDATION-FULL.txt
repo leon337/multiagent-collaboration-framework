@@ -1,0 +1,284 @@
+{
+  "main": "460d6e6fc4c5ac8dc8b0962bcf76a62c059a1615",
+  "prs": [
+    {
+      "number": 426,
+      "url": "https://github.com/leon337/multiagent-collaboration-framework/pull/426",
+      "state": "open",
+      "draft": false,
+      "merged": false,
+      "head": "7743b3667228ddd7f80e9c0f946111e654b51f72",
+      "base": "main",
+      "updated": "2026-10-09T05:17:01Z"
+    },
+    {
+      "number": 456,
+      "url": "https://github.com/leon337/multiagent-collaboration-framework/pull/456",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "head": "361b21ef7344eb4c18d1b5b6dd0d4a2c51d84cc2",
+      "base": "main",
+      "updated": "2026-10-21T11:36:33Z"
+    },
+    {
+      "number": 458,
+      "url": "https://github.com/leon337/multiagent-collaboration-framework/pull/458",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "head": "c343069343259b03165340101b5ba73d897beb99",
+      "base": "mission/mcf-browser-bridge-001-planning",
+      "updated": "2026-10-21T12:47:54Z"
+    },
+    {
+      "number": 459,
+      "url": "https://github.com/leon337/multiagent-collaboration-framework/pull/459",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "head": "3b28dbd4ef9cc195ceb78e2f516bba621fcc2c7e",
+      "base": "feat/mcf-browser-bridge-001-mvp",
+      "updated": "2026-10-21T13:11:21Z"
+    },
+    {
+      "number": 460,
+      "url": "https://github.com/leon337/multiagent-collaboration-framework/pull/460",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "head": "6451209ba8b85aab38a963fb784bf92f47e55825",
+      "base": "feat/mcf-browser-bridge-001-local-agent",
+      "updated": "2026-10-21T13:53:58Z"
+    },
+    {
+      "number": 462,
+      "url": "https://github.com/leon337/multiagent-collaboration-framework/pull/462",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "head": "03fa6404e8bfa26e6691562359031f199a1fa310",
+      "base": "main",
+      "updated": "2026-10-21T15:16:43Z"
+    },
+    {
+      "number": 463,
+      "url": "https://github.com/leon337/multiagent-collaboration-framework/pull/463",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "head": "b021b06b33196f67cb9f52f0f0d60cb2fa2c10f8",
+      "base": "fix/mcf-ci-provider-baseline",
+      "updated": "2026-10-21T15:28:45Z"
+    },
+    {
+      "number": 464,
+      "url": "https://github.com/leon337/multiagent-collaboration-framework/pull/464",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "head": "b021b06b33196f67cb9f52f0f0d60cb2fa2c10f8",
+      "base": "main",
+      "updated": "2026-10-21T15:30:25Z"
+    }
+  ],
+  "checks": [
+    {
+      "pr": 460,
+      "checks": [
+        {
+          "name": "Vercel Preview Comments",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/runs/119261709361"
+        },
+        {
+          "name": "smoke",
+          "status": "completed",
+          "conclusion": "failure",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39611628522/job/119261681713"
+        },
+        {
+          "name": "fixture-only-unit-and-native-host",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39611628302/job/119261681450"
+        },
+        {
+          "name": "validate",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39611628402/job/119261681437"
+        },
+        {
+          "name": "foundation",
+          "status": "completed",
+          "conclusion": "failure",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39611628320/job/119261681339"
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "pr": 462,
+      "checks": [
+        {
+          "name": "Vercel Preview Comments",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/runs/119305103607"
+        },
+        {
+          "name": "validate",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39622663862/job/119299894149"
+        },
+        {
+          "name": "qualification",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39622663839/job/119299893913"
+        },
+        {
+          "name": "smoke",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39622663815/job/119299893762"
+        },
+        {
+          "name": "production-candidate-readiness",
+          "status": "completed",
+          "conclusion": "failure",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39622663822/job/119299893645"
+        },
+        {
+          "name": "foundation",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39622663909/job/119299893644"
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "pr": 463,
+      "checks": [
+        {
+          "name": "Vercel Preview Comments",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/runs/119312373041"
+        },
+        {
+          "name": "validate",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39623537293/job/119302904895"
+        },
+        {
+          "name": "qualification",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39623536806/job/119302901962"
+        },
+        {
+          "name": "production-candidate-readiness",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39623536760/job/119302901842"
+        },
+        {
+          "name": "foundation",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39623536798/job/119302901564"
+        },
+        {
+          "name": "smoke",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39623536706/job/119302901378"
+        },
+        {
+          "name": "smoke",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39623203739/job/119301708383"
+        },
+        {
+          "name": "foundation",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39623203552/job/119301707903"
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "pr": 464,
+      "checks": [
+        {
+          "name": "Vercel Preview Comments",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/runs/119312373041"
+        },
+        {
+          "name": "validate",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39623537293/job/119302904895"
+        },
+        {
+          "name": "qualification",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39623536806/job/119302901962"
+        },
+        {
+          "name": "production-candidate-readiness",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39623536760/job/119302901842"
+        },
+        {
+          "name": "foundation",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39623536798/job/119302901564"
+        },
+        {
+          "name": "smoke",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39623536706/job/119302901378"
+        },
+        {
+          "name": "smoke",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39623203739/job/119301708383"
+        },
+        {
+          "name": "foundation",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/leon337/multiagent-collaboration-framework/actions/runs/39623203552/job/119301707903"
+        }
+      ],
+      "reviews": []
+    }
+  ]
+}
+
+GitHub live: heads e checks reconciliados; main 460d6e6; bridge 6451209; repair 03fa640; security b021b06.
+Notebook: três worktrees originais limpos e correspondentes a GitHub.
+Node v24.22.0 / npm 11.19.1.
+Bridge npm test: 21/21 PASS, 0 skipped.
+Bridge npm run check: PASS.
+Bridge npm run smoke:host: 4/4 PASS.
+Merge-tree bridge+security: exit 0, tree be3c858070a09ef17da4eb680f5f31cd5842c5c8, sem conflitos.
+E2E GUI/adapter/global/audit: não reexecutados nesta fase.
+
+Report e evidência histórica detalhada: PHASE-05-REPORT.md e docs/validation/MCF-BROWSER-BRIDGE-001-PHASE04-VALIDATION.md.
