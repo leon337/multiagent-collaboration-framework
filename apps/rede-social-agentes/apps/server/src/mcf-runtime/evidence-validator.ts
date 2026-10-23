@@ -6,6 +6,7 @@ import type { McfSkillDefinition, McfToolReceipt, McfToolReceiptStatus } from '@
 import { loadRuntimeConfig } from '../config.js';
 import type { ExternalActionExecutionContext } from './external-action.contracts.js';
 import { McfEvidenceRejectedError } from './mcf-runtime.errors.js';
+import { isBridgeIdentityPair } from './mcf-browser-bridge.identity.js';
 import {
   canonicalizeProvider,
   canonicalizeToolValue,
@@ -1343,7 +1344,7 @@ export class EvidenceValidator {
           canonicalizeToolValue(expected.operation) !== 'read-local-fixture' || expected.resource !== 'mcf-synthetic-fixture' ||
           inputs?.authorizedScope !== true || inputs.target_url !== 'file:///[LOCAL_FIXTURE]' || inputs.interaction_goal !== 'read-local-fixture' ||
           Object.keys(inputs).some(k => !['authorizedScope','target_url','interaction_goal'].includes(k)) ||
-          !c || c.missionId !== 'MCF-BROWSER-BRIDGE-001' || c.phaseId !== 'PHASE-04' ||
+          !c || !isBridgeIdentityPair(c.missionId, c.phaseId) ||
           m.missionId !== c.missionId || m.phaseId !== c.phaseId || m.missionVersion !== c.expectedMissionVersion ||
           !Number.isSafeInteger(m.missionVersion) || Number(m.missionVersion) < 0 ||
           !uuid(m.actionId) || !uuid(m.consentRef) || receipt.externalId !== m.actionId ||

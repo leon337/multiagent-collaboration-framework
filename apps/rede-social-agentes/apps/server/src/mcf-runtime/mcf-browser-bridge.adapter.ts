@@ -5,6 +5,7 @@ import { isAbsolute, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { McfToolReceipt } from '@rsa/contracts';
 
+import { isBridgeIdentityPair } from './mcf-browser-bridge.identity.js';
 import { PermissionEngine, canonicalizeProvider, canonicalizeToolValue } from './permission-engine.js';
 import { ExternalActionAdapterError, type ExternalActionAdapter, type ExternalActionRequest } from './external-action.contracts.js';
 
@@ -64,9 +65,9 @@ export class McfBrowserBridgeAdapter implements ExternalActionAdapter {
     if (!this.supports(request)) deny('UNSUPPORTED_TARGET', 'Experimental fixture adapter disabled or outside boundary');
     new PermissionEngine().assertAllowed(request.skill, request.agentId, request.tool, request.inputs);
     const context = request.context;
-    if (!context || context.missionId !== 'MCF-BROWSER-BRIDGE-001' || context.phaseId !== 'PHASE-04' ||
+    if (!context || !isBridgeIdentityPair(context.missionId, context.phaseId) ||
         !Number.isSafeInteger(context.expectedMissionVersion) || context.expectedMissionVersion < 0) {
-      deny('INVALID_CONTEXT', 'Canonical Phase04 mission context required');
+      deny('INVALID_CONTEXT', 'Canonical mission context required (legacy fixture pair or strict UUID pair)');
     }
     if (request.skill.permissionProfile !== 'SCOPED_WRITE' || request.inputs.authorizedScope !== true ||
         request.inputs.target_url !== 'file:///[LOCAL_FIXTURE]' ||

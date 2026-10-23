@@ -85,7 +85,7 @@ async function runVitest(name, socketDir) {
   try { report = JSON.parse(fs.readFileSync(out, 'utf8')); } catch {}
   const summary = { exitCode: code, total: report?.numTotalTests ?? null, passed: report?.numPassedTests ?? null,
     failed: report?.numFailedTests ?? null, skipped: (report?.numPendingTests ?? 0) + (report?.numTodoTests ?? 0),
-    tests: (report?.testResults ?? []).flatMap(file => file.assertionResults.map(t => ({ name: t.title, status: t.status }))) };
+    tests: (report?.testResults ?? []).flatMap(file => file.assertionResults.map(t => ({ name: t.title, status: t.status, ...(t.status === 'failed' ? { failure: String(t.failureMessages?.[0] ?? '').slice(0, 600) } : {}) }))) };
   evidence.vitest[name] = summary;
   assert.equal(code, 0, 'VITEST_' + name.toUpperCase() + '_FAILED');
   assert.ok(summary.total === expectedTests[name] && summary.skipped === 0 && summary.passed === summary.total, 'VITEST_' + name.toUpperCase() + '_SKIPPED_OR_EMPTY');

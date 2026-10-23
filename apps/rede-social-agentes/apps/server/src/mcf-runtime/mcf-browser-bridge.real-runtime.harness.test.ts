@@ -105,22 +105,25 @@ describe.skipIf(!socketDir || !['live', 'after-stop'].includes(phase ?? ''))('re
 
   // Conditional registration (not skipIf): each phase collects only its own tests, so skipped must be 0.
   if (phase === 'live') describe('live (human opt-in active)', () => {
-    it('F-1: MissionRuntimeService path is denied before the broker because ids are UUID, not the literal ids', async () => {
-      const { service, ledger } = stack();
+    it('F-1 fixed: real MissionRuntimeService path (runtime UUID mission/phase) EXECUTES and yields a valid receipt bound to those ids', async () => {
+      const { service, ledger, repository } = stack();
       const mission = await service.createMission({ contract: {
         title: 'Browser bridge real runtime harness', objective: 'Ler fixture sintética local via bridge.',
         expectedOutcome: 'Receipt validado', scope: ['MCF-WEB-INTERACT'], outOfScope: ['sites reais', 'contas'],
-        acceptanceCriteria: ['receipt valid'], riskClass: 'B', selectedAgents: ['Mestre'],
+        acceptanceCriteria: ['receipt valid'], riskClass: 'B', selectedAgents: ['Mestre', 'Beatriz'],
         selectedSkills: ['MCF-WEB-INTERACT'], sourceOfTruth: ['skills/registry.yaml'] } });
+      const phaseId = randomUUID();
       const result = await service.executePhase(mission.id, {
-        phaseId: randomUUID(), skillId: 'MCF-WEB-INTERACT', agentId: 'Mestre',
+        phaseId, skillId: 'MCF-WEB-INTERACT', agentId: 'Mestre',
         expectedMissionVersion: 1, inputs: inputs(), tool });
-      // Documents CURRENT behavior (fail closed). When the ID contract is reconciled this test must be flipped.
-      expect(result.evidenceStatus).toBe('INVALID');
-      expect(result.phaseState).toBe('RECOVERING');
-      expect(result.receipt).toBeNull();
-      expect(ledger.calls).toEqual(['reserve', 'failed']);
-      expect(ledger.failure?.code).toBe('INVALID_CONTEXT');
+      expect(result.evidenceStatus).toBe('VALID');
+      expect(result.phaseState).toBe('COMPLETED');
+      const m = result.receipt?.metadata as Record<string, unknown>;
+      expect(m).toMatchObject({ missionId: mission.id, phaseId, missionVersion: 1, title: 'Fixture sintética MCF', origin: 'file://', untrusted: true });
+      for (const key of ['text', 'url', 'token', 'content']) expect(m).not.toHaveProperty(key);
+      expect(ledger.calls).toEqual(['reserve', 'executed', 'evidence-validated']);
+      expect(repository.persisted?.receipt?.receiptId).toBe(result.receipt?.receiptId);
+      expect(repository.persisted?.externalAttemptId).toBe('attempt-real-bridge-0001');
     });
 
     it('SkillExecutor + real dispatcher + real adapter + real broker/Brave: EXECUTED and evidence VALID with literal ids', async () => {
