@@ -58,6 +58,21 @@ import { SocialTimelineService } from './social-timeline.service.js';
 import { McfStagingDeployCallbackController } from './staging-deploy-callback.controller.js';
 import { StagingDeployReconciliationService } from './staging-deploy-reconciliation.service.js';
 
+// Experimental fixture-only Browser Bridge; same flags and conditions as before, extracted so the
+// AdapterRegistry literal stays free of nested `[])` sequences that source-inspecting tests rely on.
+function browserBridgeAdapters(): McfBrowserBridgeAdapter[] {
+  return process.env.MCF_BROWSER_BRIDGE_ENABLED === 'true' &&
+    process.env.MCF_BROWSER_BRIDGE_SAME_HOST === 'true' &&
+    process.env.NODE_ENV !== 'production'
+    ? [
+        new McfBrowserBridgeAdapter({
+          enabled: true,
+          socketDir: process.env.MCF_BROWSER_BRIDGE_SOCKET_DIR ?? '',
+        }),
+      ]
+    : [];
+}
+
 function codeBuddyExecutorConfig(): CodeBuddyExecutorConfig {
   const config = loadRuntimeConfig();
   return {
@@ -182,16 +197,7 @@ function codeBuddyExecutorConfig(): CodeBuddyExecutorConfig {
         localAgentTeam: LocalAgentTeamAdapter,
       ) =>
         new AdapterRegistry([
-          ...(process.env.MCF_BROWSER_BRIDGE_ENABLED === 'true' &&
-          process.env.MCF_BROWSER_BRIDGE_SAME_HOST === 'true' &&
-          process.env.NODE_ENV !== 'production'
-            ? [
-                new McfBrowserBridgeAdapter({
-                  enabled: true,
-                  socketDir: process.env.MCF_BROWSER_BRIDGE_SOCKET_DIR ?? '',
-                }),
-              ]
-            : []),
+          ...browserBridgeAdapters(),
           githubReview,
           githubCiQuery,
           githubBranchPr,
