@@ -1,3 +1,4 @@
+import { isBridgeIdentityPair } from './mcf-browser-bridge.identity.js';
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 
 import { Injectable } from '@nestjs/common';
@@ -1356,8 +1357,7 @@ export class EvidenceValidator {
           (k) => !['authorizedScope', 'target_url', 'interaction_goal'].includes(k),
         ) ||
         !c ||
-        c.missionId !== 'MCF-BROWSER-BRIDGE-001' ||
-        c.phaseId !== 'PHASE-04' ||
+        !isBridgeIdentityPair(c.missionId, c.phaseId) ||
         m.missionId !== c.missionId ||
         m.phaseId !== c.phaseId ||
         m.missionVersion !== c.expectedMissionVersion ||

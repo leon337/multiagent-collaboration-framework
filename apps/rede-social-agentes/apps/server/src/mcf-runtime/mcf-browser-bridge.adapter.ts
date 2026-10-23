@@ -1,3 +1,4 @@
+import { isBridgeIdentityPair } from './mcf-browser-bridge.identity.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { EvidenceValidator } from './evidence-validator.js';
 import { execFile } from 'node:child_process';
@@ -114,12 +115,11 @@ export class McfBrowserBridgeAdapter implements ExternalActionAdapter {
     const context = request.context;
     if (
       !context ||
-      context.missionId !== 'MCF-BROWSER-BRIDGE-001' ||
-      context.phaseId !== 'PHASE-04' ||
+      !isBridgeIdentityPair(context.missionId, context.phaseId) ||
       !Number.isSafeInteger(context.expectedMissionVersion) ||
       context.expectedMissionVersion < 0
     ) {
-      deny('INVALID_CONTEXT', 'Canonical Phase04 mission context required');
+      deny('INVALID_CONTEXT', 'Canonical mission context required (legacy fixture pair or strict UUID pair)');
     }
     if (
       request.skill.permissionProfile !== 'SCOPED_WRITE' ||
