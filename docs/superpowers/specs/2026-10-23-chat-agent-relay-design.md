@@ -1,5 +1,5 @@
 # Canal local para três sessões do ChatGPT — desenho proposto
-Data: 2026-10-23. Estado: PROPOSED_FOR_LEANDRO_REVIEW. Sem implementação ou ativação.
+Data: 2026-10-23. Estado: APPROVED_FOR_ISOLATED_IMPLEMENTATION. Aprovação explícita de LEANDRO nesta conversa: yes, aproved! Sem autorização de produção.
 Coordenador: MESTRE. Autoridade humana: LEANDRO.
 
 ## Intenção e escopo
@@ -10,7 +10,7 @@ As sessões serão consumidores ativos de tarefas por Remote Desktop Commander/P
 1. Recomendada para as abas pedidas: adapter local de entrega e devolução de tarefas, usando o runtime MCF como fonte de verdade e o conector já demonstrado como acesso.
 2. Backend DSH Agent Teams: a documentação já prevê mailbox/tarefas duráveis, mas precisa de qualificação própria e executa outras sessões, não as três abas do CHAT.
 3. Workers por APIs de modelos: permitem agendamento próprio, mas mudam a superfície pedida e exigem provider/credenciais/custos que não foram autorizados aqui.
-A opção1 é proposta por MESTRE; ainda não foi aprovada como desenho por LEANDRO.
+A opção1 é proposta por MESTRE; aprovada como desenho por LEANDRO nesta conversa.
 
 ## Arquitetura do MVP
 Adicionar um adapter experimental de transporte ao servidor MCF e uma CLI pequena. As primitivas existentes de missão, fase, handoff e evidência continuam canônicas. Nenhum runtime, ledger de missão ou painel Mission Control paralelo.
