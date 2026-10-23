@@ -104,7 +104,7 @@ describe.skipIf(!socketDir || !['live', 'after-stop'].includes(phase ?? ''))('re
   afterAll(() => { for (const k of flags) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; } });
 
   // Conditional registration (not skipIf): each phase collects only its own tests, so skipped must be 0.
-  if (phase === 'live') describe('live (human opt-in active)', () => {
+  if (phase === 'live') describe('live (opt-in active; popup driven by test automation)', () => {
     it('F-1 fixed: real MissionRuntimeService path (runtime UUID mission/phase) EXECUTES and yields a valid receipt bound to those ids', async () => {
       const { service, ledger, repository } = stack();
       const mission = await service.createMission({ contract: {

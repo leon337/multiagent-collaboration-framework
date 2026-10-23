@@ -13,7 +13,7 @@ PUPPETEER_CORE_PATH=/home/leo/.npm/_npx/4b4c857f6efdfb61/node_modules/puppeteer-
   node scripts/e2e-runtime-brave.cjs      # exit 0 = PASS, 1 = FAIL, 2 = NOT_RUN
 ```
 
-Resultado observado: **PASS**, Chrome/155 (Brave), opt-in humano via popup real, 3/3 testes Vitest, 0 skipped:
+Resultado observado: **PASS**, Chrome/155 (Brave), opt-in no popup real exercitado por automação de teste (XTest/CDP `userGesture`, sob autorização de LEANDRO para a fixture; **não foi uma pessoa clicando**), 3/3 testes Vitest, 0 skipped:
 
 | Fase | Teste | Resultado |
 |---|---|---|
@@ -36,6 +36,7 @@ Uma tentativa anterior com o `puppeteer-core` do UI-TARS falhou na fase `file-pe
 
 ## 3. Limites da evidência
 
+- O opt-in foi simulado por automação (XTest/CDP `userGesture`) no popup real: valida o mecanismo, **não** é teste humano de UX nem prova de consentimento humano real.
 - Fixture sintética local (`file://`); nenhum site ou conta real.
 - Proveniência vale só dentro da fronteira local (mesmo UID); não protege contra processo malicioso do mesmo UID.
 - Sem canal ChatGPT/nuvem→notebook; o Unix socket é local. **Integração CHAT não existe nem foi testada.**
@@ -45,7 +46,7 @@ Uma tentativa anterior com o `puppeteer-core` do UI-TARS falhou na fase `file-pe
 
 ## 4. Resumo para investidor (sem promessa além do que existe)
 
-Existe e foi demonstrado em ambiente isolado: um agente do runtime MCF lê uma página **sintética local** num navegador Brave descartável, mediante autorização humana explícita; o resultado vira um recibo verificado e registrado; após o botão STOP, novas leituras são recusadas. Ainda **não** existe: controle do navegador pelo ChatGPT, navegação em sites reais, ações de escrita/clique, ou execução pelo fluxo normal de missões (bloqueado por incompatibilidade de identificadores, já diagnosticada). Trata-se de protótipo experimental, desligado por padrão.
+Existe e foi demonstrado em ambiente isolado: um agente do runtime MCF lê uma página **sintética local** num navegador Brave descartável, mediante opt-in no popup da extensão (nos testes, acionado por automação sob autorização de LEANDRO para a fixture, não por uma pessoa); o resultado vira um recibo verificado e registrado; após o botão STOP, novas leituras são recusadas. Ainda **não** existe: controle do navegador pelo ChatGPT, navegação em sites reais, ações de escrita/clique, ou execução pelo fluxo normal de missões (bloqueado por incompatibilidade de identificadores, já diagnosticada). Trata-se de protótipo experimental, desligado por padrão.
 </Content>
 
 ## 5. Correção F-1 (experimental, fixture-only) — identidade missão/fase
