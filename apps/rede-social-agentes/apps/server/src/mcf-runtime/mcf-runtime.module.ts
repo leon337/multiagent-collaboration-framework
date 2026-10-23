@@ -182,7 +182,16 @@ function codeBuddyExecutorConfig(): CodeBuddyExecutorConfig {
         localAgentTeam: LocalAgentTeamAdapter,
       ) =>
         new AdapterRegistry([
-          ...(process.env.MCF_BROWSER_BRIDGE_ENABLED === 'true' && process.env.MCF_BROWSER_BRIDGE_SAME_HOST === 'true' && process.env.NODE_ENV !== 'production' ? [new McfBrowserBridgeAdapter({ enabled: true, socketDir: process.env.MCF_BROWSER_BRIDGE_SOCKET_DIR ?? '' })] : []),
+          ...(process.env.MCF_BROWSER_BRIDGE_ENABLED === 'true' &&
+          process.env.MCF_BROWSER_BRIDGE_SAME_HOST === 'true' &&
+          process.env.NODE_ENV !== 'production'
+            ? [
+                new McfBrowserBridgeAdapter({
+                  enabled: true,
+                  socketDir: process.env.MCF_BROWSER_BRIDGE_SOCKET_DIR ?? '',
+                }),
+              ]
+            : []),
           githubReview,
           githubCiQuery,
           githubBranchPr,
