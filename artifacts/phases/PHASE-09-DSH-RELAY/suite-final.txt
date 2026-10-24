@@ -1,0 +1,27 @@
+✔ host creates only its native preset session and refuses unverified model cost without prompt (45.966371ms)
+✔ durable persistence fsyncs files and directory before acknowledging STOP (35.922952ms)
+✔ real HTTP rejects auth, origin, query and oversize before state change (75.538535ms)
+✔ real HTTP enqueues unchanged data, blocks connector and enforces STOP (33.824509ms)
+✔ enforces exact ingress schema and fixed recipients (5.159694ms)
+✔ rejects oversize, secret-shaped and malformed messages (1.638761ms)
+✔ rejects expired and excessive TTL and hops (0.90299ms)
+✔ preserves injected shell text as immutable data (3.83226ms)
+✔ same id same payload is idempotent; conflicting payload rejected (3.610967ms)
+✔ channel without connector blocks and never claims delivery (0.818191ms)
+✔ expired queued payload cannot be dispatched (0.637725ms)
+✔ STOP is terminal and prevents enqueue and dispatch (0.857742ms)
+✔ restores validated durable state without accepting forged delivery (1.439572ms)
+✔ returns defensive state copies (1.288292ms)
+✔ unknown message IDs cannot be dispatched (0.492748ms)
+✔ auth requires exact local host, private capability and no origin/query (0.670479ms)
+✔ execution guard excludes shell, browser and arbitrary tools (0.326292ms)
+✔ preset exposes only relay status/dispatch and execution guard denies inherited tools (9.125114ms)
+✔ real DSH parent-child scopes preserve relay tools and isolate other agents (40.754727ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 297.525488

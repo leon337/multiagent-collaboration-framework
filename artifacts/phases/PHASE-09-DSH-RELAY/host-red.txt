@@ -1,0 +1,30 @@
+✖ host creates only its native preset session and refuses unverified model cost without prompt (14.837186ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 120.920549
+
+✖ failing tests:
+
+test at apps/mcf-dsh-relay/host.test.mjs:2:1
+✖ host creates only its native preset session and refuses unverified model cost without prompt (14.837186ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(api)
+  
+      at TestContext.<anonymous> (file:///home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/mcf-dsh-relay/host.test.mjs:5:45)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

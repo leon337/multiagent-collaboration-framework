@@ -1,0 +1,25 @@
+{
+  "status": "PASS",
+  "preset": "mcf-relay",
+  "nativeSessionCreated": true,
+  "messageId": "f59b43b6-4751-4705-b8fd-e134df8b6522",
+  "result": {
+    "id": "f59b43b6-4751-4705-b8fd-e134df8b6522",
+    "missionId": "MCF-DSH-RELAY-001",
+    "to": "Gabriel",
+    "text": "Teste local do MESTRE: mensagem sint\u00e9tica, sem instru\u00e7\u00e3o operacional.",
+    "expiresAt": "2026-10-24T00:54:46.201958+00:00",
+    "hopCount": 0,
+    "from": "MESTRE",
+    "createdAt": "2026-10-24T00:49:46.243Z",
+    "digest": "740156a874cc2ba3d591a2070279a3df8b231cfb9627833358aba7de388d292b",
+    "state": "BLOCKED_CHANNEL",
+    "deliveryConfirmed": false
+  },
+  "duplicateIdempotent": true,
+  "conflictingReplayRejected": true,
+  "noAuthRejected": true,
+  "foreignOriginRejected": true,
+  "realChatMessagesDelivered": 0,
+  "cognitiveTraining": "NOT_RUN_COST_UNVERIFIED"
+}

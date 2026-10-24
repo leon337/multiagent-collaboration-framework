@@ -1,0 +1,28 @@
+{
+  "monitor": "VGA-1",
+  "expected": [
+    [
+      0,
+      0,
+      680,
+      364
+    ],
+    [
+      680,
+      0,
+      680,
+      364
+    ],
+    [
+      0,
+      364,
+      1360,
+      364
+    ]
+  ],
+  "observed": [
+    "0x02a00004 0 0 0 680 364 brave-browser (/home/leo/.local/share/mcf-chat-relay/browser-profile-20261024).MCFRelayChat",
+    "0x02a0000c 0 680 0 680 364 brave-browser (/home/leo/.local/share/mcf-chat-relay/browser-profile-20261024).MCFRelayChat",
+    "0x02a0000f 0 0 364 1360 364 brave-browser (/home/leo/.local/share/mcf-chat-relay/browser-profile-20261024).MCFRelayChat"
+  ]
+}

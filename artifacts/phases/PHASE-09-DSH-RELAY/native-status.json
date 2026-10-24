@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "mode": "RUNNING",
+  "messages": [],
+  "preset": {
+    "id": "mcf-relay",
+    "name": "MCF Relay \u2014 transporte restrito",
+    "description": "Relay sem shell, navegador ou autoridade de aceite; conector CHAT ainda indispon\u00edvel",
+    "order": 30
+  },
+  "session": {
+    "sessionId": "session-b28cfab8-6005-4f58-a2bd-bfeb97bdee25",
+    "agentPreset": "mcf-relay",
+    "workspaceId": "715557c2-e770-421c-8402-7d4bce4315f2"
+  },
+  "running": false,
+  "model": {
+    "provider": "mcf-9router",
+    "model": "oc/nemotron-3.5-super-vl-free"
+  },
+  "realChatSessionsVerified": 0,
+  "cognitiveTraining": "NOT_RUN_COST_UNVERIFIED",
+  "chatConnector": "UNAVAILABLE",
+  "guardrails": "ENFORCED_BY_TOOL_BOUNDARY_AND_POLICY"
+}

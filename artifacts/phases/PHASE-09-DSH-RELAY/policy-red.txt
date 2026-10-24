@@ -1,0 +1,226 @@
+✖ enforces exact ingress schema and fixed recipients (4.048848ms)
+✖ rejects oversize, secret-shaped and malformed messages (0.408828ms)
+✖ rejects expired and excessive TTL and hops (0.385923ms)
+✖ preserves injected shell text as immutable data (0.325445ms)
+✖ same id same payload is idempotent; conflicting payload rejected (0.741739ms)
+✖ channel without connector blocks and never claims delivery (0.298402ms)
+✖ expired queued payload cannot be dispatched (0.29607ms)
+✖ STOP is terminal and prevents enqueue and dispatch (0.383984ms)
+✖ restores validated durable state without accepting forged delivery (1.031074ms)
+✖ returns defensive state copies (0.485137ms)
+✖ unknown message IDs cannot be dispatched (0.32869ms)
+✖ auth requires exact local host, private capability and no origin/query (0.903009ms)
+✖ execution guard excludes shell, browser and arbitrary tools (0.358398ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 0
+ℹ fail 13
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 137.388765
+
+✖ failing tests:
+
+test at apps/mcf-dsh-relay/policy.test.mjs:6:1
+✖ enforces exact ingress schema and fixed recipients (4.048848ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/mcf-dsh-relay/policy.test.mjs:6:188)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at apps/mcf-dsh-relay/policy.test.mjs:7:1
+✖ rejects oversize, secret-shaped and malformed messages (0.408828ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/mcf-dsh-relay/policy.test.mjs:7:230)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at apps/mcf-dsh-relay/policy.test.mjs:8:1
+✖ rejects expired and excessive TTL and hops (0.385923ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/mcf-dsh-relay/policy.test.mjs:8:231)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at apps/mcf-dsh-relay/policy.test.mjs:9:1
+✖ preserves injected shell text as immutable data (0.325445ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'text')
+      at TestContext.<anonymous> (file:///home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/mcf-dsh-relay/policy.test.mjs:9:225)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at apps/mcf-dsh-relay/policy.test.mjs:10:1
+✖ same id same payload is idempotent; conflicting payload rejected (0.741739ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/mcf-dsh-relay/policy.test.mjs:10:177)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /CONFLICT/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at apps/mcf-dsh-relay/policy.test.mjs:11:1
+✖ channel without connector blocks and never claims delivery (0.298402ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'state')
+      at TestContext.<anonymous> (file:///home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/mcf-dsh-relay/policy.test.mjs:11:162)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at apps/mcf-dsh-relay/policy.test.mjs:12:1
+✖ expired queued payload cannot be dispatched (0.29607ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'state')
+      at TestContext.<anonymous> (file:///home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/mcf-dsh-relay/policy.test.mjs:12:183)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at apps/mcf-dsh-relay/policy.test.mjs:13:1
+✖ STOP is terminal and prevents enqueue and dispatch (0.383984ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/mcf-dsh-relay/policy.test.mjs:13:132)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /STOPPED/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at apps/mcf-dsh-relay/policy.test.mjs:14:1
+✖ restores validated durable state without accepting forged delivery (1.031074ms)
+  TypeError [Error]: Cannot set properties of undefined (setting 'state')
+      at TestContext.<anonymous> (file:///home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/mcf-dsh-relay/policy.test.mjs:14:276)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at apps/mcf-dsh-relay/policy.test.mjs:15:1
+✖ returns defensive state copies (0.485137ms)
+  TypeError [Error]: Cannot set properties of undefined (setting 'text')
+      at TestContext.<anonymous> (file:///home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/mcf-dsh-relay/policy.test.mjs:15:133)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at apps/mcf-dsh-relay/policy.test.mjs:16:1
+✖ unknown message IDs cannot be dispatched (0.32869ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/mcf-dsh-relay/policy.test.mjs:16:60)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at apps/mcf-dsh-relay/policy.test.mjs:17:1
+✖ auth requires exact local host, private capability and no origin/query (0.903009ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/mcf-dsh-relay/policy.test.mjs:17:525)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at apps/mcf-dsh-relay/policy.test.mjs:18:1
+✖ execution guard excludes shell, browser and arbitrary tools (0.358398ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/mcf-dsh-relay/policy.test.mjs:18:263)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

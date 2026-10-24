@@ -1,0 +1,9 @@
+{"action": "INSTALLED", "beforeSha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570", "afterSha256": "d232998adb408b76bd30b1315a009ec266a732c7ee9c78c56592c4c3efaed64c", "originalPrefixPreserved": true}
+{"action": "ROLLED_BACK", "beforeSha256": "d232998adb408b76bd30b1315a009ec266a732c7ee9c78c56592c4c3efaed64c", "afterSha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570", "originalPrefixPreserved": true}
+{"action": "INSTALLED", "beforeSha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570", "afterSha256": "d232998adb408b76bd30b1315a009ec266a732c7ee9c78c56592c4c3efaed64c", "originalPrefixPreserved": true}
+{"action": "ROLLED_BACK", "beforeSha256": "d232998adb408b76bd30b1315a009ec266a732c7ee9c78c56592c4c3efaed64c", "afterSha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570", "originalPrefixPreserved": true}
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.033s
+
+OK

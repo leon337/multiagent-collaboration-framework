@@ -22,22 +22,22 @@
 ### Task 1: Política e preparação
 **Files:** apps/mcf-dsh-relay/policy.mjs, policy.test.mjs, TRAINING.md
 **Interfaces:** RelayQueue.enqueue(envelope), dispatch(id), status(); destinatários Gabriel/Ricardo/Renato.
-- [ ] Criar testes de tamanho, TTL, destinatários, segredo, injeção como dados, replay, saltos e STOP.
-- [ ] Executar node --test apps/mcf-dsh-relay/policy.test.mjs; observar RED.
-- [ ] Implementar política; repetir até GREEN.
-- [ ] Registrar resultados e commit.
+- [x] Criar testes de tamanho, TTL, destinatários, segredo, injeção como dados, replay, saltos e STOP.
+- [x] Executar node --test apps/mcf-dsh-relay/policy.test.mjs; observar RED.
+- [x] Implementar política; repetir até GREEN.
+- [x] Registrar resultados e commit.
 
 ### Task 2: Preset e canal nativo
 **Files:** apps/mcf-dsh-relay/preset.mjs, host.mjs, install.py, integration.test.mjs
 **Interfaces:** ferramentas relay_status/relay_dispatch; HTTP /status /setup /enqueue /train /stop somente loopback e token privado.
-- [ ] Testar autenticação e escopo das ferramentas antes da implementação.
-- [ ] Implementar gateway com sessão nativa restrita e preset dedicado.
-- [ ] Adicionar somente duas linhas Cordis próprias com backup e comparação do patch; não reiniciar DSH.
-- [ ] Confirmar preset sem broken e sessão/workspace próprios. Verificar disponibilidade de modelo gratuito antes de treino cognitivo.
+- [x] Testar autenticação e escopo das ferramentas antes da implementação.
+- [x] Implementar gateway com sessão nativa restrita e preset dedicado.
+- [x] Adicionar somente duas linhas Cordis próprias com backup e comparação do patch; não reiniciar DSH.
+- [x] Confirmar preset sem broken e sessão/workspace próprios. Verificação de custo: rota não atestada; treino cognitivo bloqueado, nenhum prompt enviado.
 
 ### Task 3: Qualificação e janelas
 **Files:** artifacts/phases/PHASE-09-DSH-RELAY/, runbook
-- [ ] Exercitar fila real local e bloqueio de canal sem falsificar entrega.
-- [ ] Organizar três janelas na tela externa e conferir geometria, sem inspecionar conversas.
-- [ ] Revisão independente final, corrigir achados importantes com RED/GREEN.
-- [ ] Checklist final separa preset instalado, guardrails testados, modelo testado e CHAT ponta a ponta.
+- [x] Exercitar fila real local e bloqueio de canal sem falsificar entrega.
+- [x] Organizar três janelas na tela externa e conferir geometria, sem inspecionar conversas.
+- [x] Revisão independente final, corrigir achados importantes com RED/GREEN.
+- [x] Checklist final separa preset instalado, guardrails testados, modelo testado e CHAT ponta a ponta.

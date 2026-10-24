@@ -1,0 +1,6 @@
+{
+  "status": "BLOCKED_COST_UNVERIFIED",
+  "promptSent": false,
+  "reason": "DSH public model metadata does not attest zero cost; no provider call or credential read was performed.",
+  "structuralTraining": "policy and adversarial tests only"
+}

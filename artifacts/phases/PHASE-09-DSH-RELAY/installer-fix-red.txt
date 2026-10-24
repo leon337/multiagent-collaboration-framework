@@ -1,0 +1,22 @@
+{"action": "INSTALLED", "beforeSha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570", "afterSha256": "73174cdd9b6cab15c76d95b63eb5c4c34373ac05bd62d7fe7685e7a31f290a6f", "originalPrefixPreserved": true}
+{"action": "ROLLED_BACK", "beforeSha256": "73174cdd9b6cab15c76d95b63eb5c4c34373ac05bd62d7fe7685e7a31f290a6f", "afterSha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570", "originalPrefixPreserved": true}
+E
+======================================================================
+ERROR: test_rollback_then_reinstall_preserves_preexisting_profile (__main__.InstallLifecycle.test_rollback_then_reinstall_preserves_preexisting_profile)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/mcf-dsh-relay/install.test.py", line 11, in test_rollback_then_reinstall_preserves_preexisting_profile
+    with patch.object(sys,'argv',['install.py']+args):m.main()
+                                                      ^^^^^^^^
+  File "/home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/mcf-dsh-relay/install.py", line 26, in main
+    with backup.open('xb') as f:os.chmod(backup,0o600);f.write(old)
+         ^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/pathlib.py", line 1015, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileExistsError: [Errno 17] File exists: '/tmp/mcf-relay-installer-test-eauji5e5/state/profile-before-install.yml'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.022s
+
+FAILED (errors=1)

@@ -1,0 +1,21 @@
+✔ enforces exact ingress schema and fixed recipients (3.088654ms)
+✔ rejects oversize, secret-shaped and malformed messages (0.992703ms)
+✔ rejects expired and excessive TTL and hops (0.501127ms)
+✔ preserves injected shell text as immutable data (2.538075ms)
+✔ same id same payload is idempotent; conflicting payload rejected (1.936672ms)
+✔ channel without connector blocks and never claims delivery (0.473438ms)
+✔ expired queued payload cannot be dispatched (0.379128ms)
+✔ STOP is terminal and prevents enqueue and dispatch (0.505691ms)
+✔ restores validated durable state without accepting forged delivery (0.833568ms)
+✔ returns defensive state copies (0.565982ms)
+✔ unknown message IDs cannot be dispatched (3.940937ms)
+✔ auth requires exact local host, private capability and no origin/query (0.637581ms)
+✔ execution guard excludes shell, browser and arbitrary tools (0.228461ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 140.99374

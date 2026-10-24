@@ -1,0 +1,23 @@
+{
+  "productSha": "ace6002a17f2c65d58997ea4d08dd010dd4395d3",
+  "nodeTests": {
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0
+  },
+  "pythonTests": {
+    "passed": 1,
+    "failed": 0
+  },
+  "presetLoadedWithoutError": true,
+  "nativeSession": {
+    "sessionId": "session-574c491e-da58-42cc-9270-740f5c60ea3c",
+    "agentPreset": "mcf-relay",
+    "workspaceId": "715557c2-e770-421c-8402-7d4bce4315f2"
+  },
+  "queueSurvivedPluginReload": true,
+  "existingProfilePrefixUnchanged": true,
+  "modelInvoked": false,
+  "realChatMessagesDelivered": 0,
+  "transport": "BLOCKED_CHANNEL"
+}

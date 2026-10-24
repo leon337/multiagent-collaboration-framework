@@ -1,0 +1,48 @@
+✖ real HTTP rejects auth, origin, query and oversize before state change (47.134562ms)
+✖ real HTTP enqueues unchanged data, blocks connector and enforces STOP (20.623997ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 215.066068
+
+✖ failing tests:
+
+test at apps/mcf-dsh-relay/integration.test.mjs:6:1
+✖ real HTTP rejects auth, origin, query and oversize before state change (47.134562ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  501 !== 403
+  
+      at TestContext.<anonymous> (file:///home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/mcf-dsh-relay/integration.test.mjs:10:9)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 501,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at apps/mcf-dsh-relay/integration.test.mjs:17:1
+✖ real HTTP enqueues unchanged data, blocks connector and enforces STOP (20.623997ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  501 !== 200
+  
+      at TestContext.<anonymous> (file:///home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/mcf-dsh-relay/integration.test.mjs:21:93)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 501,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,34 @@
+✔ host creates only its native preset session and refuses unverified model cost without prompt (28.333747ms)
+✖ durable persistence fsyncs files and directory before acknowledging STOP (25.389937ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 200.236733
+
+✖ failing tests:
+
+test at apps/mcf-dsh-relay/host.test.mjs:9:1
+✖ durable persistence fsyncs files and directory before acknowledging STOP (25.389937ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   'file',
+  -   'directory'
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/mcf-dsh-relay/host.test.mjs:12:220)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ 'file', 'directory' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

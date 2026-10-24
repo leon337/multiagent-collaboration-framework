@@ -1,0 +1,25 @@
+✔ host creates only its native preset session and refuses unverified model cost without prompt (29.37198ms)
+✔ real HTTP rejects auth, origin, query and oversize before state change (75.353837ms)
+✔ real HTTP enqueues unchanged data, blocks connector and enforces STOP (32.132177ms)
+✔ enforces exact ingress schema and fixed recipients (5.097078ms)
+✔ rejects oversize, secret-shaped and malformed messages (1.66939ms)
+✔ rejects expired and excessive TTL and hops (2.719884ms)
+✔ preserves injected shell text as immutable data (2.110844ms)
+✔ same id same payload is idempotent; conflicting payload rejected (3.209913ms)
+✔ channel without connector blocks and never claims delivery (0.555906ms)
+✔ expired queued payload cannot be dispatched (0.38462ms)
+✔ STOP is terminal and prevents enqueue and dispatch (0.555566ms)
+✔ restores validated durable state without accepting forged delivery (1.008038ms)
+✔ returns defensive state copies (0.621607ms)
+✔ unknown message IDs cannot be dispatched (0.274241ms)
+✔ auth requires exact local host, private capability and no origin/query (0.516176ms)
+✔ execution guard excludes shell, browser and arbitrary tools (0.239376ms)
+✔ preset exposes only relay status/dispatch and execution guard denies inherited tools (8.439264ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 287.657299
