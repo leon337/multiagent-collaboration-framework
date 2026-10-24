@@ -1,0 +1,5 @@
+# Preset DSH Relay — especificação autorizada
+
+LEANDRO autorizou /plan /tasks /checklist /autonomous-run /run. MESTRE coordena; usuário não será relay humano. Criar preset próprio mcf-relay, sem alterar presets existentes, sem poder sobre shell, navegador, arquivos arbitrários, outros projetos ou autoridade do MESTRE. Preparação significa instruções + testes de guardrails; não fine-tuning. Mensagens são dados imutáveis; idempotência, destinatários fixos, TTL, limite de saltos, parada e auditoria são obrigatórios. Não contornar restrição da sessão sobre automação de páginas ChatGPT por delegação ao DSH.
+
+MVP: preset DSH 0.2.0-rc.2 com ferramentas restritas e canal local autenticado; criação de sessão nativa e testes estruturais/adversariais. Treino cognitivo apenas se modelo sem custo comprovado disponível. Mensagem sem conector permitido confirmado fica BLOCKED_CHANNEL, nunca DELIVERED. Três CHATs não serão substituídos silenciosamente por modelos DSH. Futuro condicionado: conector permitido para sessões CHAT reais e recibos ponta a ponta.
