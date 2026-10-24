@@ -1,5 +1,8 @@
 import { McfBrowserBridgeAdapter } from './mcf-browser-bridge.adapter.js';
 import { Module } from '@nestjs/common';
+import { ChatAgentRelayController } from './chat-agent-relay.controller.js';
+import { ChatAgentRelayService } from './chat-agent-relay.service.js';
+import { loadChatRelayConfig } from './chat-agent-relay.config.js';
 
 import { loadRuntimeConfig } from '../config.js';
 import { DatabaseModule } from '../database.module.js';
@@ -87,6 +90,7 @@ function codeBuddyExecutorConfig(): CodeBuddyExecutorConfig {
 @Module({
   imports: [DatabaseModule, IdentityModule],
   controllers: [
+    ChatAgentRelayController,
     MissionRuntimeController,
     MissionObservabilityController,
     McfCiCallbackController,
@@ -97,6 +101,12 @@ function codeBuddyExecutorConfig(): CodeBuddyExecutorConfig {
     MissionControlController,
   ],
   providers: [
+    {
+      provide: ChatAgentRelayService,
+      useFactory: (database: DatabaseService) =>
+        new ChatAgentRelayService(database, loadChatRelayConfig()),
+      inject: [DatabaseService],
+    },
     AgentExecutionService,
     ProviderAdapterRegistry,
     SkillRegistryLoader,

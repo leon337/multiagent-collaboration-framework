@@ -34,7 +34,7 @@ Server files under apps/rede-social-agentes/apps/server/src/mcf-runtime/:
 - chat-agent-relay.integration.test.ts and chat-agent-relay.controller.test.ts.
 Modify mcf-runtime.module.ts only for service/controller registration; disabled mode performs no DB access.
 Migration packages/database/migrations/0032_mcf_chat_agent_relay.sql adds transport run/delivery/audit tables referencing mcf_missions.
-CLI ops/chat-agent-relay.cjs plus ops/chat-agent-relay.test.cjs uses private per-role config files and stdin JSON, never secrets in args.
+CLI ops/chat-agent-relay.mjs plus ops/chat-agent-relay.test.mjs uses private per-role config files and stdin JSON, never secrets in args.
 Lab bootstrap/runner and runbook live under apps/rede-social-agentes/ops; isolated artifacts in artifacts/phases/PHASE-08-CHAT-AGENT-RELAY.
 
 Service public interface:
