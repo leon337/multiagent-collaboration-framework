@@ -1,6 +1,6 @@
 {
   "CHECKLIST.md": "65d11e0edce20e1ef322c85fefdc20b1bd7aab4e9c08e88c18b5ad6e11488f89",
-  "PRF.md": "0fa84ab61e289481f1cbf08201b9baed5fc4a78d16677e7623f142ed4de0e3dc",
+  "PRF.md": "cf58f31077dd1f1778a8c8d7a9c2549f83c1e3a9be0bcb6428f56662e962b32b",
   "host-green.txt": "beac217579a7af36b8f356dca1eda141bc197b155a05bf281a096cb58dabe741",
   "host-red.txt": "f95c5b83e9ca0447a7e875e67b2cef25e976d669aa35f94569a5e15a0cfd34aa",
   "http-red.txt": "055c0271f5d79223b4f5fbec5f8c6eb64c60034995730535b2d1e415eba9f322",
@@ -22,5 +22,6 @@
   "scope-fix-red.txt": "2949b0763f67c9854022d7332cc4bf59bd93228169c4107197eee108ba14c8fc",
   "suite-final.txt": "222f5d69f1ac823e9bbdc1ba2bb6d24ed18cc142b5fac2ec8f7604fe44e3b551",
   "suite-green.txt": "5b868d6e496733838f1a82b38ba6b6e4ff093080ccefcccd006c259129446456",
+  "window-geometry-corrected.json": "4ffdf394a1758d755cfb64fad97ebefe914e7b029beb5cf6df89ac02a12a22ea",
   "window-geometry.json": "b77901db8ee4936cb30f3f928fff43fc59ab5b00f87e8d28a12e65f974dd2370"
 }

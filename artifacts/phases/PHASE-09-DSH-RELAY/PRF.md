@@ -16,3 +16,6 @@ NOT PROVEN: cognitive behavior of a model; real CHAT delivery/return; full missi
 Rulings: proceed with authorized local reversible execution, not repeated plan gate (cost if wrong: rollback needed); preserve ChatGPT automation boundary (cost: end-to-end remains blocked); existing inherited tools masked by deny snapshot, later tool schemas can appear but all ungranted execution denied (cost: model confusion possible, no additional authority). No deferred minor findings.
 
 Browser Bridge P1/P2 work remains in original worktree unchanged by this phase. No push/merge/production activation. This is a checkpoint, not an investor-ready autonomy claim.
+
+## Correction after user photo
+The earlier no-overlap claim based on wmctrl was incorrect: its displayed x/y were twice the actual xwininfo positions here. The user photo revealed overlap. Window management was corrected and actual xwininfo client rectangles verified as [0,0,680,364], [680,0,680,364], [0,364,1360,364], contained in VGA-1 work area without overlap. window-geometry-corrected.json supersedes window-geometry.json. No conversation content was inspected.

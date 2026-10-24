@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "supersedes": "window-geometry.json",
+  "reason": "Previous wmctrl output doubled actual x/y in this environment; supplied user photo proved overlap. Actual xwininfo bounds now verified independently.",
+  "monitor": "VGA-1",
+  "actualClientRectangles": [
+    [
+      0,
+      0,
+      680,
+      364
+    ],
+    [
+      680,
+      0,
+      680,
+      364
+    ],
+    [
+      0,
+      364,
+      1360,
+      364
+    ]
+  ],
+  "containedInWorkArea": true,
+  "overlap": false,
+  "chatContentInspected": false
+}
