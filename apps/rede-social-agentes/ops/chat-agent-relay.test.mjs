@@ -198,3 +198,21 @@ test('coordinator can accept an exact task version without worker lease capabili
     await f.close();
   }
 });
+
+test('supports a legal 200-task status larger than four MiB', async () => {
+  const tasks = Array.from({ length: 200 }, (_, i) => ({
+    id: String(i),
+    objective: 'x'.repeat(4000),
+    allowedPaths: Array.from({ length: 30 }, () => 'p'.repeat(512)),
+    result: { summary: 'y'.repeat(8000), commitSha: null, artifacts: [], checks: [] },
+  }));
+  const f = await fixture((_q, res) => json(res, { tasks }));
+  try {
+    writeFileSync(f.file, JSON.stringify({ ...f.config, role: 'coordinator' }));
+    const r = await f.run('status');
+    assert.equal(r.code, 0, r.err);
+    assert.equal(JSON.parse(r.out).tasks.length, 200);
+  } finally {
+    await f.close();
+  }
+});

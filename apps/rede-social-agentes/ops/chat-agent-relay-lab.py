@@ -81,15 +81,28 @@ def launch(state):
     finally:
         log.close()
     state["serverPid"], state["serverStartTicks"] = proc.pid, ticks(proc.pid)
-    for _ in range(100):
-        if proc.poll() is not None:
-            raise RuntimeError("SERVER_START_FAILED")
-        p = subprocess.run([state["node"], str(APP / "ops/chat-agent-relay.mjs"), "--config", str(root / "session/coordinator.json"), "status"],
-                           input="{}", capture_output=True, text=True, env=MIN_ENV, timeout=8)
-        if p.returncode == 0:
-            return
-        time.sleep(0.15)
-    raise RuntimeError("SERVER_READY_TIMEOUT")
+    try:
+        for _ in range(100):
+            if proc.poll() is not None:
+                raise RuntimeError("SERVER_START_FAILED")
+            p = subprocess.run([state["node"], str(APP / "ops/chat-agent-relay.mjs"), "--config", str(root / "session/coordinator.json"), "status"],
+                               input="{}", capture_output=True, text=True, env=MIN_ENV, timeout=8)
+            if p.returncode == 0:
+                return
+            time.sleep(0.15)
+        raise RuntimeError("SERVER_READY_TIMEOUT")
+    except BaseException:
+        # Reap only the process created by this launch attempt.
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=5)
+        else:
+            proc.wait()
+        raise
 
 def start(statefile):
     if statefile.exists():
@@ -173,7 +186,12 @@ def main():
             stop(state)
         elif args.command == "resume":
             if not alive(state):
-                launch(state)
+                try:
+                    launch(state)
+                except BaseException:
+                    stop(state)
+                    write_private(args.state, state)
+                    raise
                 write_private(args.state, state)
         elif args.command == "destroy":
             stop(state)

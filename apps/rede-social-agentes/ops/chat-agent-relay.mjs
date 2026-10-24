@@ -141,7 +141,8 @@ async function main() {
       chunks = [];
     for await (const chunk of response.body) {
       length += chunk.length;
-      if (length > 4 * 1024 * 1024) throw Error('RESPONSE_TOO_LARGE');
+      // Bounded for 200 tasks with separate 32 KiB specs and results.
+      if (length > 16 * 1024 * 1024) throw Error('RESPONSE_TOO_LARGE');
       chunks.push(Buffer.from(chunk));
     }
     if (!response.ok) throw Error('RELAY_REQUEST_REJECTED');
