@@ -1,0 +1,142 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.10 [39m[90m/home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/rede-social-agentes/apps/server[39m
+
+ [31m❯[39m src/mcf-runtime/chat-agent-relay.integration.test.ts [2m([22m[2m11 tests[22m[2m | [22m[31m11 failed[39m[2m)[22m[32m 136[2mms[22m[39m
+[31m     [31m×[31m authenticates channels, remains off by default and blocks role escalation[39m[32m 53[2mms[22m[39m
+[31m     [31m×[31m allows exactly one claim in a concurrent race and exposes no credential hashes[39m[32m 6[2mms[22m[39m
+[31m     [31m×[31m releases a dependency only when coordinator accepts its exact submitted digest[39m[32m 6[2mms[22m[39m
+[31m     [31m×[31m makes identical submissions idempotent and rejects changed replays[39m[32m 6[2mms[22m[39m
+[31m     [31m×[31m expires leases without retry and rejects obsolete results after explicit reconciliation[39m[32m 6[2mms[22m[39m
+[31m     [31m×[31m binds submission to recipient and prevents path escape or unknown fields[39m[32m 17[2mms[22m[39m
+[31m     [31m×[31m rejects cross-run and nonexistent dependencies[39m[32m 7[2mms[22m[39m
+[31m     [31m×[31m pauses new work, resumes delivery and permanently stops admission[39m[32m 5[2mms[22m[39m
+[31m     [31m×[31m reconstructs transport after a new service and does not complete canonical mission[39m[32m 5[2mms[22m[39m
+[31m     [31m×[31m fails closed on changed or terminal canonical mission and expired config[39m[32m 5[2mms[22m[39m
+[31m     [31m×[31m records blocking and requires reconciliation to increment the task revision[39m[32m 5[2mms[22m[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m11 failed[39m[22m[90m (11)[39m
+[2m   Start at [22m 20:57:40
+[2m   Duration [22m 1.60s[2m (transform 266ms, setup 0ms, import 1.23s, tests 136ms, environment 0ms)[22m
+
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 11 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/mcf-runtime/chat-agent-relay.integration.test.ts[2m > [22mCHAT delivery transport on canonical PostgreSQL[2m > [22mauthenticates channels, remains off by default and blocks role escalation
+[31m[1mError[22m: NOT_IMPLEMENTED[39m
+[36m [2m❯[22m ChatAgentRelayService.authorize src/mcf-runtime/chat-agent-relay.service.ts:[2m3:176[22m[39m
+
+[90m [2m❯[22m src/mcf-runtime/chat-agent-relay.integration.test.ts:[2m29:18[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/mcf-runtime/chat-agent-relay.integration.test.ts[2m > [22mCHAT delivery transport on canonical PostgreSQL[2m > [22mallows exactly one claim in a concurrent race and exposes no credential hashes
+[31m[1mError[22m: NOT_IMPLEMENTED[39m
+[36m [2m❯[22m ChatAgentRelayService.command src/mcf-runtime/chat-agent-relay.service.ts:[2m3:299[22m[39m
+
+[90m [2m❯[22m src/mcf-runtime/chat-agent-relay.integration.test.ts:[2m37:17[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/mcf-runtime/chat-agent-relay.integration.test.ts[2m > [22mCHAT delivery transport on canonical PostgreSQL[2m > [22mreleases a dependency only when coordinator accepts its exact submitted digest
+[31m[1mError[22m: NOT_IMPLEMENTED[39m
+[36m [2m❯[22m ChatAgentRelayService.command src/mcf-runtime/chat-agent-relay.service.ts:[2m3:299[22m[39m
+
+[90m [2m❯[22m src/mcf-runtime/chat-agent-relay.integration.test.ts:[2m44:36[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/mcf-runtime/chat-agent-relay.integration.test.ts[2m > [22mCHAT delivery transport on canonical PostgreSQL[2m > [22mmakes identical submissions idempotent and rejects changed replays
+[31m[1mError[22m: NOT_IMPLEMENTED[39m
+[36m [2m❯[22m ChatAgentRelayService.command src/mcf-runtime/chat-agent-relay.service.ts:[2m3:299[22m[39m
+
+[90m [2m❯[22m src/mcf-runtime/chat-agent-relay.integration.test.ts:[2m56:17[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/mcf-runtime/chat-agent-relay.integration.test.ts[2m > [22mCHAT delivery transport on canonical PostgreSQL[2m > [22mexpires leases without retry and rejects obsolete results after explicit reconciliation
+[31m[1mError[22m: NOT_IMPLEMENTED[39m
+[36m [2m❯[22m ChatAgentRelayService.command src/mcf-runtime/chat-agent-relay.service.ts:[2m3:299[22m[39m
+
+[90m [2m❯[22m src/mcf-runtime/chat-agent-relay.integration.test.ts:[2m63:17[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/mcf-runtime/chat-agent-relay.integration.test.ts[2m > [22mCHAT delivery transport on canonical PostgreSQL[2m > [22mbinds submission to recipient and prevents path escape or unknown fields
+[31m[1mAssertionError[22m: expected Error: NOT_IMPLEMENTED { …(2) } to match object { status: 400 }
+(1 matching property omitted from actual)[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- {[39m
+[32m-   "status": 400,[39m
+[31m+ RelayError {[39m
+[31m+   "status": 501,[39m
+[2m  }[22m
+
+[36m [2m❯[22m src/mcf-runtime/chat-agent-relay.integration.test.ts:[2m72:87[22m[39m
+    [90m 70|[39m  })[33m;[39m
+    [90m 71|[39m  it('binds submission to recipient and prevents path escape or unknown…
+    [90m 72|[39m   await expect(service.command('coordinator',{...task(),allowedPaths:[…
+    [90m   |[39m                                                                                       [31m^[39m
+    [90m 73|[39m   await expect(service.command('coordinator',{...task(),shell:'touch /…
+    [90m 74|[39m   [35mawait[39m service[33m.[39m[34mcommand[39m([32m'coordinator'[39m[33m,[39m[34mtask[39m())[33m;[39m[35mconst[39m c[33m=[39m[35mawait[39m [34mclaim[39m()[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/mcf-runtime/chat-agent-relay.integration.test.ts[2m > [22mCHAT delivery transport on canonical PostgreSQL[2m > [22mrejects cross-run and nonexistent dependencies
+[31m[1mAssertionError[22m: expected Error: NOT_IMPLEMENTED { …(2) } to match object { status: 409 }
+(1 matching property omitted from actual)[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- {[39m
+[32m-   "status": 409,[39m
+[31m+ RelayError {[39m
+[31m+   "status": 501,[39m
+[2m  }[22m
+
+[36m [2m❯[22m src/mcf-runtime/chat-agent-relay.integration.test.ts:[2m79:77[22m[39m
+    [90m 77|[39m  })[33m;[39m
+    [90m 78|[39m  [34mit[39m([32m'rejects cross-run and nonexistent dependencies'[39m[33m,[39m[35masync[39m()[33m=>[39m{
+    [90m 79|[39m   await expect(service.command('coordinator',task('review',[randomUUID…
+    [90m   |[39m                                                                             [31m^[39m
+    [90m 80|[39m   [35mawait[39m service[33m.[39m[34mcommand[39m([32m'coordinator'[39m[33m,[39m[34mtask[39m())[33m;[39m[35mconst[39m c[33m=[39m[35mawait[39m [34mclaim[39m()[33m;[39m
+    [90m 81|[39m   const other=new ChatAgentRelayService(db,{...config,runId:randomUUID…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/mcf-runtime/chat-agent-relay.integration.test.ts[2m > [22mCHAT delivery transport on canonical PostgreSQL[2m > [22mpauses new work, resumes delivery and permanently stops admission
+[31m[1mError[22m: NOT_IMPLEMENTED[39m
+[36m [2m❯[22m ChatAgentRelayService.command src/mcf-runtime/chat-agent-relay.service.ts:[2m3:299[22m[39m
+
+[90m [2m❯[22m src/mcf-runtime/chat-agent-relay.integration.test.ts:[2m85:17[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/mcf-runtime/chat-agent-relay.integration.test.ts[2m > [22mCHAT delivery transport on canonical PostgreSQL[2m > [22mreconstructs transport after a new service and does not complete canonical mission
+[31m[1mError[22m: NOT_IMPLEMENTED[39m
+[36m [2m❯[22m ChatAgentRelayService.command src/mcf-runtime/chat-agent-relay.service.ts:[2m3:299[22m[39m
+
+[90m [2m❯[22m src/mcf-runtime/chat-agent-relay.integration.test.ts:[2m95:17[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/mcf-runtime/chat-agent-relay.integration.test.ts[2m > [22mCHAT delivery transport on canonical PostgreSQL[2m > [22mfails closed on changed or terminal canonical mission and expired config
+[31m[1mError[22m: NOT_IMPLEMENTED[39m
+[36m [2m❯[22m ChatAgentRelayService.command src/mcf-runtime/chat-agent-relay.service.ts:[2m3:299[22m[39m
+
+[90m [2m❯[22m src/mcf-runtime/chat-agent-relay.integration.test.ts:[2m103:17[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/mcf-runtime/chat-agent-relay.integration.test.ts[2m > [22mCHAT delivery transport on canonical PostgreSQL[2m > [22mrecords blocking and requires reconciliation to increment the task revision
+[31m[1mError[22m: NOT_IMPLEMENTED[39m
+[36m [2m❯[22m ChatAgentRelayService.command src/mcf-runtime/chat-agent-relay.service.ts:[2m3:299[22m[39m
+
+[90m [2m❯[22m src/mcf-runtime/chat-agent-relay.integration.test.ts:[2m112:17[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/11]⎯[22m[39m
+

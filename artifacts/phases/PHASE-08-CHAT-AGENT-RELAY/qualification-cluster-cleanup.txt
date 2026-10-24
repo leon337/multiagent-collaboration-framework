@@ -1,0 +1,1 @@
+Own test cluster stopped and removed after full suite. Live relay lab retained separately.

@@ -1,0 +1,25 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.10 [39m[90m/home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/rede-social-agentes/apps/server[39m
+
+ [31m❯[39m src/mcf-runtime/chat-agent-relay.integration.test.ts [2m([22m[2m0 test[22m[2m)[22m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [2mno tests[22m
+[2m   Start at [22m 20:56:54
+[2m   Duration [22m 1.45s[2m (transform 243ms, setup 0ms, import 0ms, tests 0ms, environment 0ms)[22m
+
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Suites 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/mcf-runtime/chat-agent-relay.integration.test.ts[2m [ src/mcf-runtime/chat-agent-relay.integration.test.ts ][22m
+[31m[1mError[22m: Cannot find module './chat-agent-relay.service.js' imported from /home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/rede-social-agentes/apps/server/src/mcf-runtime/chat-agent-relay.integration.test.ts[39m
+[36m [2m❯[22m src/mcf-runtime/chat-agent-relay.integration.test.ts:[2m7:1[22m[39m
+    [90m  5|[39m import { afterAll, beforeAll, beforeEach, afterEach, describe, expect,…
+    [90m  6|[39m [35mimport[39m { [33mDatabaseService[39m } [35mfrom[39m [32m'../database.service.js'[39m[33m;[39m
+    [90m  7|[39m [35mimport[39m { [33mChatAgentRelayService[39m } [35mfrom[39m [32m'./chat-agent-relay.service.js'[39m[33m;[39m
+    [90m   |[39m [31m^[39m
+    [90m  8|[39m [35mimport[39m type { [33mRelayConfig[39m } [35mfrom[39m [32m'./chat-agent-relay.contracts.js'[39m[33m;[39m
+    [90m  9|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+

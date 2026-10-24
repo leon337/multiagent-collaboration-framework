@@ -1,0 +1,179 @@
+{
+  "status": "PASS",
+  "sourceMode": "SYNTHETIC_CONSUMERS_NO_MODELS",
+  "realChatSessionsVerified": 0,
+  "canonicalMissionCompleted": false,
+  "consumers": [
+    {
+      "role": "implementation",
+      "taskId": "12f1d0aa-143b-46b6-a5ce-8d4a67deb3b2",
+      "head": "5fcb1618af557f6908ac49cd6c95469b3a6ed495",
+      "readmeSha256": "5ef2bf205de66985b5c4a8f46556abe4a5e9ba64d7a3299ff17841a3edaaf751",
+      "state": "ACCEPTED"
+    },
+    {
+      "role": "review",
+      "taskId": "ba2f8142-fc12-4f3c-8e24-c649e56b9806",
+      "head": "5fcb1618af557f6908ac49cd6c95469b3a6ed495",
+      "readmeSha256": "5ef2bf205de66985b5c4a8f46556abe4a5e9ba64d7a3299ff17841a3edaaf751",
+      "state": "ACCEPTED"
+    },
+    {
+      "role": "validation",
+      "taskId": "509807aa-9c67-4b4b-8837-810fc70d9465",
+      "head": "5fcb1618af557f6908ac49cd6c95469b3a6ed495",
+      "readmeSha256": "5ef2bf205de66985b5c4a8f46556abe4a5e9ba64d7a3299ff17841a3edaaf751",
+      "state": "ACCEPTED"
+    }
+  ],
+  "serverAndPostgresCleanRestart": "PASS",
+  "sourceHead": "5fcb1618af557f6908ac49cd6c95469b3a6ed495",
+  "runId": "4b31e565-dfbf-499a-9471-8616c6a82617",
+  "missionId": "bf965f3c-6cb0-433c-b0a0-07e41604c9eb",
+  "operations": [
+    {
+      "role": "coordinator",
+      "op": "status",
+      "exit": 0,
+      "pid": 589343
+    },
+    {
+      "role": "coordinator",
+      "op": "enqueue",
+      "exit": 0,
+      "pid": 589351
+    },
+    {
+      "role": "coordinator",
+      "op": "enqueue",
+      "exit": 0,
+      "pid": 589359
+    },
+    {
+      "role": "coordinator",
+      "op": "enqueue",
+      "exit": 0,
+      "pid": 589367
+    },
+    {
+      "role": "review",
+      "op": "claim",
+      "exit": 0,
+      "pid": 589375
+    },
+    {
+      "role": "implementation",
+      "op": "claim",
+      "exit": 0,
+      "pid": 589383
+    },
+    {
+      "role": "implementation",
+      "op": "claim",
+      "exit": 0,
+      "pid": 589392
+    },
+    {
+      "role": "implementation",
+      "op": "heartbeat",
+      "exit": 0,
+      "pid": 589400
+    },
+    {
+      "role": "implementation",
+      "op": "submit",
+      "exit": 0,
+      "pid": 589409
+    },
+    {
+      "role": "review",
+      "op": "claim",
+      "exit": 0,
+      "pid": 589417
+    },
+    {
+      "role": "coordinator",
+      "op": "accept",
+      "exit": 0,
+      "pid": 589425
+    },
+    {
+      "role": "review",
+      "op": "claim",
+      "exit": 0,
+      "pid": 589433
+    },
+    {
+      "role": "review",
+      "op": "claim",
+      "exit": 0,
+      "pid": 589442
+    },
+    {
+      "role": "review",
+      "op": "heartbeat",
+      "exit": 0,
+      "pid": 589450
+    },
+    {
+      "role": "review",
+      "op": "submit",
+      "exit": 0,
+      "pid": 589458
+    },
+    {
+      "role": "validation",
+      "op": "claim",
+      "exit": 0,
+      "pid": 589468
+    },
+    {
+      "role": "coordinator",
+      "op": "accept",
+      "exit": 0,
+      "pid": 589476
+    },
+    {
+      "role": "validation",
+      "op": "claim",
+      "exit": 0,
+      "pid": 589490
+    },
+    {
+      "role": "validation",
+      "op": "claim",
+      "exit": 0,
+      "pid": 589501
+    },
+    {
+      "role": "validation",
+      "op": "heartbeat",
+      "exit": 0,
+      "pid": 589509
+    },
+    {
+      "role": "validation",
+      "op": "submit",
+      "exit": 0,
+      "pid": 589519
+    },
+    {
+      "role": "coordinator",
+      "op": "accept",
+      "exit": 0,
+      "pid": 589527
+    },
+    {
+      "role": "coordinator",
+      "op": "status",
+      "exit": 0,
+      "pid": 589535
+    },
+    {
+      "role": "coordinator",
+      "op": "status",
+      "exit": 0,
+      "pid": 589631
+    }
+  ]
+}

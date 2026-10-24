@@ -1,0 +1,15 @@
+{
+  "sessionDir": "/tmp/mcf-relay-lab-ol8_dbw8/session",
+  "sourceHead": "5fcb1618af557f6908ac49cd6c95469b3a6ed495",
+  "runId": "4b31e565-dfbf-499a-9471-8616c6a82617",
+  "workspaceRoots": {
+    "implementation": "/home/leo/Projetos/mcf-chat-relay-implementation-70a6d092",
+    "review": "/home/leo/Projetos/mcf-chat-relay-review-70a6d092",
+    "validation": "/home/leo/Projetos/mcf-chat-relay-validation-70a6d092"
+  },
+  "tasks": {
+    "implementation": "5ce3ef45-5374-4fd5-b626-8dd8cf0a3837",
+    "review": "cc56f9d9-c9af-4a1e-8b68-381ebce1524e",
+    "validation": "cceae25d-b92f-47e9-9c0a-bb51fc07df14"
+  }
+}

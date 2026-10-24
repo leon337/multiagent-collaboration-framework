@@ -1,0 +1,6 @@
+
+/home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/rede-social-agentes/apps/server/src/mcf-runtime/chat-agent-relay.contracts.ts
+  17:8  error  Unexpected control character(s) in regular expression: \x00, \x1f  no-control-regex
+
+✖ 1 problem (1 error, 0 warnings)
+

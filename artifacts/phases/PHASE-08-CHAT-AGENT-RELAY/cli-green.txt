@@ -1,0 +1,16 @@
+✔ claims through HTTP, keeps tokens private and restores the lease for submission (384.665434ms)
+✔ rejects permissive credential files before making any request (91.305989ms)
+✔ rejects non-loopback URLs and connection parameters without requests (338.404916ms)
+✔ does not follow redirects or print remote errors containing credentials (180.569115ms)
+✔ rejects expired configuration and symbolic links (168.134532ms)
+✔ bounds polling and reports exhaustion without inventing a task (247.34056ms)
+✔ never replaces the cached lease with caller supplied capabilities (233.344237ms)
+✔ coordinator can accept an exact task version without worker lease capabilities (157.534992ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1968.867566

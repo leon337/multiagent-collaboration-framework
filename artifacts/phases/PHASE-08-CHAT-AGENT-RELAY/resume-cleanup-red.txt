@@ -1,0 +1,16 @@
+/usr/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 586894 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+F
+======================================================================
+FAIL: test_failed_readiness_terminates_the_actual_spawned_server (__main__.LabReadinessCleanupTest.test_failed_readiness_terminates_the_actual_spawned_server)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/rede-social-agentes/ops/chat-agent-relay-lab.test.py", line 32, in test_failed_readiness_terminates_the_actual_spawned_server
+    self.assertFalse(manager.alive(state), "FAILED_READINESS_LEFT_A_LIVE_SERVER")
+AssertionError: True is not false : FAILED_READINESS_LEFT_A_LIVE_SERVER
+
+----------------------------------------------------------------------
+Ran 1 test in 0.031s
+
+FAILED (failures=1)

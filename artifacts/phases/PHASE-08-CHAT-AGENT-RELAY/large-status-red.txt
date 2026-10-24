@@ -1,0 +1,38 @@
+✔ claims through HTTP, keeps tokens private and restores the lease for submission (422.760015ms)
+✔ rejects permissive credential files before making any request (97.862852ms)
+✔ rejects non-loopback URLs and connection parameters without requests (418.797338ms)
+✔ does not follow redirects or print remote errors containing credentials (139.906502ms)
+✔ rejects expired configuration and symbolic links (137.222303ms)
+✔ bounds polling and reports exhaustion without inventing a task (203.663731ms)
+✔ never replaces the cached lease with caller supplied capabilities (221.14463ms)
+✔ coordinator can accept an exact task version without worker lease capabilities (156.846586ms)
+✖ supports a legal 200-task status larger than four MiB (338.777214ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 8
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2355.896808
+
+✖ failing tests:
+
+test at ops/chat-agent-relay.test.mjs:202:1
+✖ supports a legal 200-task status larger than four MiB (338.777214ms)
+  AssertionError [ERR_ASSERTION]: {"code":"RELAY_CLIENT_REJECTED","message":"Request failed closed; verify private configuration, lease and channel status."}
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/rede-social-agentes/ops/chat-agent-relay.test.mjs:205:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

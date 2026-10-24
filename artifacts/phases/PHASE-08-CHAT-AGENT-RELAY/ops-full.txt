@@ -1,0 +1,104 @@
+✔ claims through HTTP, keeps tokens private and restores the lease for submission (302.446811ms)
+✔ rejects permissive credential files before making any request (73.331264ms)
+✔ rejects non-loopback URLs and connection parameters without requests (331.654511ms)
+✔ does not follow redirects or print remote errors containing credentials (184.15694ms)
+✔ rejects expired configuration and symbolic links (155.117218ms)
+✔ bounds polling and reports exhaustion without inventing a task (361.169787ms)
+✔ never replaces the cached lease with caller supplied capabilities (244.935989ms)
+✔ coordinator can accept an exact task version without worker lease capabilities (167.839617ms)
+✖ supports a legal 200-task status larger than four MiB (350.345999ms)
+✔ keeps PostgreSQL credentials out of command arguments (4.542213ms)
+✔ creates deterministic UTC backup names (0.844428ms)
+✔ verifies size and checksum and rejects tampering (27.914436ms)
+✔ Render blueprint provisions the free API, bootstrap issuer and static web without secrets in Git (12.272549ms)
+✔ migration runner supports a separate direct database connection (3.23557ms)
+✔ Cloudflare Pages assets remain available as an optional fallback (4.221211ms)
+✔ Cloudflare Worker publishes the built React application as a SPA (7.835537ms)
+✔ bootstrap staging service is isolated, free, and has no provider credential (39.637033ms)
+✔ control-plane workflow fails closed before referencing an absent protected environment (9.994051ms)
+✔ Docker entrypoint can run bootstrap issuer without loading the public runtime (1.663742ms)
+✔ bootstrap persistence stores no raw human identity columns (2.317528ms)
+✔ OIDC verification pins issuer, audience and RS256 before immutable claim policy (1.295793ms)
+✔ bootstrap entrypoint remains independent from the public runtime module (1.141022ms)
+✔ repository-root Docker context excludes local dependency and build artifacts (1.652694ms)
+✔ production readiness proves initial-human bootstrap against an isolated empty-db phase (1.300873ms)
+✔ QP-018 compares the PR base to the candidate without replacing the v1.0 historical baseline (2.03379ms)
+✔ resolver obtains authorization only from authenticated MCF control plane (67.483907ms)
+✔ resolver fails closed when control-plane provenance is unavailable (0.912716ms)
+✔ resolver rejects an authorization for a different SHA (0.957237ms)
+✔ resolver rejects authorized-looking data without canonical runtime provenance (0.887395ms)
+✔ production promotion job is bound to the production environment (7.736629ms)
+✔ operational gate is manual, main-only and production-environment bound (9.409649ms)
+✔ dispatch cannot manufacture LEANDRO authority or provider mutation (2.494975ms)
+✔ operational gate is bound to exact persisted mission phase and release SHA (1.853713ms)
+✔ source and evidence refs are generated from the trusted GitHub run (6.267981ms)
+✔ approval is considered successful only after canonical resolver returns AUTHORIZED (1.465216ms)
+✔ main update without applicable production authorization cannot move production (9.627327ms)
+✔ canonical runtime decision ref is accepted without hardcoded decision identity (0.812411ms)
+✔ authorized-looking payload without canonical runtime provenance is rejected (0.558654ms)
+✔ authorization bound to a different SHA is rejected before provider access (0.779976ms)
+✔ authorized exact-SHA promotion deploys only the authorized release and verifies it (59.890599ms)
+✔ authorized promotion recovers the previous healthy SHA when post-deploy readiness fails (14.110939ms)
+✔ production workflow has no automatic triggers (9.793364ms)
+✔ dispatch cannot manufacture production authorization (2.392424ms)
+✔ workflow rejects non-main dispatch before production secrets are used (2.322429ms)
+✔ workflow resolves authorization from MCF control plane (3.32256ms)
+✔ provider config comes only from protected secrets (1.890986ms)
+✔ workflow uses exact release checkout (1.372234ms)
+✔ promotion exposes explicit governed outcomes (2.060796ms)
+✔ accepts a complete immutable canary configuration (4.008122ms)
+✔ rejects mutable images, weak infrastructure and an oversized rollout (0.737903ms)
+✔ does not expose secret values in gate errors (1.071012ms)
+✔ repair workflow is manual, main-only, and bound to protected staging environment (11.724046ms)
+✔ repair scope is hard-bound to the canonical staging service and workspace (2.248088ms)
+✔ repair removes only the known failing corepack enable step (5.333285ms)
+✔ repair workflow pins the verified Render CLI asset and executable name (3.218654ms)
+✔ workflow uses the protected Render API key without exposing or accepting it as input (1.88341ms)
+✔ repair workflow does not trigger a deploy or mutate unrelated provider fields (1.589182ms)
+✔ adds an immutable commit ref without removing the hook key (3.845659ms)
+✔ rejects a deploy hook that does not use HTTPS (0.896614ms)
+✔ deploys and verifies the exact release commit (61.392061ms)
+✔ returns NOOP when the requested release is already live (1.36236ms)
+✔ recovers the previous commit after a failed post-deploy readiness check (17.298881ms)
+✔ writes only non-secret deterministic GitHub outputs (6.735866ms)
+✔ staging workflow exposes deterministic non-secret runtime correlation (11.188844ms)
+✔ staging workflow executes the deploy protocol from its trusted control-plane revision (2.562543ms)
+✔ staging workflow prepares the Bubblewrap sandbox without disabling AppArmor userns hardening (1.837765ms)
+✔ staging workflow completion reconciles through a canonical stable control plane (4.818312ms)
+✔ callback canonicalizer collapses equivalent runtime origins (410.432297ms)
+✔ parses matching desktop windows and sorts them left to right (3.777637ms)
+✔ builds an OCR band below browser chrome while preserving window bounds (0.397645ms)
+✔ sanitizes OCR into a bounded visible-content label without control noise (0.556318ms)
+✔ parses a bounded visual-audit CLI contract (0.528261ms)
+✔ rejects unsafe or contradictory CLI options (0.749758ms)
+✔ accepts only a complete verified audit result (0.510121ms)
+✔ fails closed when final opening is not verified (0.354951ms)
+ℹ tests 75
+ℹ suites 0
+ℹ pass 74
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4594.875191
+
+✖ failing tests:
+
+test at ops/chat-agent-relay.test.mjs:202:1
+✖ supports a legal 200-task status larger than four MiB (350.345999ms)
+  AssertionError [ERR_ASSERTION]: {"code":"RELAY_CLIENT_REJECTED","message":"Request failed closed; verify private configuration, lease and channel status."}
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///home/leo/Projetos/mcf-chat-agent-relay-design-20261023/apps/rede-social-agentes/ops/chat-agent-relay.test.mjs:205:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
