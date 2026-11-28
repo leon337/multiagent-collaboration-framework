@@ -1,0 +1,17 @@
+{
+  "name": "mcf-local",
+  "plugins": [
+    {
+      "name": "mcf-gemini-collaborator",
+      "source": {
+        "source": "local",
+        "path": "./plugins/mcf-gemini-collaborator"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

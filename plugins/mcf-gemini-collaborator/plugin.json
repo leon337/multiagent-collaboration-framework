@@ -1,0 +1,40 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mcf-gemini-collaborator",
+  "version": "0.1.0",
+  "description": "Colaboração local e governada entre MCF e Gemini Web, reutilizando o broker e a sessão autenticada já existentes.",
+  "author": {
+    "name": "MCF"
+  },
+  "repository": "https://github.com/leon337/multiagent-collaboration-framework",
+  "keywords": [
+    "MCF",
+    "Gemini Web",
+    "MCP",
+    "multi-agent",
+    "workflow"
+  ],
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "onboardingSkill": "./skills/gemini-web-collaboration/SKILL.md",
+      "interface": {
+        "displayName": "MCF Gemini Collaborator",
+        "shortDescription": "Colabore com Gemini Web através do broker local MCF",
+        "longDescription": "Opera a conversa Gemini autorizada por meio do broker local existente. Mantém envio com ID único, leitura da resposta vinculada e consulta de recibos. A execução é local e desktop-only; não exporta cookies, tokens ou perfis do navegador.",
+        "developerName": "MCF",
+        "category": "Productivity",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://github.com/leon337/multiagent-collaboration-framework",
+        "defaultPrompt": [
+          "Verifique a sessão Gemini autorizada e reporte o estado sem enviar mensagens.",
+          "Execute uma tarefa MCF no Gemini usando ID único, acompanhe a resposta e devolva o recibo.",
+          "Retome um fluxo Gemini a partir do mission_id e dos recibos existentes, sem repetir envios incertos."
+        ]
+      }
+    }
+  }
+}

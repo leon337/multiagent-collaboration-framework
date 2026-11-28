@@ -765,3 +765,13 @@ Runner online, workflow health aprovado, capability executável no MissionRuntim
 - O piloto `examples/astryx-fullstack-pilot/` usa React 19 + Astryx, API autenticada server-side, PostgreSQL com schema isolado, migration, rollback transacional, limpeza do schema, Playwright desktop/mobile, axe e pixel baselines.
 - Não contar a Skill full-stack nem os nove contratos MCF-WEB-* entre as 21 Skills executáveis; produção não é afetada e merge em main não autoriza deploy.
 - Fonte técnica do provider: https://github.com/meta/astryx e https://github.com/meta/astryx/wiki/System-Architecture.
+
+
+## MCF Gemini Collaborator — local plugin pilot (2026-11-28)
+
+- Package 0.1.0 is staged under `plugins/mcf-gemini-collaborator/` with a local stdio MCP mapping to the existing broker and a bundled collaboration Skill.
+- The plugin exposes only the existing broker contract: session status, controlled message send, correlated reply read and durable receipt lookup. It does not add arbitrary browser controls.
+- This is a local Desktop plugin, not a remote ChatGPT Web/mobile integration. The local browser profile and broker remain on the host; no public listener is added.
+- Live qualification on 2026-11-28: MBC reported an active mission but no Gemini tab in its current tab inventory; broker status returned `TARGET_NOT_FOUND`. No new message was sent. The previous test receipt remains reconciled as not observed in its bound thread and must not be reused.
+- MissionRuntime write integration is not delivered: PR #566 remains draft and read-only. Mission state, approvals, leases and handoffs must continue to use the canonical MCF runtime; the plugin must not claim durable runtime handoffs.
+- Current state: `LOCAL_INSTALLED / LOCAL_MCP_SMOKE_PASS / GEMINI_E2E_BLOCKED_TARGET_NOT_FOUND / MISSIONRUNTIME_WRITE_NOT_INTEGRATED`.

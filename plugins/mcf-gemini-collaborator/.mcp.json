@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "mcf-gemini-broker": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/scripts/launch-broker.cjs"
+      ],
+      "cwd": "${PLUGIN_ROOT}"
+    }
+  }
+}

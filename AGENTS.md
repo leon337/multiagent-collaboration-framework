@@ -61,6 +61,10 @@ A skill continua documental/experimental. O adapter central do MCF permanece rea
 
 **Natureza desta alteração:** conhecimento operacional versionado e recuperável; não registra uma nova skill executável, não amplia permissões, não faz merge, deploy ou automação de acesso Gemini por si só.
 
+## MCF Gemini Collaborator local plugin (2026-11-28)
+
+Quando o plugin local `MCF Gemini Collaborator` estiver instalado no ChatGPT Desktop, consultar `plugins/mcf-gemini-collaborator/README.md` e sua Skill antes de usar o broker Gemini. A versão 0.1.0 reutiliza o `mcf-gemini-broker` existente e limita-se a status, envio controlado, leitura vinculada e recibos. Não implementa controle genérico da interface nem substitui o MissionRuntime. A operação permanece desktop-only e fail-closed quando a conversa vinculada não é encontrada.
+
 ## Backup portátil de projetos para Google Drive (discovery, 2026-11-17)
 
 **Gatilho de execução do MESTRE:** quando LEANDRO disser **"enviar o projeto para o google drive"** (ou pedido equivalente de cópia restaurável), **não pedir explicação do procedimento**. Descobrir a skill `MCF-PROJECT-DRIVE-BACKUP` no catálogo `skills/registry.yaml`; ler [skill operacional](skills/backup/mcf-project-drive-backup/SKILL.md), [contrato](skills/backup/MCF-PROJECT-DRIVE-BACKUP.yaml) e [manual](docs/operations/MCF-PROJECT-DRIVE-BACKUP.md). Resolver automaticamente o projeto do contexto/URL/host autorizado, não assumir que toda referência a "projeto" aponta para o MCF. A conta de Drive da preferência operacional vigente deve ser resolvida e verificada em um conector autorizado, sem publicar seu e-mail no repositório.
