@@ -230,26 +230,66 @@ describe('Astryx CLI discovery adapter', () => {
     });
   });
 
+  function extractSandboxedCommand(args: string[]): string[] {
+    const separatorIndex = args.indexOf('--');
+    expect(separatorIndex).toBeGreaterThan(0);
+    expect(args).toContain('--unshare-user');
+    expect(args).toContain('--unshare-pid');
+    expect(args).toContain('--unshare-net');
+    expect(args).toContain('--unshare-ipc');
+    expect(args).toContain('--unshare-uts');
+    expect(args).toContain('--cap-drop');
+    expect(args).toContain('ALL');
+    expect(args).toContain('--clearenv');
+    return args.slice(separatorIndex + 1);
+  }
+
+  it('fails closed when Bubblewrap (bwrap) is unavailable', async () => {
+    workspace = await createWorkspace();
+    const runner = vi.fn();
+    const subject = new AstryxCliDiscoveryAdapter(
+      evidence(),
+      true,
+      workspace,
+      runner as never,
+      undefined,
+      () => null,
+    );
+
+    await expect(subject.execute(request())).rejects.toMatchObject({
+      code: 'TARGET_NOT_FOUND',
+    });
+    expect(runner).not.toHaveBeenCalled();
+  });
+
   it('executes only the verified workspace-local binary and emits a trusted receipt', async () => {
     workspace = await createWorkspace();
     const runner = vi.fn(async (binary: string, args: string[], options: unknown) => {
-      expect(binary).toBe(process.execPath);
-      expect(args).toEqual([localCliBinary(workspace!), '--json', 'component', '--list']);
+      expect(binary).toMatch(/bwrap$/u);
+      expect(args).toContain('--ro-bind');
+      expect(args).not.toContain('--bind');
+      expect(extractSandboxedCommand(args)).toEqual([
+        process.execPath,
+        localCliBinary(workspace!),
+        '--json',
+        'component',
+        '--list',
+      ]);
       expect(options).toMatchObject({
         cwd: workspace,
         env: {
           CI: 'true',
           NO_COLOR: '1',
           NODE_ENV: 'production',
-          HOME: workspace,
-          USERPROFILE: workspace,
-          APPDATA: join(workspace!, '.appdata'),
-          LOCALAPPDATA: join(workspace!, '.localappdata'),
-          XDG_CONFIG_HOME: join(workspace!, '.config'),
-          XDG_CACHE_HOME: join(workspace!, '.cache'),
-          TMPDIR: join(workspace!, '.tmp'),
-          TEMP: join(workspace!, '.tmp'),
-          TMP: join(workspace!, '.tmp'),
+          HOME: '/tmp/mcf-astryx',
+          USERPROFILE: '/tmp/mcf-astryx',
+          APPDATA: '/tmp/mcf-astryx/.appdata',
+          LOCALAPPDATA: '/tmp/mcf-astryx/.localappdata',
+          XDG_CONFIG_HOME: '/tmp/mcf-astryx/.config',
+          XDG_CACHE_HOME: '/tmp/mcf-astryx/.cache',
+          TMPDIR: '/tmp/mcf-astryx/.tmp',
+          TEMP: '/tmp/mcf-astryx/.tmp',
+          TMP: '/tmp/mcf-astryx/.tmp',
         },
         maxBuffer: 32_768,
         windowsHide: true,
@@ -274,6 +314,11 @@ describe('Astryx CLI discovery adapter', () => {
       status: 'SUCCEEDED',
       metadata: {
         readOnly: true,
+        sandbox: {
+          runtime: 'bubblewrap',
+          networkIsolated: true,
+          readOnlyWorkspace: true,
+        },
         cliPackage: '@astryxdesign/cli',
         corePackage: '@astryxdesign/core',
         cliVersion: '0.7.2',
@@ -291,7 +336,8 @@ describe('Astryx CLI discovery adapter', () => {
   it('uses documented detail options and emits the canonical resource in receipts', async () => {
     workspace = await createWorkspace();
     const runner = vi.fn(async (_binary: string, args: string[]) => {
-      expect(args).toEqual([
+      expect(extractSandboxedCommand(args)).toEqual([
+        process.execPath,
         localCliBinary(workspace!),
         '--json',
         'component',
@@ -375,16 +421,24 @@ describe('Astryx CLI discovery adapter', () => {
   it('reads template catalog, source and skeleton with fixed argv and bounded receipts', async () => {
     workspace = await createWorkspace();
     const runner = vi.fn(async (_binary: string, args: string[], options: unknown) => {
-      if (args.includes('--list')) {
+      const innerCommand = extractSandboxedCommand(args);
+      if (innerCommand.includes('--list')) {
         expect((options as { maxBuffer: number }).maxBuffer).toBe(2_097_152);
-        expect(args).toEqual([localCliBinary(workspace!), '--json', 'template', '--list']);
+        expect(innerCommand).toEqual([
+          process.execPath,
+          localCliBinary(workspace!),
+          '--json',
+          'template',
+          '--list',
+        ]);
         return {
           stdout: jsonResponse('template.list', { templates: [{ id: 'Dashboard' }] }),
           stderr: '',
         };
       }
-      if (args.includes('--skeleton')) {
-        expect(args).toEqual([
+      if (innerCommand.includes('--skeleton')) {
+        expect(innerCommand).toEqual([
+          process.execPath,
           localCliBinary(workspace!),
           '--json',
           'template',
@@ -396,7 +450,13 @@ describe('Astryx CLI discovery adapter', () => {
           stderr: '',
         };
       }
-      expect(args).toEqual([localCliBinary(workspace!), '--json', 'template', 'Dashboard']);
+      expect(innerCommand).toEqual([
+        process.execPath,
+        localCliBinary(workspace!),
+        '--json',
+        'template',
+        'Dashboard',
+      ]);
       return {
         stdout: jsonResponse('template.show', { source: 'export default function Dashboard() {}' }),
         stderr: '',
@@ -456,9 +516,12 @@ describe('Astryx CLI discovery adapter', () => {
   it('creates a signed scaffold proposal only inside a disposable workspace', async () => {
     workspace = await createWorkspace();
     const source = 'export function PilotCard() { return <section>pilot</section>; }\\n';
-    const runner = vi.fn(async (_binary: string, args: string[], options: unknown) => {
+    const runner = vi.fn(async (binary: string, args: string[], options: unknown) => {
       const cwd = (options as { cwd: string }).cwd;
-      expect(args).toEqual([
+      expect(binary).toMatch(/bwrap$/u);
+      expect(args).toContain('--bind');
+      expect(extractSandboxedCommand(args)).toEqual([
+        process.execPath,
         localCliBinary(workspace!),
         '--json',
         'template',

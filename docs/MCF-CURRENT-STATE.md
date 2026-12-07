@@ -2,7 +2,7 @@
 
 - **Classificação:** `CURRENT_IMPLEMENTED`
 - **Natureza:** mapa canônico de orientação; valores voláteis devem ser confirmados no GitHub/provider live
-- **Reconciliação-base:** 2026-08-20
+- **Reconciliação-base:** 2026-08-20 (seção 2 preservada como snapshot histórico; reconciliação Astryx atualizada em 2026-12-07)
 - **Reconciliação adicional do ecossistema:** 2026-08-28
 - **Baseline histórico de estabilização:** `main@1a1e57208991db87bb3bac9267e29706caae7243`
 - **Baseline MCF recuperado no fechamento do ecossistema:** `b2be8eeb1c6753bea912cca741803f8497ab880a` (PR #186, sobre PR #185; o commit documental deste relatório é posterior; reler GitHub live)
@@ -751,8 +751,8 @@ Runner online, workflow health aprovado, capability executável no MissionRuntim
 - READ_ONLY: componentes, documentação compacta, catálogo de templates, fonte e skeleton.
 - READ_AND_PROPOSE: `draft-template-scaffold` copia um único arquivo somente para scratch descartável, valida path aprovado, source/diff SHA-256 e remove o workspace antes do receipt.
 - O adapter Astryx nunca aplica diffs no checkout. Aplicação é delegada a `MCF-IMPLEMENT-CHANGE` / CodeBuddy com `SCOPED_WRITE`, `authorizedScope=true`, HDF v1.1 aprovado por LEANDRO, TEAM_FIRST, base SHA exato, paths aprovados e rollback.
-- Resolve e verifica os pacotes locais `@astryxdesign/cli` e `@astryxdesign/core`; execução via `process.execPath` + `execFile`, sem shell/PATH fallback e com ambiente filho allowlisted.
-- A feature branch `feat/mcf-astryx-governed-scaffolding` adiciona unit tests, MissionRuntime E2E, real CLI integration e o piloto não produtivo; ainda não equivale a estado do `main` até merge e CI verde.
+- Resolve e verifica os pacotes locais `@astryxdesign/cli` e `@astryxdesign/core`; execução confinada em sandbox Bubblewrap (`bwrap` com `--unshare-user`, `--unshare-pid`, `--unshare-net`, `--cap-drop ALL`, `--clearenv`, workspace `--ro-bind` e escrita apenas em scratch descartável `--bind`) via `process.execPath` + `execFile`, sem shell/PATH fallback e com ambiente filho allowlisted (decisão formal de LEANDRO em 2026-12-07).
+- Integrado na `main` com unit tests, MissionRuntime E2E, integração real com CLI 0.7.17 sob Bubblewrap e piloto full-stack alinhado à pilha real do frontend MCF (`React 19.2.8` + `Vite 8.1.5` + `Astryx 0.7.17`, com `axe-core` desktop/mobile e navegação por teclado).
 
 ## MCF Full-Stack Visual Development — EXPERIMENTAL
 

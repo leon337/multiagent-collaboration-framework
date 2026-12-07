@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { execFile as nodeExecFile } from 'node:child_process';
+import { accessSync, constants, existsSync, realpathSync, statSync } from 'node:fs';
 import { lstat, mkdir, mkdtemp, readFile, realpath, rm, stat } from 'node:fs/promises';
-import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
+import { basename, delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import type { McfToolReceipt } from '@rsa/contracts';
 
@@ -202,6 +203,83 @@ function parseCliEnvelope(
   return { cliVersion, coreVersion, cliCopy };
 }
 
+function resolveBubblewrapBinary(source: NodeJS.ProcessEnv = process.env): string | null {
+  const pathCandidates = (source.PATH ?? '')
+    .split(delimiter)
+    .filter(Boolean)
+    .map((directory) => join(directory, 'bwrap'));
+  const candidates = ['/usr/bin/bwrap', '/bin/bwrap', ...pathCandidates];
+  for (const candidate of candidates) {
+    try {
+      accessSync(candidate, constants.X_OK);
+      if (!statSync(candidate).isFile()) continue;
+      return realpathSync(candidate);
+    } catch {
+      // Continue searching standard paths and PATH entries.
+    }
+  }
+  return null;
+}
+
+function addReadOnlyMountIfPresent(args: string[], hostPath: string): void {
+  if (existsSync(hostPath)) {
+    args.push('--ro-bind', hostPath, hostPath);
+  }
+}
+
+function buildBubblewrapArgs(input: {
+  workspace: string;
+  proposalWorkspace?: string;
+  executionCwd: string;
+  childEnv: Record<string, string>;
+  nodeBinary: string;
+  cliBinary: string;
+  cliArgs: string[];
+}): string[] {
+  const sandboxArgs = [
+    '--unshare-user',
+    '--unshare-pid',
+    '--unshare-net',
+    '--unshare-ipc',
+    '--unshare-uts',
+    '--die-with-parent',
+    '--new-session',
+    '--cap-drop',
+    'ALL',
+    '--proc',
+    '/proc',
+    '--dev',
+    '/dev',
+    '--tmpfs',
+    '/tmp',
+  ];
+  addReadOnlyMountIfPresent(sandboxArgs, '/usr');
+  addReadOnlyMountIfPresent(sandboxArgs, '/bin');
+  addReadOnlyMountIfPresent(sandboxArgs, '/lib');
+  addReadOnlyMountIfPresent(sandboxArgs, '/lib64');
+  addReadOnlyMountIfPresent(sandboxArgs, '/etc/ld.so.cache');
+  if (!isWithin('/usr', input.nodeBinary) && !isWithin('/bin', input.nodeBinary)) {
+    sandboxArgs.push('--ro-bind', input.nodeBinary, input.nodeBinary);
+  }
+  sandboxArgs.push('--ro-bind', input.workspace, input.workspace);
+  if (input.proposalWorkspace) {
+    sandboxArgs.push('--bind', input.proposalWorkspace, input.proposalWorkspace);
+  }
+  sandboxArgs.push('--clearenv');
+  for (const [key, value] of Object.entries(input.childEnv)) {
+    sandboxArgs.push('--setenv', key, value);
+  }
+  sandboxArgs.push(
+    '--chdir',
+    input.executionCwd,
+    '--',
+    input.nodeBinary,
+    input.cliBinary,
+    ...input.cliArgs,
+  );
+  return sandboxArgs;
+}
+
 export class AstryxCliDiscoveryAdapter implements ExternalActionAdapter {
   readonly adapterId = 'mcf-astryx-cli-governed-v2';
 
@@ -211,6 +289,7 @@ export class AstryxCliDiscoveryAdapter implements ExternalActionAdapter {
     private readonly workspaceRoot: string,
     private readonly runner: ExecFile = execFile,
     private readonly timeoutMs = DEFAULT_TIMEOUT_MS,
+    private readonly resolveBubblewrap: () => string | null = resolveBubblewrapBinary,
   ) {}
 
   supports(request: ExternalActionRequest): boolean {
@@ -433,23 +512,38 @@ export class AstryxCliDiscoveryAdapter implements ExternalActionAdapter {
       }
     }
 
+    const bubblewrapBinary = this.resolveBubblewrap();
+    if (!bubblewrapBinary) {
+      if (proposalWorkspace) await rm(proposalWorkspace, { recursive: true, force: true });
+      throw new ExternalActionAdapterError(
+        'TARGET_NOT_FOUND',
+        'Bubblewrap sandbox runtime (bwrap) was not found for Astryx CLI confinement',
+        false,
+      );
+    }
+
     const command = [process.execPath, packages.cliBinary, ...args];
-    const configDir = resolve(executionCwd, '.config');
-    const cacheDir = resolve(executionCwd, '.cache');
-    const tempDir = resolve(executionCwd, '.tmp');
-    const appDataDir = resolve(executionCwd, '.appdata');
-    const localAppDataDir = resolve(executionCwd, '.localappdata');
-    await Promise.all(
-      [configDir, cacheDir, tempDir, appDataDir, localAppDataDir].map((directory) =>
-        mkdir(directory, { recursive: true }),
-      ),
-    );
+    const scratchHome = isProposal ? executionCwd : '/tmp/mcf-astryx';
+    const configDir = isProposal ? resolve(executionCwd, '.config') : '/tmp/mcf-astryx/.config';
+    const cacheDir = isProposal ? resolve(executionCwd, '.cache') : '/tmp/mcf-astryx/.cache';
+    const tempDir = isProposal ? resolve(executionCwd, '.tmp') : '/tmp/mcf-astryx/.tmp';
+    const appDataDir = isProposal ? resolve(executionCwd, '.appdata') : '/tmp/mcf-astryx/.appdata';
+    const localAppDataDir = isProposal
+      ? resolve(executionCwd, '.localappdata')
+      : '/tmp/mcf-astryx/.localappdata';
+    if (isProposal) {
+      await Promise.all(
+        [configDir, cacheDir, tempDir, appDataDir, localAppDataDir].map((directory) =>
+          mkdir(directory, { recursive: true }),
+        ),
+      );
+    }
     const childEnv = {
       CI: 'true',
       NO_COLOR: '1',
       NODE_ENV: 'production',
-      HOME: executionCwd,
-      USERPROFILE: executionCwd,
+      HOME: scratchHome,
+      USERPROFILE: scratchHome,
       APPDATA: appDataDir,
       LOCALAPPDATA: localAppDataDir,
       XDG_CONFIG_HOME: configDir,
@@ -460,13 +554,22 @@ export class AstryxCliDiscoveryAdapter implements ExternalActionAdapter {
       ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
       ...(process.env.WINDIR ? { WINDIR: process.env.WINDIR } : {}),
     };
+    const sandboxArgs = buildBubblewrapArgs({
+      workspace: cwd,
+      ...(proposalWorkspace ? { proposalWorkspace } : {}),
+      executionCwd,
+      childEnv,
+      nodeBinary: process.execPath,
+      cliBinary: packages.cliBinary,
+      cliArgs: args,
+    });
     const maxOutputBytes = operation.includes('template')
       ? MAX_TEMPLATE_OUTPUT_BYTES
       : MAX_OUTPUT_BYTES;
     let result: { stdout: string; stderr: string };
 
     try {
-      result = await this.runner(process.execPath, [packages.cliBinary, ...args], {
+      result = await this.runner(bubblewrapBinary, sandboxArgs, {
         cwd: executionCwd,
         env: childEnv,
         timeout: Math.min(Math.max(this.timeoutMs, 1_000), 30_000),
@@ -623,6 +726,13 @@ export class AstryxCliDiscoveryAdapter implements ExternalActionAdapter {
             }
           : {}),
         command,
+        sandbox: {
+          runtime: 'bubblewrap',
+          binary: bubblewrapBinary,
+          networkIsolated: true,
+          readOnlyWorkspace: true,
+          proposalWriteEnabled: isProposal,
+        },
         workspace: cwd,
         stdout,
         stderr: truncateUtf8(result.stderr, MAX_STDERR_BYTES),
