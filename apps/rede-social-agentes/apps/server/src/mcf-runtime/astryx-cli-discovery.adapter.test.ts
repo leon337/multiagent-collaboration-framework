@@ -236,6 +236,8 @@ describe('Astryx CLI discovery adapter', () => {
     expect(args).toContain('--unshare-user');
     expect(args).toContain('--unshare-pid');
     expect(args).toContain('--unshare-net');
+    expect(args).toContain('--unshare-ipc');
+    expect(args).toContain('--unshare-uts');
     expect(args).toContain('--cap-drop');
     expect(args).toContain('ALL');
     expect(args).toContain('--clearenv');

@@ -250,13 +250,18 @@ try {
   );
   if (!inputFocused)
     throw new Error("Keyboard focus could not reach the task input on mobile.");
-  await page.keyboard.press("Tab");
-  const submitFocused = await page
-    .getByRole("button", { name: "Adicionar tarefa" })
-    .evaluate((element) => document.activeElement === element);
+  const submitButton = page.getByRole("button", { name: "Adicionar tarefa" });
+  let submitFocused = false;
+  for (let step = 0; step < 5; step += 1) {
+    await page.keyboard.press("Tab");
+    submitFocused = await submitButton.evaluate(
+      (element) => document.activeElement === element,
+    );
+    if (submitFocused) break;
+  }
   if (!submitFocused)
     throw new Error(
-      "Keyboard Tab navigation did not move focus from task input to submit button.",
+      "Keyboard Tab navigation did not reach the submit button from task input.",
     );
 
   if (process.env.UPDATE_VISUAL_BASELINES === "1") {

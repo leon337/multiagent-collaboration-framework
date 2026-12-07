@@ -159,6 +159,7 @@ describe('Astryx pinned CLI real integration', () => {
           runtime: 'bubblewrap',
           networkIsolated: true,
           readOnlyWorkspace: true,
+          proposalWriteEnabled: false,
         },
         exitCode: 0,
       },
