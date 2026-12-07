@@ -38,7 +38,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24.18.0
       - name: Install pinned pilot dependencies from committed lockfile
         run: npm ci --no-audit --no-fund
       - name: Install Chromium

@@ -155,6 +155,11 @@ describe('Astryx pinned CLI real integration', () => {
         coreVersion: '0.7.17',
         cliCopy: 'project',
         readOnly: true,
+        sandbox: {
+          runtime: 'bubblewrap',
+          networkIsolated: true,
+          readOnlyWorkspace: true,
+        },
         exitCode: 0,
       },
     });

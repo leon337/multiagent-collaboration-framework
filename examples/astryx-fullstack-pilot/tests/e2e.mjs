@@ -228,9 +228,36 @@ try {
     () => document.documentElement.scrollWidth > window.innerWidth,
   );
   if (mobileOverflow) throw new Error("Mobile layout overflows horizontally.");
+  const mobileAxe = await new AxeBuilder({ page }).analyze();
+  if (mobileAxe.violations.length)
+    throw new Error(
+      "Mobile accessibility violations: " +
+        JSON.stringify(
+          mobileAxe.violations.map((item) => ({
+            id: item.id,
+            impact: item.impact,
+            nodes: item.nodes.length,
+          })),
+        ),
+    );
   const mobile = await page.screenshot({ fullPage: true });
   await writeFile(join(artifactDir, "mobile.png"), mobile);
   await compareScreenshot("mobile", mobile, baselines);
+  const taskInput = page.getByLabel("Título da tarefa");
+  await taskInput.focus();
+  const inputFocused = await taskInput.evaluate(
+    (element) => document.activeElement === element,
+  );
+  if (!inputFocused)
+    throw new Error("Keyboard focus could not reach the task input on mobile.");
+  await page.keyboard.press("Tab");
+  const submitFocused = await page
+    .getByRole("button", { name: "Adicionar tarefa" })
+    .evaluate((element) => document.activeElement === element);
+  if (!submitFocused)
+    throw new Error(
+      "Keyboard Tab navigation did not move focus from task input to submit button.",
+    );
 
   if (process.env.UPDATE_VISUAL_BASELINES === "1") {
     await writeFile(baselinePath, JSON.stringify(baselines, null, 2) + "\n");

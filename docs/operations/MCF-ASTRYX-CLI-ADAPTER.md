@@ -78,6 +78,7 @@ Do not point the workspace at a production checkout. Do not enable the adapter i
 - `READ_AND_PROPOSE` permits the proposal but not application.
 - Application requires `SCOPED_WRITE`, explicit scope and a LEANDRO HDF approval after TEAM_FIRST; MissionRuntime canonicalizes terminal human decisions from the authenticated reserved account, and the adapter binds the proof to project, mission and exact proposal receipt.
 - The application path is a separate CodeBuddy adapter with disposable Git worktree, Bubblewrap, signed diff evidence and rollback.
+- Child CLI process is confined inside a fail-closed Bubblewrap (`bwrap`) sandbox (`--unshare-user`, `--unshare-pid`, `--unshare-net`, `--die-with-parent`, `--new-session`, `--cap-drop ALL`, `--clearenv`) with the isolated Astryx workspace mounted `--ro-bind` and only the disposable proposal scratch directory mounted `--bind` when running `draft-template-scaffold` (formal security decision by LEANDRO on 2026-12-07).
 - Child CLI environment is allowlisted; database credentials and MCF receipt secrets are not inherited.
 - CLI/Core package roots and versions must match the installed local packages.
 - Receipts are signed by the existing EvidenceValidator and recorded by the external action ledger.

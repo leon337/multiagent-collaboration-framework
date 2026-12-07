@@ -227,8 +227,17 @@ describe('MCF Astryx component discovery canonical runtime E2E', () => {
   it('executes MissionRuntime → SkillExecutor → Dispatcher → Adapter → EvidenceValidator', async () => {
     workspace = await createWorkspace();
     const runner = vi.fn(async (binary: string, args: string[]) => {
-      expect(binary).toBe(process.execPath);
-      expect(args).toEqual([localCliBinary(workspace!), '--json', 'component', '--list']);
+      expect(binary).toMatch(/bwrap$/u);
+      const separatorIndex = args.indexOf('--');
+      expect(separatorIndex).toBeGreaterThan(0);
+      expect(args).toContain('--unshare-net');
+      expect(args.slice(separatorIndex + 1)).toEqual([
+        process.execPath,
+        localCliBinary(workspace!),
+        '--json',
+        'component',
+        '--list',
+      ]);
       return {
         stdout: cliResponse('component.list', { components: { actions: [] } }),
         stderr: '',
@@ -283,8 +292,12 @@ describe('MCF Astryx component discovery canonical runtime E2E', () => {
     const source = 'export function Pilot() { return <main>pilot</main>; }\n';
     const runner = vi.fn(async (binary: string, args: string[], options: unknown) => {
       const cwd = (options as { cwd: string }).cwd;
-      expect(binary).toBe(process.execPath);
-      expect(args).toEqual([
+      expect(binary).toMatch(/bwrap$/u);
+      const separatorIndex = args.indexOf('--');
+      expect(separatorIndex).toBeGreaterThan(0);
+      expect(args).toContain('--unshare-net');
+      expect(args.slice(separatorIndex + 1)).toEqual([
+        process.execPath,
         localCliBinary(workspace!),
         '--json',
         'template',
