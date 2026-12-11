@@ -246,8 +246,6 @@ function buildBubblewrapArgs(input: {
     '--new-session',
     '--cap-drop',
     'ALL',
-    '--proc',
-    '/proc',
     '--dev',
     '/dev',
     '--tmpfs',

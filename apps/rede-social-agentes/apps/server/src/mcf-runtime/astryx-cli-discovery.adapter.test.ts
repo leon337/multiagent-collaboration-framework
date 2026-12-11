@@ -268,6 +268,14 @@ describe('Astryx CLI discovery adapter', () => {
       expect(binary).toMatch(/bwrap$/u);
       expect(args).toContain('--ro-bind');
       expect(args).not.toContain('--bind');
+      expect(args).not.toContain('--proc');
+      expect(args).toContain('--unshare-user');
+      expect(args).toContain('--unshare-pid');
+      expect(args).toContain('--unshare-net');
+      expect(args).toContain('--unshare-ipc');
+      expect(args).toContain('--unshare-uts');
+      expect(args).toContain('--cap-drop');
+      expect(args).toContain('--clearenv');
       expect(extractSandboxedCommand(args)).toEqual([
         process.execPath,
         localCliBinary(workspace!),
