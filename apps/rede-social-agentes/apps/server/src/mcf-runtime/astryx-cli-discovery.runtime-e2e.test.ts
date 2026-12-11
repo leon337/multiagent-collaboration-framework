@@ -279,12 +279,83 @@ describe('MCF Astryx component discovery canonical runtime E2E', () => {
     expect(ledger.failures).toEqual([]);
     expect(repository.persisted?.receipt?.receiptId).toBe(result.receipt?.receiptId);
     expect(repository.persisted?.externalAttemptId).toBe('attempt-astryx-discovery-e2e-0001');
+    expect(result.handoffTo).toBe('Mestre');
+    expect(result.mission.currentAgentId).toBe('Mestre');
+    expect(repository.persisted?.nextAgentId).toBe('Mestre');
+    expect(repository.persisted?.handoff).toBeNull();
 
     const timeline = await service.timeline(mission.id);
     const eventTypes = timeline.events.map((event) => event.eventType);
     expect(eventTypes).toContain('TOOL_RECEIPT_RECORDED');
     expect(eventTypes).toContain('EVIDENCE_VALIDATED');
     expect(eventTypes).toContain('PHASE_COMPLETED');
+    expect(eventTypes).not.toContain('HANDOFF_CREATED');
+  });
+
+  it('persists MCF-ASTRYX-COMPONENT-DISCOVERY self-handoff with TEAM_FIRST humanInterventionRequest', async () => {
+    workspace = await createWorkspace();
+    const runner = vi.fn(async () => ({
+      stdout: cliResponse('component.list', {
+        components: { actions: ['Button', 'Dialog'] },
+      }),
+      stderr: '',
+    }));
+    const { service, repository, ledger } = runtime(workspace, true, runner);
+    const mission = await createAstryxMission(service);
+    const humanInterventionRequest = {
+      mode: 'TEAM_FIRST',
+      trigger: 'EXPLICIT_HUMAN_REQUEST',
+      teamExecutionAttempted: true,
+      attemptedActions: ['Astryx discovery listed components and generated disposable proposal'],
+      evidence: ['validated_astryx_receipt'],
+      toolLimitation: 'Applying scaffold requires explicit LEANDRO HDF approval',
+      fallbackExhausted: true,
+      leoApproved: true,
+      actionCount: 1,
+      action: 'Approve or reject applying the Astryx scaffold proposal',
+      directLink: 'https://github.com/leon337/multiagent-collaboration-framework',
+      navigationPath: '',
+      risk: 'Unapproved writes to tracked files are blocked by MCF governance',
+      expectedResult: 'Recorded human HDF decision before any write phase',
+    };
+
+    const result = await service.executePhase(mission.id, {
+      phaseId: randomUUID(),
+      skillId: ASTRYX_SKILL,
+      agentId: 'Mestre',
+      expectedMissionVersion: 1,
+      inputs: {
+        humanInterventionRequest,
+      },
+      tool: {
+        provider: ASTRYX_PROVIDER,
+        operation: 'list-components',
+        resource: ASTRYX_RESOURCE,
+      },
+    });
+
+    expect(result).toMatchObject({
+      phaseState: 'COMPLETED',
+      evidenceStatus: 'VALID',
+      handoffTo: 'Mestre',
+      mission: {
+        state: 'EXECUTING',
+        currentAgentId: 'Mestre',
+        version: 2,
+      },
+    });
+    expect(repository.persisted?.nextAgentId).toBe('Mestre');
+    expect(repository.persisted?.handoff).toBeNull();
+    expect(repository.persisted?.phase.inputs.humanInterventionRequest).toEqual(
+      humanInterventionRequest,
+    );
+    expect(ledger.validatedReceiptId).toBe(result.receipt?.receiptId);
+
+    const timeline = await service.timeline(mission.id);
+    const eventTypes = timeline.events.map((event) => event.eventType);
+    expect(eventTypes).toContain('EVIDENCE_VALIDATED');
+    expect(eventTypes).toContain('PHASE_COMPLETED');
+    expect(eventTypes).not.toContain('HANDOFF_CREATED');
   });
 
   it('executes a scaffold proposal through MissionRuntime and validates its disposable diff receipt', async () => {

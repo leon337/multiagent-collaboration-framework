@@ -332,25 +332,26 @@ export class MissionRuntimeService {
       );
     }
 
-    const handoff = outcome.handoffTo
-      ? {
-          id: randomUUID(),
-          fromAgentId: request.agentId,
-          toAgentId: outcome.handoffTo,
-          objectiveState: {
-            missionState,
-            phaseState: outcome.phaseState,
-            acceptanceCriteria: outcome.skill.acceptanceCriteria,
-          },
-          delivered: outcome.skill.requiredEvidence,
-          evidenceReceiptIds: outcome.receipt ? [outcome.receipt.receiptId] : [],
-          openFindings: [],
-          nextAction: `Continue ${outcome.skill.handoffTo} from the validated checkpoint`,
-          acceptanceForNextAction:
-            outcome.skill.acceptanceCriteria[0] ?? 'Preserve the validated mission state',
-          createdAt: now,
-        }
-      : null;
+    const handoff =
+      outcome.handoffTo && outcome.handoffTo !== request.agentId
+        ? {
+            id: randomUUID(),
+            fromAgentId: request.agentId,
+            toAgentId: outcome.handoffTo,
+            objectiveState: {
+              missionState,
+              phaseState: outcome.phaseState,
+              acceptanceCriteria: outcome.skill.acceptanceCriteria,
+            },
+            delivered: outcome.skill.requiredEvidence,
+            evidenceReceiptIds: outcome.receipt ? [outcome.receipt.receiptId] : [],
+            openFindings: [],
+            nextAction: `Continue ${outcome.skill.handoffTo} from the validated checkpoint`,
+            acceptanceForNextAction:
+              outcome.skill.acceptanceCriteria[0] ?? 'Preserve the validated mission state',
+            createdAt: now,
+          }
+        : null;
 
     if (handoff) {
       events.push(
@@ -469,21 +470,22 @@ export class MissionRuntimeService {
     const evidenceStatus = succeeded ? 'VALID' : 'INVALID';
     const missionState = succeeded ? 'EXECUTING' : 'RECOVERING';
     const phaseState = succeeded ? 'COMPLETED' : 'RECOVERING';
-    const handoff = succeeded
-      ? {
-          id: randomUUID(),
-          fromAgentId: phase.agentId,
-          toAgentId: skill.handoffTo,
-          objectiveState: { missionState, phaseState, conclusion: request.conclusion },
-          delivered: skill.requiredEvidence,
-          evidenceReceiptIds: [receipt.receiptId],
-          openFindings: [],
-          nextAction: `Audit CI evidence and continue mission ${request.missionId}`,
-          acceptanceForNextAction:
-            skill.acceptanceCriteria[0] ?? 'Confirm all critical tests passed',
-          createdAt: now,
-        }
-      : null;
+    const handoff =
+      succeeded && skill.handoffTo && skill.handoffTo !== phase.agentId
+        ? {
+            id: randomUUID(),
+            fromAgentId: phase.agentId,
+            toAgentId: skill.handoffTo,
+            objectiveState: { missionState, phaseState, conclusion: request.conclusion },
+            delivered: skill.requiredEvidence,
+            evidenceReceiptIds: [receipt.receiptId],
+            openFindings: [],
+            nextAction: `Audit CI evidence and continue mission ${request.missionId}`,
+            acceptanceForNextAction:
+              skill.acceptanceCriteria[0] ?? 'Confirm all critical tests passed',
+            createdAt: now,
+          }
+        : null;
 
     const callbackKey = `ci:${request.workflowRunId}:${request.conclusion}`;
     const events: McfEventInput[] = [
@@ -532,6 +534,11 @@ export class MissionRuntimeService {
           idempotencyKey: `phase:${request.phaseId}:ci-handoff:${request.workflowRunId}`,
           occurredAt: now,
         }),
+      );
+    }
+
+    if (succeeded) {
+      events.push(
         event({
           missionId: request.missionId,
           phaseId: request.phaseId,
@@ -566,7 +573,7 @@ export class MissionRuntimeService {
       evidenceStatus,
       missionState,
       phaseState,
-      nextAgentId: handoff?.toAgentId ?? null,
+      nextAgentId: succeeded ? skill.handoffTo : null,
       handoff,
       callbackIdempotencyKey: callbackKey,
       events,

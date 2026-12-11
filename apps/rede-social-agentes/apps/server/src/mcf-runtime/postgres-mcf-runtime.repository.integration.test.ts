@@ -430,4 +430,217 @@ describe('PostgresMcfRuntimeRepository integration', () => {
       await database.query('delete from "mcf_missions" where "id" = $1', [missionId]);
     }
   });
+
+  it('skips mcf_handoffs insert on self-handoff while preserving distinct-agent handoffs', async () => {
+    const astryxDiscoverySkill: McfSkillDefinition = {
+      skillId: 'MCF-ASTRYX-COMPONENT-DISCOVERY',
+      name: 'Descoberta de componentes Astryx',
+      version: '0.1.0',
+      purpose: 'Consultar catálogo Astryx com handoff para o próprio Mestre.',
+      ownerAgents: ['Mestre'],
+      requiredInputs: [],
+      allowedTools: ['astryx-cli'],
+      forbiddenTools: ['checkout_write'],
+      permissionProfile: 'READ_ONLY',
+      executionSteps: ['listar_componentes'],
+      requiredEvidence: ['component_catalog'],
+      acceptanceCriteria: ['read_only_catalog_validated'],
+      failureModes: ['cli_unavailable'],
+      fallback: 'Registrar bloqueio verificável.',
+      handoffTo: 'Mestre',
+    };
+    const registry = {
+      load: async (skillId: string) =>
+        skillId === astryxDiscoverySkill.skillId ? astryxDiscoverySkill : ciSkill,
+    } as unknown as SkillRegistryLoader;
+    const evidence = new EvidenceValidator();
+    const executor = new SkillExecutor(registry, new PermissionEngine(), evidence);
+    const runtime = new MissionRuntimeService(repository, executor, registry, evidence);
+
+    const mission = await runtime.createMission({
+      contract: {
+        title: 'Self-handoff vs distinct-agent handoff PostgreSQL integration',
+        objective: 'Prove self-handoff skips mcf_handoffs while distinct-agent handoff persists.',
+        expectedOutcome:
+          'Zero constraint violation on Mestre -> Mestre and one row on Renato -> Emily.',
+        scope: ['runtime', 'mcf-handoffs'],
+        outOfScope: ['schema changes'],
+        acceptanceCriteria: ['mcf_handoffs_check remains active'],
+        riskClass: 'B',
+        selectedAgents: ['Mestre', 'Renato', 'Emily'],
+        selectedSkills: [astryxDiscoverySkill.skillId, ciSkill.skillId],
+        sourceOfTruth: ['skills/registry.yaml'],
+      },
+    });
+    const missionId = mission.id;
+
+    try {
+      const discoveryPhaseId = randomUUID();
+      const discoveryReceipt = evidence.createTrustedReceipt({
+        provider: 'astryx-cli',
+        operation: 'list-components',
+        resource: 'astryx-design-system',
+        externalId: `astryx-${discoveryPhaseId}`,
+        commitSha: ciCommitSha,
+        status: 'SUCCEEDED',
+        observedAt: new Date().toISOString(),
+        metadata: {
+          readOnly: true,
+          componentCount: 2,
+        },
+      });
+
+      const selfHandoffResult = await runtime.executePhase(missionId, {
+        phaseId: discoveryPhaseId,
+        skillId: astryxDiscoverySkill.skillId,
+        agentId: 'Mestre',
+        expectedMissionVersion: 1,
+        inputs: {},
+        tool: {
+          provider: 'astryx-cli',
+          operation: 'list-components',
+          resource: 'astryx-design-system',
+          externalReceipt: discoveryReceipt,
+        },
+      });
+
+      expect(selfHandoffResult).toMatchObject({
+        phaseState: 'COMPLETED',
+        evidenceStatus: 'VALID',
+        handoffTo: 'Mestre',
+        mission: {
+          version: 2,
+          state: 'EXECUTING',
+          currentAgentId: 'Mestre',
+        },
+      });
+
+      const phaseCountAfterSelf = await database.query<{ count: number }>(
+        'select count(*)::int as "count" from "mcf_phases" where "mission_id" = $1',
+        [missionId],
+      );
+      expect(phaseCountAfterSelf.rows[0]?.count).toBe(1);
+
+      const handoffCountAfterSelf = await database.query<{ count: number }>(
+        'select count(*)::int as "count" from "mcf_handoffs" where "mission_id" = $1',
+        [missionId],
+      );
+      expect(handoffCountAfterSelf.rows[0]?.count).toBe(0);
+
+      const eventsAfterSelf = await repository.listEvents(missionId);
+      expect(eventsAfterSelf.filter((entry) => entry.eventType === 'HANDOFF_CREATED')).toHaveLength(
+        0,
+      );
+
+      const ciPhaseId = randomUUID();
+      const workflowRunId = '99';
+      const workflowUrl = `https://github.com/${ciRepository}/actions/runs/${workflowRunId}`;
+      const ciReceipt = evidence.createTrustedReceipt({
+        provider: 'github-actions',
+        operation: 'query-ci',
+        resource: ciRepository,
+        externalId: workflowRunId,
+        commitSha: ciCommitSha,
+        status: 'SUCCEEDED',
+        observedAt: new Date().toISOString(),
+        metadata: {
+          adapterId: 'github-ci-query-read-only-v1',
+          skillId: ciSkill.skillId,
+          skillVersion: ciSkill.version,
+          agentId: 'Renato',
+          missionId,
+          phaseId: ciPhaseId,
+          expectedMissionVersion: 2,
+          requestedSha: ciCommitSha,
+          verifiedSha: ciCommitSha,
+          repository: ciRepository,
+          workflowFilter: null,
+          readOnly: true,
+          conclusion: 'SUCCESS',
+          workflowRunCount: 1,
+          jobCount: 0,
+          checkSuiteCount: 0,
+          checkRunCount: 0,
+          workflowRuns: [
+            {
+              id: workflowRunId,
+              name: 'Foundation',
+              path: '.github/workflows/foundation.yml',
+              status: 'completed',
+              conclusion: 'success',
+              headSha: ciCommitSha,
+              url: workflowUrl,
+            },
+          ],
+          jobs: [],
+          checkSuites: [],
+          checkRuns: [],
+          evidenceUrls: [`https://github.com/${ciRepository}/commit/${ciCommitSha}`, workflowUrl],
+          requiredPermissions: ['metadata:read', 'contents:read', 'actions:read', 'checks:read'],
+          queryBudget: {
+            apiRequestCount: 5,
+            jobCount: 0,
+            stepCount: 0,
+            checkSuiteCount: 0,
+            checkRunCount: 0,
+            limits: {
+              apiRequests: 250,
+              jobs: 5_000,
+              steps: 20_000,
+              checkSuites: 1_000,
+              checkRuns: 1_000,
+              evidenceUrls: 7_000,
+            },
+          },
+        },
+      });
+
+      const distinctHandoffResult = await runtime.executePhase(missionId, {
+        phaseId: ciPhaseId,
+        skillId: ciSkill.skillId,
+        agentId: 'Renato',
+        expectedMissionVersion: 2,
+        inputs: {
+          acceptance_criteria: ['all_critical_tests_pass'],
+          test_target: ciCommitSha,
+          repository: ciRepository,
+        },
+        tool: {
+          provider: 'github-actions',
+          operation: 'query-ci',
+          resource: ciRepository,
+          externalReceipt: ciReceipt,
+        },
+      });
+
+      expect(distinctHandoffResult).toMatchObject({
+        phaseState: 'COMPLETED',
+        evidenceStatus: 'VALID',
+        handoffTo: 'Emily',
+        mission: {
+          version: 3,
+          state: 'EXECUTING',
+          currentAgentId: 'Emily',
+        },
+      });
+
+      const storedHandoffs = await database.query<{
+        fromAgentId: string;
+        toAgentId: string;
+      }>(
+        `select "from_agent_id" as "fromAgentId", "to_agent_id" as "toAgentId"
+         from "mcf_handoffs"
+         where "mission_id" = $1`,
+        [missionId],
+      );
+      expect(storedHandoffs.rows).toEqual([{ fromAgentId: 'Renato', toAgentId: 'Emily' }]);
+
+      const eventsAfterDistinct = await repository.listEvents(missionId);
+      expect(
+        eventsAfterDistinct.filter((entry) => entry.eventType === 'HANDOFF_CREATED'),
+      ).toHaveLength(1);
+    } finally {
+      await database.query('delete from "mcf_missions" where "id" = $1', [missionId]);
+    }
+  });
 });
