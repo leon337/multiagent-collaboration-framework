@@ -1,4 +1,7 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import type { McfSkillDefinition } from '@rsa/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -439,7 +442,7 @@ describe('PostgresMcfRuntimeRepository integration', () => {
       purpose: 'Consultar catálogo Astryx com handoff para o próprio Mestre.',
       ownerAgents: ['Mestre'],
       requiredInputs: [],
-      allowedTools: ['astryx-cli'],
+      allowedTools: ['mcf-astryx-cli'],
       forbiddenTools: ['checkout_write'],
       permissionProfile: 'READ_ONLY',
       executionSteps: ['listar_componentes'],
@@ -473,11 +476,21 @@ describe('PostgresMcfRuntimeRepository integration', () => {
       },
     });
     const missionId = mission.id;
+    const astryxWorkspace = await mkdtemp(join(tmpdir(), 'astryx-pg-integration-'));
 
     try {
       const discoveryPhaseId = randomUUID();
+      const cliPackageRoot = join(astryxWorkspace, 'node_modules', '@astryxdesign', 'cli');
+      const corePackageRoot = join(astryxWorkspace, 'node_modules', '@astryxdesign', 'core');
+      const cliBinary = join(cliPackageRoot, 'clients', 'cli', 'bin', 'astryx.mjs');
+      const discoveryStdout = JSON.stringify({
+        apiVersion: 1,
+        type: 'component.list',
+        data: { components: { actions: [] }, detail: 'names' },
+        meta: { answeredBy: { cli: '0.7.2', core: '0.7.2', copy: 'project' } },
+      });
       const discoveryReceipt = evidence.createTrustedReceipt({
-        provider: 'astryx-cli',
+        provider: 'mcf-astryx-cli',
         operation: 'list-components',
         resource: 'astryx-design-system',
         externalId: `astryx-${discoveryPhaseId}`,
@@ -485,8 +498,23 @@ describe('PostgresMcfRuntimeRepository integration', () => {
         status: 'SUCCEEDED',
         observedAt: new Date().toISOString(),
         metadata: {
+          adapterId: 'mcf-astryx-cli-governed-v2',
           readOnly: true,
-          componentCount: 2,
+          cliPackage: '@astryxdesign/cli',
+          corePackage: '@astryxdesign/core',
+          cliVersion: '0.7.2',
+          coreVersion: '0.7.2',
+          cliCopy: 'project',
+          workspace: astryxWorkspace,
+          cliPackageRoot,
+          cliBinary,
+          corePackageRoot,
+          command: [process.execPath, cliBinary, '--json', 'component', '--list'],
+          stdout: discoveryStdout,
+          outputBytes: Buffer.byteLength(discoveryStdout, 'utf8'),
+          outputDigest: createHash('sha256').update(discoveryStdout).digest('hex'),
+          exitCode: 0,
+          stderr: '',
         },
       });
 
@@ -497,7 +525,7 @@ describe('PostgresMcfRuntimeRepository integration', () => {
         expectedMissionVersion: 1,
         inputs: {},
         tool: {
-          provider: 'astryx-cli',
+          provider: 'mcf-astryx-cli',
           operation: 'list-components',
           resource: 'astryx-design-system',
           externalReceipt: discoveryReceipt,
@@ -640,6 +668,7 @@ describe('PostgresMcfRuntimeRepository integration', () => {
         eventsAfterDistinct.filter((entry) => entry.eventType === 'HANDOFF_CREATED'),
       ).toHaveLength(1);
     } finally {
+      await rm(astryxWorkspace, { recursive: true, force: true });
       await database.query('delete from "mcf_missions" where "id" = $1', [missionId]);
     }
   });
