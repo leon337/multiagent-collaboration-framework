@@ -2,6 +2,14 @@
 
 Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live, tags/releases e PRFs prevalecem para detalhes operacionais. Estados antigos como `BLOCKED`, `NOT_PUBLISHED` e `NOT_APPROVED` descrevem o momento histórico correspondente quando aparecem em artifacts anteriores.
 
+## [v1.7.0 — Personalidades e Identidades dos Agentes] — 2026-12-13
+
+- PR #592 merged: canonização da agente Sofia (sessão Muse · Resgate), autorizada por Leandro em 2026-12-13.
+- Novo `docs/agentes/personalidades/`: README com as regras do diretório, TEMPLATE de personalidade e `SOFIA.md` com a personalidade piloto aprovada.
+- Novo `docs/agentes/identidades/REGISTRO.md`: inventário público de contas dos agentes (somente handles públicos; Gmails de Léo e Mestre como "a registrar").
+- Regra registrada: contrato manda na autoridade; personalidade manda no jeito de se expressar e nunca amplia competência, autoridade ou acesso.
+- Merge commit: `594bf9c370ebee0c46e66f6436c3946635435798`.
+
 ## [Não publicado]
 
 ### DSH inline Browser — composer focus fix
