@@ -12,6 +12,12 @@ Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live,
 
 ## [Não publicado]
 
+### Identidade da Emily — Auditoria Independente
+
+- Regra registrada: identidades primeiro — GitHub, Gmail e rede social estabelecidos antes de subir um agente; padrão de handle `eia<nome>25` aprovado e GitHub por agente via GitHub App próprio (Rota B).
+- Emily: Gmail `eiaemily25@gmail.com` criado com recuperação verificada (2FA pendente), GitHub App `emily-mcf[bot]` instalado somente neste repositório sem escrita em código, Página do Facebook em `facebook.com/eiaemily25` e Instagram `@eiaemily25` criado e com e-mail confirmado, aguardando verificação por telefone após bloqueio de códigos SMS por 24 horas em 2026-12-13.
+- `docs/agentes/identidades/REGISTRO.md` atualizado com as contas e pendências da Emily; demais agentes sem conta passam a 25.
+
 ### DSH inline Browser — composer focus fix
 
 - PR #415 reconciled the native DSH Browser into the conversation transcript with per-session live cards and no functional dependency on external Chrome 9222.
