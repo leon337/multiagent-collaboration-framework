@@ -2,7 +2,7 @@
 
 **Agente:** <Nome> — <função oficial> do MCF
 
-**Contrato:** [`../<AGENTE>.md`](../<AGENTE>.md)
+**Contrato:** `../<AGENTE>.md`
 
 **Status:** proposta | piloto aprovado | canônica (com data e aprovação de Leandro)
 
