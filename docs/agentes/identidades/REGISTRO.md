@@ -22,13 +22,19 @@ Inventário público das contas de cada agente. Registrar somente endereços e h
 
 | Agente | Gmail | GitHub | Facebook | Instagram | Status |
 |---|---|---|---|---|---|
-| Sofia | `eiasophia25@gmail.com` | `eiasophia25` | a criar | a criar | piloto |
+| Sofia | `eiasophia25@gmail.com` | `sofia-mcf[bot]` (GitHub App); exceção histórica `eiasophia25` | a criar | a criar | canonizada (PR #592); escrita via GitHub App |
 | Emily | `eiaemily25@gmail.com` | `emily-mcf[bot]` (GitHub App) | [Emily - Auditoria Independente MCF](https://www.facebook.com/eiaemily25) | `@eiaemily25` | identidade estabelecida; verificações pendentes (ver notas) |
 | Léo | existe — endereço a registrar | a definir | a criar | a criar | aguardando registro |
 | Mestre | existe — endereço a registrar | a definir | a criar | a criar | aguardando registro |
 | Demais 25 agentes | a criar | a definir | a criar | a criar | não iniciado |
 
 ## Notas por agente
+
+### Sofia — escrita via GitHub App (2026-12-13)
+
+- GitHub App `sofia-mcf` (App ID `6201089`, instalação `192541732`) privado, sem webhook e sem client secret, instalado somente em `leon337/multiagent-collaboration-framework`, com Contents, Pull Requests e Issues em leitura e escrita e Metadata somente leitura.
+- A conta de usuário `eiasophia25` permanece como exceção histórica; a escrita da Sofia no MCF sai pela identidade `sofia-mcf[bot]`, com token de instalação de curta duração restrito a este repositório. A chave privada fica fora do repositório e nunca é registrada aqui.
+- Este registro foi publicado pela própria identidade `sofia-mcf[bot]` (branch + PR) como prova de escrita, encerrando a dependência de subidas pela conta de Atlas após o erro de permissão da conta `eiasophia25` na canonização. Merge somente com aprovação de Leandro.
 
 ### Emily — Auditoria Independente (2026-12-13)
 

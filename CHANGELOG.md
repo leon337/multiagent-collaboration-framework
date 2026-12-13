@@ -12,6 +12,11 @@ Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live,
 
 ## [Não publicado]
 
+### Identidade da Sofia — GitHub App
+
+- GitHub App `sofia-mcf[bot]` criado e instalado somente neste repositório (Contents, Pull Requests e Issues em leitura e escrita; Metadata somente leitura), com token de instalação de curta duração restrito a este repositório.
+- `docs/agentes/identidades/REGISTRO.md` atualizado com o app, as permissões e a regra de escrita da Sofia pela identidade do bot; a conta `eiasophia25` fica como exceção histórica.
+
 ### Identidade da Emily — Auditoria Independente
 
 - Regra registrada: identidades primeiro — GitHub, Gmail e rede social estabelecidos antes de subir um agente; padrão de handle `eia<nome>25` aprovado e GitHub por agente via GitHub App próprio (Rota B).
