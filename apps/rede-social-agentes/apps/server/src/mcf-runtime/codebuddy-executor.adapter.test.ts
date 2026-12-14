@@ -532,7 +532,9 @@ describe('CodeBuddyExecutorAdapter', () => {
       approvedBy: null,
       hdfApprovalSourceRef: null,
     });
-    expect((receipt.metadata.scaffoldProposal as { verifiedConditions: string[] }).verifiedConditions).toContain('noCommitPushDeploy');
+    expect(
+      (receipt.metadata.scaffoldProposal as { verifiedConditions: string[] }).verifiedConditions,
+    ).toContain('noCommitPushDeploy');
     evidence.verifyForSkill(receipt, req.tool, skill, inputs);
     // R0 refused in production (fail-closed to HDF path, which is absent)
     await expect(
