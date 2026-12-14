@@ -202,10 +202,11 @@ async function writeSandboxModelConfig(
       if (Array.isArray(source.models)) {
         selected = source.models.find(
           (candidate): candidate is Record<string, unknown> =>
-            typeof candidate === 'object' &&
-            candidate !== null &&
-            !Array.isArray(candidate) &&
-            candidate.id === model,
+            (typeof candidate === 'object' &&
+              candidate !== null &&
+              !Array.isArray(candidate) &&
+              candidate.id === model) ||
+            candidate.id === model.replace(/^custom-local:/u, ''),
         );
       }
     } catch {
