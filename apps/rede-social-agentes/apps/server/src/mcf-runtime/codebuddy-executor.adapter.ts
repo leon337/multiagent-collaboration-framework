@@ -48,6 +48,8 @@ export interface CodeBuddyWorkspaceSnapshot {
   repository: string;
   headSha: string;
   dirtyPaths: string[];
+  branch: string | null;
+  linkedWorktree: boolean;
 }
 export interface CodeBuddyExecutionWorkspace {
   realPath: string;
@@ -293,6 +295,34 @@ function approvedPaths(value: unknown): string[] {
     throw new ExternalActionAdapterError('INVALID_CONTEXT', 'allowed_paths must be unique', false);
   return paths;
 }
+const R0_ENVIRONMENTS = new Set([
+  'local',
+  'dev',
+  'development',
+  'test',
+  'testing',
+  'ci',
+  'staging',
+  'stage',
+  'sandbox',
+  'disposable',
+  'scratch',
+  'preview',
+  'homologacao',
+  'homologação',
+]);
+export function isR0Environment(value: unknown): boolean {
+  return typeof value === 'string' && R0_ENVIRONMENTS.has(value.trim().toLowerCase());
+}
+export const R0_VERIFIED_CONDITIONS = [
+  'signedProposalReceiptValid',
+  'nonProductionEnvironment',
+  'disposableWorktreeSandbox',
+  'allowedPathsWithinSignedApprovedPaths',
+  'exactBaseSha',
+  'cleanWorkspace',
+  'noCommitPushDeploy',
+] as const;
 function pathIsAllowed(path: string, allowed: string[]): boolean {
   const normalized = canonicalRepositoryPath(path, 'changedFiles');
   return allowed.some((scope) => normalized === scope || normalized.startsWith(`${scope}/`));
@@ -371,6 +401,11 @@ export class LocalCodeBuddyHost implements CodeBuddyHost {
         'Workspace repository metadata is invalid',
         false,
       );
+    const branchRaw = (
+      await git(resolved, ['symbolic-ref', '--quiet', '--short', 'HEAD']).catch(() => '')
+    ).trim();
+    const gitDir = (await git(resolved, ['rev-parse', '--git-dir'])).trim();
+    const gitCommonDir = (await git(resolved, ['rev-parse', '--git-common-dir'])).trim();
     const tracked = (
       await git(resolved, ['diff', '--name-only', '-z', '--no-renames', 'HEAD', '--'])
     )
@@ -380,7 +415,14 @@ export class LocalCodeBuddyHost implements CodeBuddyHost {
       .split('\0')
       .filter(Boolean);
     const dirtyPaths = [...new Set([...tracked, ...untracked])].sort();
-    return { realPath: await realpath(top), repository, headSha, dirtyPaths };
+    return {
+      realPath: await realpath(top),
+      repository,
+      headSha,
+      dirtyPaths,
+      branch: branchRaw || null,
+      linkedWorktree: gitDir !== gitCommonDir,
+    };
   }
 
   async assertPathsSafe(workspace: string, paths: string[]): Promise<void> {
@@ -983,9 +1025,7 @@ export class CodeBuddyExecutorAdapter implements ExternalActionAdapter {
       const r0Environment = request.inputs.environment;
       const riskClassR0 =
         request.inputs.riskClass === 'R0' &&
-        typeof r0Environment === 'string' &&
-        r0Environment.trim() !== '' &&
-        !/production|producao/iu.test(r0Environment) &&
+        isR0Environment(r0Environment) &&
         request.inputs.commit !== true &&
         request.inputs.push !== true &&
         request.inputs.deploy !== true;
@@ -1125,17 +1165,7 @@ export class CodeBuddyExecutorAdapter implements ExternalActionAdapter {
         source: source.toString('utf8'),
         hdfApprovalSourceRef: gate ? String(gate.sourceRef) : null,
         riskClass: riskClassR0 ? 'R0' : 'R1',
-        verifiedConditions: riskClassR0
-          ? [
-              'signedProposalReceiptValid',
-              'nonProductionEnvironment',
-              'disposableWorktreeSandbox',
-              'allowedPathsWithinSignedApprovedPaths',
-              'exactBaseSha',
-              'cleanWorkspace',
-              'noCommitPushDeploy',
-            ]
-          : ['leandroHdfApproval'],
+        verifiedConditions: riskClassR0 ? [...R0_VERIFIED_CONDITIONS] : ['leandroHdfApproval'],
       };
     }
     if (canonicalRepository(repository)?.toLowerCase() !== request.tool.resource.toLowerCase())
@@ -1168,6 +1198,16 @@ export class CodeBuddyExecutorAdapter implements ExternalActionAdapter {
         'RESERVATION_CONFLICT',
         'Workspace must be clean before CodeBuddy execution',
         true,
+      );
+    if (
+      scaffoldProposal?.riskClass === 'R0' &&
+      !snapshot.linkedWorktree &&
+      (snapshot.branch === null || ['main', 'master'].includes(snapshot.branch))
+    )
+      throw new ExternalActionAdapterError(
+        'INVALID_CONTEXT',
+        'R0 scaffold publication requires a disposable linked worktree or an isolated non-main branch; a common real checkout is R1',
+        false,
       );
     await this.host.assertPathsSafe(snapshot.realPath, allowedPaths);
     const model =
@@ -1271,6 +1311,17 @@ export class CodeBuddyExecutorAdapter implements ExternalActionAdapter {
         throw new ExternalActionAdapterError(
           'INVALID_RESPONSE',
           'CodeBuddy changed files outside allowed_paths',
+          false,
+        );
+      if (
+        scaffoldProposal?.riskClass === 'R0' &&
+        (normalizedChangedFiles.length !== 1 ||
+          normalizedChangedFiles[0] !== scaffoldProposal.targetPath ||
+          digest(changes.diff) !== scaffoldProposal.diffDigest)
+      )
+        throw new ExternalActionAdapterError(
+          'INVALID_RESPONSE',
+          'R0 scaffold application must change exactly the signed target file with the signed diff',
           false,
         );
       if (scaffoldProposal && !normalizedChangedFiles.includes(scaffoldProposal.targetPath))

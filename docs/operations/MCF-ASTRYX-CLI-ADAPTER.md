@@ -45,7 +45,7 @@ Application is delegated to `MCF-IMPLEMENT-CHANGE` using the existing CodeBuddy 
 1. verifies the signed Astryx proposal and its source/diff digests;
 2. binds repository, exact base SHA and target path to the current clean workspace;
 3. requires `authorizedScope=true` and the `SCOPED_WRITE` permission profile;
-4. requires a v1.1 HDF context bound to the exact `projectId` and mission execution context, with `actionClass=SCOPED_WRITE`, non-production environment, TEAM_FIRST evidence, the exact proposal receipt in evidenceRefs, and a human-gate decision approved by LEANDRO; the decision must carry a canonical account UUID and server-issued `human-authority:<uuid>` sourceRef, not caller-authored provenance;
+4. outside the R0 conditions in MCF-DEC-067 (see Risk classes below), requires a v1.1 HDF context bound to the exact `projectId` and mission execution context, with `actionClass=SCOPED_WRITE`, non-production environment, TEAM_FIRST evidence, the exact proposal receipt in evidenceRefs, and a human-gate decision approved by LEANDRO; the decision must carry a canonical account UUID and server-issued `human-authority:<uuid>` sourceRef, not caller-authored provenance;
 5. restricts changes to `allowed_paths` and requires CodeBuddy to materialize the proposed target file;
 6. executes in a disposable Git worktree and Bubblewrap filesystem/process sandbox;
 7. publishes only the validated Git-derived diff into the authorized workspace, without committing or deploying.
@@ -76,7 +76,7 @@ Do not point the workspace at a production checkout. Do not enable the adapter i
 - Astryx scaffold writes only to a unique disposable workspace, never to the target checkout.
 - Explicit `allowed_paths`, canonical repository, exact base SHA and bounded source/diff artifacts.
 - `READ_AND_PROPOSE` permits the proposal but not application.
-- Application requires `SCOPED_WRITE`, explicit scope and a LEANDRO HDF approval after TEAM_FIRST; MissionRuntime canonicalizes terminal human decisions from the authenticated reserved account, and the adapter binds the proof to project, mission and exact proposal receipt.
+- Application outside R0 requires `SCOPED_WRITE`, explicit scope and a LEANDRO HDF approval after TEAM_FIRST; R0 application follows MCF-DEC-067 below; MissionRuntime canonicalizes terminal human decisions from the authenticated reserved account, and the adapter binds the proof to project, mission and exact proposal receipt.
 - The application path is a separate CodeBuddy adapter with disposable Git worktree, Bubblewrap, signed diff evidence and rollback.
 - Child CLI process is confined inside a fail-closed Bubblewrap (`bwrap`) sandbox (`--unshare-user`, `--unshare-pid`, `--unshare-net`, `--die-with-parent`, `--new-session`, `--cap-drop ALL`, `--clearenv`) with the isolated Astryx workspace mounted `--ro-bind` and only the disposable proposal scratch directory mounted `--bind` when running `draft-template-scaffold` (formal security decision by LEANDRO on 2026-12-07).
 - Child CLI environment is allowlisted; database credentials and MCF receipt secrets are not inherited.
@@ -101,9 +101,9 @@ pnpm vitest run src/mcf-runtime/codebuddy-executor.adapter.test.ts
 pnpm typecheck
 ```
 
-This adapter increment and pilot do not promote the orchestration Skill to `CURRENT_IMPLEMENTED` by themselves. The pilot, committed lockfile/baselines, current CI, documentation validation and security review qualify the provider boundary. Promotion additionally requires a mission-level autonomous MCF E2E through MissionRuntime, SkillExecutor, Dispatcher, EvidenceValidator and the real CodeBuddy host, with canonical HDF approval, diff scope, tests, rollback and SHA-linked handoff. Until then the full-stack orchestration Skill remains EXPERIMENTAL and is not counted among executable Skills.
+This adapter increment and pilot do not promote the orchestration Skill to `CURRENT_IMPLEMENTED` by themselves. The pilot, committed lockfile/baselines, current CI, documentation validation and security review qualify the provider boundary. Promotion additionally requires a mission-level autonomous MCF E2E through MissionRuntime, SkillExecutor, Dispatcher, EvidenceValidator and the real CodeBuddy host, with canonical HDF approval (or R0 conditions per MCF-DEC-067 where applicable), diff scope, tests, rollback and SHA-linked handoff. Until then the full-stack orchestration Skill remains EXPERIMENTAL and is not counted among executable Skills.
 
 
 ## Risk classes (MCF-DEC-067)
 
-Scaffold application is R0 (no per-action HDF decision) only when the system itself proves all of: signed proposal receipt valid, non-production environment, disposable worktree with sandbox, allowed_paths subset of the signed approvedPaths, exact base SHA, clean workspace, and no commit, push or deploy. The receipt records riskClass R0 and the verified conditions automatically. Missing any condition, the HDF path above remains required (fail-closed). Write in a real checkout is R1 (branch/PR with reviewer approval); production and merge are R2 (Leandro).
+Scaffold application is R0 (no per-action HDF decision) only when the system itself proves all of: signed proposal receipt valid, allowlisted non-production environment, disposable worktree with sandbox, publication only into a disposable linked worktree or isolated non-main branch, allowed_paths subset of the signed approvedPaths, exact base SHA, clean workspace, changed files exactly the signed target with the signed diff digest, and no commit, push or deploy. The receipt records riskClass R0 and the verified conditions automatically. Missing any condition, the HDF path above remains required (fail-closed). Write in a real checkout is R1 (branch/PR with reviewer approval); production and merge are R2 (Leandro).

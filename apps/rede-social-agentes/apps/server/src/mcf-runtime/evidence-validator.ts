@@ -1533,9 +1533,36 @@ function validateCodeBuddyImplementReceipt(
         ? proposal.approvedBy !== null ||
           proposal.hdfApprovalSourceRef !== null ||
           !Array.isArray(proposal.verifiedConditions) ||
-          proposal.verifiedConditions.length === 0 ||
+          JSON.stringify(proposal.verifiedConditions) !==
+            JSON.stringify([
+              'signedProposalReceiptValid',
+              'nonProductionEnvironment',
+              'disposableWorktreeSandbox',
+              'allowedPathsWithinSignedApprovedPaths',
+              'exactBaseSha',
+              'cleanWorkspace',
+              'noCommitPushDeploy',
+            ]) ||
           typeof inputs.environment !== 'string' ||
-          /production|producao/iu.test(inputs.environment)
+          ![
+            'local',
+            'dev',
+            'development',
+            'test',
+            'testing',
+            'ci',
+            'staging',
+            'stage',
+            'sandbox',
+            'disposable',
+            'scratch',
+            'preview',
+            'homologacao',
+            'homologação',
+          ].includes(inputs.environment.trim().toLowerCase()) ||
+          (inputs.commit !== undefined && inputs.commit !== false) ||
+          (inputs.push !== undefined && inputs.push !== false) ||
+          (inputs.deploy !== undefined && inputs.deploy !== false)
         : proposal.approvedBy !== 'LEANDRO' ||
           gate?.status !== 'APPROVED' ||
           gate?.decidedBy !== 'LEANDRO' ||

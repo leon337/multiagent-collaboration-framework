@@ -64,6 +64,8 @@ class FakeHost implements CodeBuddyHost {
     repository: 'leon337/multiagent-collaboration-framework',
     headSha: 'a'.repeat(40),
     dirtyPaths: [],
+    branch: 'feat/r0-test',
+    linkedWorktree: true,
   };
   result: CodeBuddyExecutionResult = {
     exitCode: 0,
@@ -488,9 +490,18 @@ describe('CodeBuddyExecutorAdapter', () => {
   it('applies a signed Astryx proposal as R0 without HDF when all conditions are provable', async () => {
     const evidence = new EvidenceValidator();
     const host = new FakeHost();
+    const signedDiff = [
+      'diff --git a/src/components/Pilot.tsx b/src/components/Pilot.tsx',
+      'new file mode 100644',
+      '--- /dev/null',
+      '+++ b/src/components/Pilot.tsx',
+      '@@ -0,0 +1,1 @@',
+      '+export function Pilot() { return <main>{`pilot`}</main>; }',
+      '',
+    ].join('\n');
     host.changes = {
       changedFiles: ['src/components/Pilot.tsx'],
-      diff: 'diff --git a/src/components/Pilot.tsx b/src/components/Pilot.tsx\n+export function Pilot() {}\n',
+      diff: signedDiff,
       headSha: host.snapshot.headSha,
     };
     const subject = new CodeBuddyExecutorAdapter(
@@ -548,6 +559,30 @@ describe('CodeBuddyExecutorAdapter', () => {
     await expect(
       subject.execute({ ...req, inputs: { ...inputs, scaffoldProposalReceipt: {} } }),
     ).rejects.toBeTruthy();
+    for (const environment of ['prod', 'prd', 'live', 'produção', 'production', '']) {
+      await expect(
+        subject.execute({ ...req, inputs: { ...inputs, environment } }),
+      ).rejects.toMatchObject({ code: 'INVALID_CONTEXT' });
+    }
+    host.changes = {
+      changedFiles: ['src/components/Pilot.tsx', 'src/components/Extra.tsx'],
+      diff: signedDiff,
+      headSha: host.snapshot.headSha,
+    };
+    await expect(subject.execute(req)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
+    host.changes = {
+      changedFiles: ['src/components/Pilot.tsx'],
+      diff: signedDiff.replace('pilot', 'tampered'),
+      headSha: host.snapshot.headSha,
+    };
+    await expect(subject.execute(req)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
+    host.changes = {
+      changedFiles: ['src/components/Pilot.tsx'],
+      diff: signedDiff,
+      headSha: host.snapshot.headSha,
+    };
+    host.snapshot = { ...host.snapshot, branch: 'main', linkedWorktree: false };
+    await expect(subject.execute(req)).rejects.toMatchObject({ code: 'INVALID_CONTEXT' });
   });
 
   it('rolls back an already-published patch if disposable worktree cleanup fails', async () => {
