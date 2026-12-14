@@ -102,3 +102,8 @@ pnpm typecheck
 ```
 
 This adapter increment and pilot do not promote the orchestration Skill to `CURRENT_IMPLEMENTED` by themselves. The pilot, committed lockfile/baselines, current CI, documentation validation and security review qualify the provider boundary. Promotion additionally requires a mission-level autonomous MCF E2E through MissionRuntime, SkillExecutor, Dispatcher, EvidenceValidator and the real CodeBuddy host, with canonical HDF approval, diff scope, tests, rollback and SHA-linked handoff. Until then the full-stack orchestration Skill remains EXPERIMENTAL and is not counted among executable Skills.
+
+
+## Risk classes (MCF-DEC-067)
+
+Scaffold application is R0 (no per-action HDF decision) only when the system itself proves all of: signed proposal receipt valid, non-production environment, disposable worktree with sandbox, allowed_paths subset of the signed approvedPaths, exact base SHA, clean workspace, and no commit, push or deploy. The receipt records riskClass R0 and the verified conditions automatically. Missing any condition, the HDF path above remains required (fail-closed). Write in a real checkout is R1 (branch/PR with reviewer approval); production and merge are R2 (Leandro).

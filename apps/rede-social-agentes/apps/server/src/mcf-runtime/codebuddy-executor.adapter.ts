@@ -941,7 +941,9 @@ export class CodeBuddyExecutorAdapter implements ExternalActionAdapter {
       sourceDigest: string;
       baseCommitSha: string;
       source: string;
-      hdfApprovalSourceRef: string;
+      hdfApprovalSourceRef: string | null;
+      riskClass: 'R0' | 'R1';
+      verifiedConditions: string[];
     } | null = null;
     if (request.inputs.scaffoldProposalReceipt !== undefined) {
       if (request.inputs.authorizedScope !== true) {
@@ -967,34 +969,62 @@ export class CodeBuddyExecutorAdapter implements ExternalActionAdapter {
         request.context?.missionId,
         'mission context missionId',
       );
-      const hdf = requireObject(request.inputs.v11AuthorizationContext, 'v11AuthorizationContext');
-      const teamFirst = requireObject(hdf.teamFirst, 'v11AuthorizationContext.teamFirst');
-      const gate = requireObject(
-        hdf.humanGateDecision,
-        'v11AuthorizationContext.humanGateDecision',
-      );
       if (
-        hdf.reservedHumanAuthority !== true ||
-        hdf.actionClass !== 'SCOPED_WRITE' ||
-        hdf.projectId !== projectId ||
-        hdf.missionId !== missionId ||
-        typeof hdf.environment !== 'string' ||
-        /production|producao/iu.test(hdf.environment) ||
-        hdf.reversible !== true ||
-        teamFirst.attempted !== true ||
-        teamFirst.fallbackExhausted !== true ||
-        !Array.isArray(teamFirst.evidenceRefs) ||
-        teamFirst.evidenceRefs.length === 0 ||
-        gate.status !== 'APPROVED' ||
-        String(gate.decidedBy ?? '')
-          .trim()
-          .toLowerCase() !== 'leandro' ||
-        typeof gate.accountId !== 'string' ||
-        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(gate.accountId) ||
-        typeof gate.sourceRef !== 'string' ||
-        !/^human-authority:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
-          gate.sourceRef,
-        )
+        request.inputs.riskClass !== undefined &&
+        request.inputs.riskClass !== 'R0' &&
+        request.inputs.riskClass !== 'R1'
+      ) {
+        throw new ExternalActionAdapterError(
+          'INVALID_CONTEXT',
+          'riskClass must be R0 or R1 for scaffold application',
+          false,
+        );
+      }
+      const r0Environment = request.inputs.environment;
+      const riskClassR0 =
+        request.inputs.riskClass === 'R0' &&
+        typeof r0Environment === 'string' &&
+        r0Environment.trim() !== '' &&
+        !/production|producao/iu.test(r0Environment) &&
+        request.inputs.commit !== true &&
+        request.inputs.push !== true &&
+        request.inputs.deploy !== true;
+      const hdf = riskClassR0
+        ? null
+        : requireObject(request.inputs.v11AuthorizationContext, 'v11AuthorizationContext');
+      const teamFirst = hdf
+        ? requireObject(hdf.teamFirst, 'v11AuthorizationContext.teamFirst')
+        : null;
+      const gate = hdf
+        ? requireObject(hdf.humanGateDecision, 'v11AuthorizationContext.humanGateDecision')
+        : null;
+      if (
+        hdf &&
+        teamFirst &&
+        gate &&
+        (hdf.reservedHumanAuthority !== true ||
+          hdf.actionClass !== 'SCOPED_WRITE' ||
+          hdf.projectId !== projectId ||
+          hdf.missionId !== missionId ||
+          typeof hdf.environment !== 'string' ||
+          /production|producao/iu.test(hdf.environment) ||
+          hdf.reversible !== true ||
+          teamFirst.attempted !== true ||
+          teamFirst.fallbackExhausted !== true ||
+          !Array.isArray(teamFirst.evidenceRefs) ||
+          teamFirst.evidenceRefs.length === 0 ||
+          gate.status !== 'APPROVED' ||
+          String(gate.decidedBy ?? '')
+            .trim()
+            .toLowerCase() !== 'leandro' ||
+          typeof gate.accountId !== 'string' ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(
+            gate.accountId,
+          ) ||
+          typeof gate.sourceRef !== 'string' ||
+          !/^human-authority:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
+            gate.sourceRef,
+          ))
       ) {
         throw new ExternalActionAdapterError(
           'INVALID_CONTEXT',
@@ -1007,8 +1037,8 @@ export class CodeBuddyExecutorAdapter implements ExternalActionAdapter {
         'scaffoldProposalReceipt',
       ) as unknown as McfToolReceipt;
       if (
-        !Array.isArray(hdf.evidenceRefs) ||
-        !hdf.evidenceRefs.includes(proposalReceipt.receiptId)
+        hdf &&
+        (!Array.isArray(hdf.evidenceRefs) || !hdf.evidenceRefs.includes(proposalReceipt.receiptId))
       ) {
         throw new ExternalActionAdapterError(
           'INVALID_CONTEXT',
@@ -1093,7 +1123,19 @@ export class CodeBuddyExecutorAdapter implements ExternalActionAdapter {
         ),
         baseCommitSha: proposalBaseSha,
         source: source.toString('utf8'),
-        hdfApprovalSourceRef: String(gate.sourceRef),
+        hdfApprovalSourceRef: gate ? String(gate.sourceRef) : null,
+        riskClass: riskClassR0 ? 'R0' : 'R1',
+        verifiedConditions: riskClassR0
+          ? [
+              'signedProposalReceiptValid',
+              'nonProductionEnvironment',
+              'disposableWorktreeSandbox',
+              'allowedPathsWithinSignedApprovedPaths',
+              'exactBaseSha',
+              'cleanWorkspace',
+              'noCommitPushDeploy',
+            ]
+          : ['leandroHdfApproval'],
       };
     }
     if (canonicalRepository(repository)?.toLowerCase() !== request.tool.resource.toLowerCase())
@@ -1287,8 +1329,10 @@ export class CodeBuddyExecutorAdapter implements ExternalActionAdapter {
                 diffDigest: scaffoldProposal.diffDigest,
                 sourceDigest: scaffoldProposal.sourceDigest,
                 hdfApprovalSourceRef: scaffoldProposal.hdfApprovalSourceRef,
+                riskClass: scaffoldProposal.riskClass,
+                verifiedConditions: scaffoldProposal.verifiedConditions,
                 authorizedScope: true,
-                approvedBy: 'LEANDRO',
+                approvedBy: scaffoldProposal.riskClass === 'R0' ? null : 'LEANDRO',
               },
             }
           : {}),
