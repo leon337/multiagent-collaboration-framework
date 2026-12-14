@@ -3,7 +3,11 @@ import { createHash } from 'node:crypto';
 import type { McfSkillDefinition } from '@rsa/contracts';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { EvidenceValidator } from './evidence-validator.js';
+import {
+  EvidenceValidator,
+  isValidR0ScaffoldEvidence,
+  R0_EVIDENCE_CONDITIONS,
+} from './evidence-validator.js';
 
 beforeEach(() => {
   process.env.DATABASE_URL = 'postgres://127.0.0.1:5432/mcf';
@@ -245,5 +249,46 @@ describe('EvidenceValidator', () => {
         resource: 'leon337/multiagent-collaboration-framework',
       }),
     ).toThrow(/requires workflow run id and commit SHA/u);
+  });
+});
+
+describe('isValidR0ScaffoldEvidence', () => {
+  const proposal = {
+    approvedBy: null,
+    hdfApprovalSourceRef: null,
+    verifiedConditions: [...R0_EVIDENCE_CONDITIONS],
+  };
+  const inputs = { environment: 'staging' };
+  it('accepts exactly the seven conditions in order', () => {
+    expect(isValidR0ScaffoldEvidence(proposal, inputs)).toBe(true);
+    expect(
+      isValidR0ScaffoldEvidence(proposal, { ...inputs, commit: false, push: false, deploy: false }),
+    ).toBe(true);
+  });
+  it('rejects extra, missing and out-of-order conditions', () => {
+    expect(
+      isValidR0ScaffoldEvidence(
+        { ...proposal, verifiedConditions: [...R0_EVIDENCE_CONDITIONS, 'extra'] },
+        inputs,
+      ),
+    ).toBe(false);
+    expect(
+      isValidR0ScaffoldEvidence(
+        { ...proposal, verifiedConditions: R0_EVIDENCE_CONDITIONS.slice(1) },
+        inputs,
+      ),
+    ).toBe(false);
+    const swapped = [...R0_EVIDENCE_CONDITIONS].reverse();
+    expect(isValidR0ScaffoldEvidence({ ...proposal, verifiedConditions: swapped }, inputs)).toBe(
+      false,
+    );
+  });
+  it('rejects invalid commit/push/deploy types and production environments', () => {
+    for (const bad of [{ commit: 'true' }, { push: 1 }, { deploy: 'false' }, { commit: true }]) {
+      expect(isValidR0ScaffoldEvidence(proposal, { ...inputs, ...bad })).toBe(false);
+    }
+    for (const environment of ['prod', 'live', 'produção', '']) {
+      expect(isValidR0ScaffoldEvidence(proposal, { environment })).toBe(false);
+    }
   });
 });

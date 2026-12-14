@@ -314,6 +314,15 @@ const R0_ENVIRONMENTS = new Set([
 export function isR0Environment(value: unknown): boolean {
   return typeof value === 'string' && R0_ENVIRONMENTS.has(value.trim().toLowerCase());
 }
+const PROTECTED_BRANCHES = new Set(['main', 'master', 'develop', 'trunk', 'release']);
+export function isProtectedBranch(branch: string | null): boolean {
+  if (!branch) return true;
+  const normalized = branch.trim().toLowerCase();
+  return PROTECTED_BRANCHES.has(normalized) || normalized.startsWith('release/');
+}
+export function isR0Workspace(snapshot: CodeBuddyWorkspaceSnapshot): boolean {
+  return snapshot.linkedWorktree && !isProtectedBranch(snapshot.branch);
+}
 export const R0_VERIFIED_CONDITIONS = [
   'signedProposalReceiptValid',
   'nonProductionEnvironment',
@@ -1022,13 +1031,20 @@ export class CodeBuddyExecutorAdapter implements ExternalActionAdapter {
           false,
         );
       }
-      const r0Environment = request.inputs.environment;
-      const riskClassR0 =
+      if (
         request.inputs.riskClass === 'R0' &&
-        isR0Environment(r0Environment) &&
-        request.inputs.commit !== true &&
-        request.inputs.push !== true &&
-        request.inputs.deploy !== true;
+        [request.inputs.commit, request.inputs.push, request.inputs.deploy].some(
+          (value) => value !== undefined && value !== false,
+        )
+      ) {
+        throw new ExternalActionAdapterError(
+          'INVALID_CONTEXT',
+          'R0 requires commit, push and deploy to be absent or strictly false',
+          false,
+        );
+      }
+      const r0Environment = request.inputs.environment;
+      const riskClassR0 = request.inputs.riskClass === 'R0' && isR0Environment(r0Environment);
       const hdf = riskClassR0
         ? null
         : requireObject(request.inputs.v11AuthorizationContext, 'v11AuthorizationContext');
@@ -1199,14 +1215,10 @@ export class CodeBuddyExecutorAdapter implements ExternalActionAdapter {
         'Workspace must be clean before CodeBuddy execution',
         true,
       );
-    if (
-      scaffoldProposal?.riskClass === 'R0' &&
-      !snapshot.linkedWorktree &&
-      (snapshot.branch === null || ['main', 'master'].includes(snapshot.branch))
-    )
+    if (scaffoldProposal?.riskClass === 'R0' && !isR0Workspace(snapshot))
       throw new ExternalActionAdapterError(
         'INVALID_CONTEXT',
-        'R0 scaffold publication requires a disposable linked worktree or an isolated non-main branch; a common real checkout is R1',
+        'R0 scaffold publication requires an isolated linked worktree outside protected branches; a primary checkout is R1',
         false,
       );
     await this.host.assertPathsSafe(snapshot.realPath, allowedPaths);
@@ -1331,6 +1343,15 @@ export class CodeBuddyExecutorAdapter implements ExternalActionAdapter {
           false,
         );
       await this.host.assertPathsSafe(executionWorkspace.realPath, normalizedChangedFiles);
+      if (scaffoldProposal?.riskClass === 'R0') {
+        const rechecked = await this.host.inspectWorkspace(snapshot.realPath);
+        if (!isR0Workspace(rechecked) || rechecked.headSha !== snapshot.headSha)
+          throw new ExternalActionAdapterError(
+            'INVALID_CONTEXT',
+            'R0 workspace isolation changed before publication; refusing to publish',
+            false,
+          );
+      }
       await this.host.publishChanges(
         executionWorkspace.realPath,
         snapshot.realPath,

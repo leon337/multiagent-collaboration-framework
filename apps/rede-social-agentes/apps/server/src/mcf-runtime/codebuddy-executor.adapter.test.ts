@@ -583,6 +583,29 @@ describe('CodeBuddyExecutorAdapter', () => {
     };
     host.snapshot = { ...host.snapshot, branch: 'main', linkedWorktree: false };
     await expect(subject.execute(req)).rejects.toMatchObject({ code: 'INVALID_CONTEXT' });
+    host.snapshot = { ...host.snapshot, branch: 'feat/feature', linkedWorktree: false };
+    await expect(subject.execute(req)).rejects.toMatchObject({ code: 'INVALID_CONTEXT' });
+    for (const branch of ['main', 'Main', 'develop', 'trunk', 'release', 'release/1.0', null]) {
+      host.snapshot = { ...host.snapshot, branch, linkedWorktree: true };
+      await expect(subject.execute(req)).rejects.toMatchObject({ code: 'INVALID_CONTEXT' });
+    }
+    host.snapshot = { ...host.snapshot, branch: 'feat/r0-test', linkedWorktree: true };
+    for (const bad of [{ commit: 'true' }, { push: 1 }, { deploy: 'false' }]) {
+      await expect(
+        subject.execute({ ...req, inputs: { ...inputs, ...bad } }),
+      ).rejects.toMatchObject({ code: 'INVALID_CONTEXT' });
+    }
+    let inspections = 0;
+    const originalInspect = host.inspectWorkspace;
+    host.inspectWorkspace = vi.fn(async () => {
+      inspections += 1;
+      return inspections === 1
+        ? host.snapshot
+        : { ...host.snapshot, branch: 'main', linkedWorktree: true };
+    });
+    await expect(subject.execute(req)).rejects.toMatchObject({ code: 'INVALID_CONTEXT' });
+    expect(host.publishChanges).toHaveBeenCalledOnce();
+    host.inspectWorkspace = originalInspect;
   });
 
   it('rolls back an already-published patch if disposable worktree cleanup fails', async () => {

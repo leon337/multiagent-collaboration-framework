@@ -1709,6 +1709,48 @@ function validateDeploymentReceipt(receipt: McfToolReceipt): void {
   }
 }
 
+export const R0_EVIDENCE_CONDITIONS = [
+  'signedProposalReceiptValid',
+  'nonProductionEnvironment',
+  'disposableWorktreeSandbox',
+  'allowedPathsWithinSignedApprovedPaths',
+  'exactBaseSha',
+  'cleanWorkspace',
+  'noCommitPushDeploy',
+] as const;
+const R0_EVIDENCE_ENVIRONMENTS = [
+  'local',
+  'dev',
+  'development',
+  'test',
+  'testing',
+  'ci',
+  'staging',
+  'stage',
+  'sandbox',
+  'disposable',
+  'scratch',
+  'preview',
+  'homologacao',
+  'homologação',
+];
+export function isValidR0ScaffoldEvidence(
+  proposal: Record<string, unknown>,
+  inputs: Record<string, unknown>,
+): boolean {
+  return (
+    proposal.approvedBy === null &&
+    proposal.hdfApprovalSourceRef === null &&
+    Array.isArray(proposal.verifiedConditions) &&
+    JSON.stringify(proposal.verifiedConditions) === JSON.stringify(R0_EVIDENCE_CONDITIONS) &&
+    typeof inputs.environment === 'string' &&
+    R0_EVIDENCE_ENVIRONMENTS.includes(inputs.environment.trim().toLowerCase()) &&
+    [inputs.commit, inputs.push, inputs.deploy].every(
+      (value) => value === undefined || value === false,
+    )
+  );
+}
+
 @Injectable()
 export class EvidenceValidator {
   private readonly secret: string;
