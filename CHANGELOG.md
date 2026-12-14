@@ -12,6 +12,11 @@ Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live,
 
 ## [Não publicado]
 
+### Classes de risco R0/R1/R2 (MCF-DEC-067)
+
+- Decisão aprovada por Leandro em 2026-12-14: R0 leitura/descartável/local reversível sem gate humano por ação, só registro automático; R1 escrita escopada em branch/PR com aprovação de revisor; R2 produção, irreversível, externo, custo, segredo, jurídico, merge na main e promoção de skill, com Leandro. HDF passa a aprovar a política e os limites, não cada scaffold.
+- CodeBuddy/Astryx: aplicação de scaffold como R0 sem decisão HDF somente com todas as condições prováveis pelo sistema (recibo assinado válido, não-produção, worktree descartável com sandbox, allowed_paths dentro dos approvedPaths assinados, base SHA exato, workspace limpo, sem commit/push/deploy), registrando riskClass e condições verificadas no recibo; fora disso, caminho HDF fail-closed.
+
 ### Identidade da Emily — Auditoria Independente
 
 - Regra registrada: identidades primeiro — GitHub, Gmail e rede social estabelecidos antes de subir um agente; padrão de handle `eia<nome>25` aprovado e GitHub por agente via GitHub App próprio (Rota B).

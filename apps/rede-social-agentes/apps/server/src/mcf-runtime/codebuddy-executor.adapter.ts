@@ -48,6 +48,8 @@ export interface CodeBuddyWorkspaceSnapshot {
   repository: string;
   headSha: string;
   dirtyPaths: string[];
+  branch: string | null;
+  linkedWorktree: boolean;
 }
 export interface CodeBuddyExecutionWorkspace {
   realPath: string;
@@ -293,6 +295,43 @@ function approvedPaths(value: unknown): string[] {
     throw new ExternalActionAdapterError('INVALID_CONTEXT', 'allowed_paths must be unique', false);
   return paths;
 }
+const R0_ENVIRONMENTS = new Set([
+  'local',
+  'dev',
+  'development',
+  'test',
+  'testing',
+  'ci',
+  'staging',
+  'stage',
+  'sandbox',
+  'disposable',
+  'scratch',
+  'preview',
+  'homologacao',
+  'homologação',
+]);
+export function isR0Environment(value: unknown): boolean {
+  return typeof value === 'string' && R0_ENVIRONMENTS.has(value.trim().toLowerCase());
+}
+const PROTECTED_BRANCHES = new Set(['main', 'master', 'develop', 'trunk', 'release']);
+export function isProtectedBranch(branch: string | null): boolean {
+  if (!branch) return true;
+  const normalized = branch.trim().toLowerCase();
+  return PROTECTED_BRANCHES.has(normalized) || normalized.startsWith('release/');
+}
+export function isR0Workspace(snapshot: CodeBuddyWorkspaceSnapshot): boolean {
+  return snapshot.linkedWorktree && !isProtectedBranch(snapshot.branch);
+}
+export const R0_VERIFIED_CONDITIONS = [
+  'signedProposalReceiptValid',
+  'nonProductionEnvironment',
+  'disposableWorktreeSandbox',
+  'allowedPathsWithinSignedApprovedPaths',
+  'exactBaseSha',
+  'cleanWorkspace',
+  'noCommitPushDeploy',
+] as const;
 function pathIsAllowed(path: string, allowed: string[]): boolean {
   const normalized = canonicalRepositoryPath(path, 'changedFiles');
   return allowed.some((scope) => normalized === scope || normalized.startsWith(`${scope}/`));
@@ -371,6 +410,11 @@ export class LocalCodeBuddyHost implements CodeBuddyHost {
         'Workspace repository metadata is invalid',
         false,
       );
+    const branchRaw = (
+      await git(resolved, ['symbolic-ref', '--quiet', '--short', 'HEAD']).catch(() => '')
+    ).trim();
+    const gitDir = (await git(resolved, ['rev-parse', '--git-dir'])).trim();
+    const gitCommonDir = (await git(resolved, ['rev-parse', '--git-common-dir'])).trim();
     const tracked = (
       await git(resolved, ['diff', '--name-only', '-z', '--no-renames', 'HEAD', '--'])
     )
@@ -380,7 +424,14 @@ export class LocalCodeBuddyHost implements CodeBuddyHost {
       .split('\0')
       .filter(Boolean);
     const dirtyPaths = [...new Set([...tracked, ...untracked])].sort();
-    return { realPath: await realpath(top), repository, headSha, dirtyPaths };
+    return {
+      realPath: await realpath(top),
+      repository,
+      headSha,
+      dirtyPaths,
+      branch: branchRaw || null,
+      linkedWorktree: gitDir !== gitCommonDir,
+    };
   }
 
   async assertPathsSafe(workspace: string, paths: string[]): Promise<void> {
@@ -941,7 +992,9 @@ export class CodeBuddyExecutorAdapter implements ExternalActionAdapter {
       sourceDigest: string;
       baseCommitSha: string;
       source: string;
-      hdfApprovalSourceRef: string;
+      hdfApprovalSourceRef: string | null;
+      riskClass: 'R0' | 'R1';
+      verifiedConditions: string[];
     } | null = null;
     if (request.inputs.scaffoldProposalReceipt !== undefined) {
       if (request.inputs.authorizedScope !== true) {
@@ -967,34 +1020,67 @@ export class CodeBuddyExecutorAdapter implements ExternalActionAdapter {
         request.context?.missionId,
         'mission context missionId',
       );
-      const hdf = requireObject(request.inputs.v11AuthorizationContext, 'v11AuthorizationContext');
-      const teamFirst = requireObject(hdf.teamFirst, 'v11AuthorizationContext.teamFirst');
-      const gate = requireObject(
-        hdf.humanGateDecision,
-        'v11AuthorizationContext.humanGateDecision',
-      );
       if (
-        hdf.reservedHumanAuthority !== true ||
-        hdf.actionClass !== 'SCOPED_WRITE' ||
-        hdf.projectId !== projectId ||
-        hdf.missionId !== missionId ||
-        typeof hdf.environment !== 'string' ||
-        /production|producao/iu.test(hdf.environment) ||
-        hdf.reversible !== true ||
-        teamFirst.attempted !== true ||
-        teamFirst.fallbackExhausted !== true ||
-        !Array.isArray(teamFirst.evidenceRefs) ||
-        teamFirst.evidenceRefs.length === 0 ||
-        gate.status !== 'APPROVED' ||
-        String(gate.decidedBy ?? '')
-          .trim()
-          .toLowerCase() !== 'leandro' ||
-        typeof gate.accountId !== 'string' ||
-        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(gate.accountId) ||
-        typeof gate.sourceRef !== 'string' ||
-        !/^human-authority:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
-          gate.sourceRef,
+        request.inputs.riskClass !== undefined &&
+        request.inputs.riskClass !== 'R0' &&
+        request.inputs.riskClass !== 'R1'
+      ) {
+        throw new ExternalActionAdapterError(
+          'INVALID_CONTEXT',
+          'riskClass must be R0 or R1 for scaffold application',
+          false,
+        );
+      }
+      if (
+        request.inputs.riskClass === 'R0' &&
+        [request.inputs.commit, request.inputs.push, request.inputs.deploy].some(
+          (value) => value !== undefined && value !== false,
         )
+      ) {
+        throw new ExternalActionAdapterError(
+          'INVALID_CONTEXT',
+          'R0 requires commit, push and deploy to be absent or strictly false',
+          false,
+        );
+      }
+      const r0Environment = request.inputs.environment;
+      const riskClassR0 = request.inputs.riskClass === 'R0' && isR0Environment(r0Environment);
+      const hdf = riskClassR0
+        ? null
+        : requireObject(request.inputs.v11AuthorizationContext, 'v11AuthorizationContext');
+      const teamFirst = hdf
+        ? requireObject(hdf.teamFirst, 'v11AuthorizationContext.teamFirst')
+        : null;
+      const gate = hdf
+        ? requireObject(hdf.humanGateDecision, 'v11AuthorizationContext.humanGateDecision')
+        : null;
+      if (
+        hdf &&
+        teamFirst &&
+        gate &&
+        (hdf.reservedHumanAuthority !== true ||
+          hdf.actionClass !== 'SCOPED_WRITE' ||
+          hdf.projectId !== projectId ||
+          hdf.missionId !== missionId ||
+          typeof hdf.environment !== 'string' ||
+          /production|producao/iu.test(hdf.environment) ||
+          hdf.reversible !== true ||
+          teamFirst.attempted !== true ||
+          teamFirst.fallbackExhausted !== true ||
+          !Array.isArray(teamFirst.evidenceRefs) ||
+          teamFirst.evidenceRefs.length === 0 ||
+          gate.status !== 'APPROVED' ||
+          String(gate.decidedBy ?? '')
+            .trim()
+            .toLowerCase() !== 'leandro' ||
+          typeof gate.accountId !== 'string' ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(
+            gate.accountId,
+          ) ||
+          typeof gate.sourceRef !== 'string' ||
+          !/^human-authority:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
+            gate.sourceRef,
+          ))
       ) {
         throw new ExternalActionAdapterError(
           'INVALID_CONTEXT',
@@ -1007,8 +1093,8 @@ export class CodeBuddyExecutorAdapter implements ExternalActionAdapter {
         'scaffoldProposalReceipt',
       ) as unknown as McfToolReceipt;
       if (
-        !Array.isArray(hdf.evidenceRefs) ||
-        !hdf.evidenceRefs.includes(proposalReceipt.receiptId)
+        hdf &&
+        (!Array.isArray(hdf.evidenceRefs) || !hdf.evidenceRefs.includes(proposalReceipt.receiptId))
       ) {
         throw new ExternalActionAdapterError(
           'INVALID_CONTEXT',
@@ -1093,7 +1179,9 @@ export class CodeBuddyExecutorAdapter implements ExternalActionAdapter {
         ),
         baseCommitSha: proposalBaseSha,
         source: source.toString('utf8'),
-        hdfApprovalSourceRef: String(gate.sourceRef),
+        hdfApprovalSourceRef: gate ? String(gate.sourceRef) : null,
+        riskClass: riskClassR0 ? 'R0' : 'R1',
+        verifiedConditions: riskClassR0 ? [...R0_VERIFIED_CONDITIONS] : ['leandroHdfApproval'],
       };
     }
     if (canonicalRepository(repository)?.toLowerCase() !== request.tool.resource.toLowerCase())
@@ -1126,6 +1214,12 @@ export class CodeBuddyExecutorAdapter implements ExternalActionAdapter {
         'RESERVATION_CONFLICT',
         'Workspace must be clean before CodeBuddy execution',
         true,
+      );
+    if (scaffoldProposal?.riskClass === 'R0' && !isR0Workspace(snapshot))
+      throw new ExternalActionAdapterError(
+        'INVALID_CONTEXT',
+        'R0 scaffold publication requires an isolated linked worktree outside protected branches; a primary checkout is R1',
+        false,
       );
     await this.host.assertPathsSafe(snapshot.realPath, allowedPaths);
     const model =
@@ -1231,6 +1325,17 @@ export class CodeBuddyExecutorAdapter implements ExternalActionAdapter {
           'CodeBuddy changed files outside allowed_paths',
           false,
         );
+      if (
+        scaffoldProposal?.riskClass === 'R0' &&
+        (normalizedChangedFiles.length !== 1 ||
+          normalizedChangedFiles[0] !== scaffoldProposal.targetPath ||
+          digest(changes.diff) !== scaffoldProposal.diffDigest)
+      )
+        throw new ExternalActionAdapterError(
+          'INVALID_RESPONSE',
+          'R0 scaffold application must change exactly the signed target file with the signed diff',
+          false,
+        );
       if (scaffoldProposal && !normalizedChangedFiles.includes(scaffoldProposal.targetPath))
         throw new ExternalActionAdapterError(
           'INVALID_RESPONSE',
@@ -1238,6 +1343,15 @@ export class CodeBuddyExecutorAdapter implements ExternalActionAdapter {
           false,
         );
       await this.host.assertPathsSafe(executionWorkspace.realPath, normalizedChangedFiles);
+      if (scaffoldProposal?.riskClass === 'R0') {
+        const rechecked = await this.host.inspectWorkspace(snapshot.realPath);
+        if (!isR0Workspace(rechecked) || rechecked.headSha !== snapshot.headSha)
+          throw new ExternalActionAdapterError(
+            'INVALID_CONTEXT',
+            'R0 workspace isolation changed before publication; refusing to publish',
+            false,
+          );
+      }
       await this.host.publishChanges(
         executionWorkspace.realPath,
         snapshot.realPath,
@@ -1287,8 +1401,10 @@ export class CodeBuddyExecutorAdapter implements ExternalActionAdapter {
                 diffDigest: scaffoldProposal.diffDigest,
                 sourceDigest: scaffoldProposal.sourceDigest,
                 hdfApprovalSourceRef: scaffoldProposal.hdfApprovalSourceRef,
+                riskClass: scaffoldProposal.riskClass,
+                verifiedConditions: scaffoldProposal.verifiedConditions,
                 authorizedScope: true,
-                approvedBy: 'LEANDRO',
+                approvedBy: scaffoldProposal.riskClass === 'R0' ? null : 'LEANDRO',
               },
             }
           : {}),

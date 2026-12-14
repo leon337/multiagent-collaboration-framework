@@ -64,6 +64,8 @@ class FakeHost implements CodeBuddyHost {
     repository: 'leon337/multiagent-collaboration-framework',
     headSha: 'a'.repeat(40),
     dirtyPaths: [],
+    branch: 'feat/r0-test',
+    linkedWorktree: true,
   };
   result: CodeBuddyExecutionResult = {
     exitCode: 0,
@@ -483,6 +485,127 @@ describe('CodeBuddyExecutorAdapter', () => {
       approvedBy: 'LEANDRO',
     });
     evidence.verifyForSkill(receipt, requestWithMission.tool, skill, inputs);
+  });
+
+  it('applies a signed Astryx proposal as R0 without HDF when all conditions are provable', async () => {
+    const evidence = new EvidenceValidator();
+    const host = new FakeHost();
+    const signedDiff = [
+      'diff --git a/src/components/Pilot.tsx b/src/components/Pilot.tsx',
+      'new file mode 100644',
+      '--- /dev/null',
+      '+++ b/src/components/Pilot.tsx',
+      '@@ -0,0 +1,1 @@',
+      '+export function Pilot() { return <main>{`pilot`}</main>; }',
+      '',
+    ].join('\n');
+    host.changes = {
+      changedFiles: ['src/components/Pilot.tsx'],
+      diff: signedDiff,
+      headSha: host.snapshot.headSha,
+    };
+    const subject = new CodeBuddyExecutorAdapter(
+      evidence,
+      {
+        enabled: true,
+        binary: '/usr/local/bin/codebuddy',
+        workspaceRoot: '/srv/mcf/worktrees',
+        model: 'cx/gpt-5.6-sol',
+        timeoutMs: 300000,
+      },
+      host,
+    );
+    const proposal = createAstryxProposalReceipt(evidence);
+    const missionId = '66666666-6666-4666-8666-666666666666';
+    const inputs = {
+      ...request.inputs,
+      projectId: 'mcf-astryx-pilot',
+      allowed_paths: ['src/components'],
+      scaffoldProposalReceipt: proposal,
+      authorizedScope: true,
+      riskClass: 'R0',
+      environment: 'staging',
+    };
+    const req = {
+      ...request,
+      context: {
+        missionId,
+        phaseId: 'phase-astryx-r0',
+        expectedMissionVersion: 1,
+        projectId: 'mcf-astryx-pilot',
+      },
+      inputs,
+    };
+    const receipt = await subject.execute(req);
+    expect(receipt.metadata.scaffoldProposal).toMatchObject({
+      receiptId: proposal.receiptId,
+      riskClass: 'R0',
+      approvedBy: null,
+      hdfApprovalSourceRef: null,
+    });
+    expect(
+      (receipt.metadata.scaffoldProposal as { verifiedConditions: string[] }).verifiedConditions,
+    ).toContain('noCommitPushDeploy');
+    evidence.verifyForSkill(receipt, req.tool, skill, inputs);
+    // R0 refused in production (fail-closed to HDF path, which is absent)
+    await expect(
+      subject.execute({ ...req, inputs: { ...inputs, environment: 'production' } }),
+    ).rejects.toMatchObject({ code: 'INVALID_CONTEXT' });
+    // R0 refused outside signed scope
+    await expect(
+      subject.execute({ ...req, inputs: { ...inputs, allowed_paths: ['src'] } }),
+    ).rejects.toMatchObject({ code: 'INVALID_CONTEXT' });
+    // R0 refused without a valid signed receipt
+    await expect(
+      subject.execute({ ...req, inputs: { ...inputs, scaffoldProposalReceipt: {} } }),
+    ).rejects.toBeTruthy();
+    for (const environment of ['prod', 'prd', 'live', 'produção', 'production', '']) {
+      await expect(
+        subject.execute({ ...req, inputs: { ...inputs, environment } }),
+      ).rejects.toMatchObject({ code: 'INVALID_CONTEXT' });
+    }
+    host.changes = {
+      changedFiles: ['src/components/Pilot.tsx', 'src/components/Extra.tsx'],
+      diff: signedDiff,
+      headSha: host.snapshot.headSha,
+    };
+    await expect(subject.execute(req)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
+    host.changes = {
+      changedFiles: ['src/components/Pilot.tsx'],
+      diff: signedDiff.replace('pilot', 'tampered'),
+      headSha: host.snapshot.headSha,
+    };
+    await expect(subject.execute(req)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
+    host.changes = {
+      changedFiles: ['src/components/Pilot.tsx'],
+      diff: signedDiff,
+      headSha: host.snapshot.headSha,
+    };
+    host.snapshot = { ...host.snapshot, branch: 'main', linkedWorktree: false };
+    await expect(subject.execute(req)).rejects.toMatchObject({ code: 'INVALID_CONTEXT' });
+    host.snapshot = { ...host.snapshot, branch: 'feat/feature', linkedWorktree: false };
+    await expect(subject.execute(req)).rejects.toMatchObject({ code: 'INVALID_CONTEXT' });
+    for (const branch of ['main', 'Main', 'develop', 'trunk', 'release', 'release/1.0', null]) {
+      host.snapshot = { ...host.snapshot, branch, linkedWorktree: true };
+      await expect(subject.execute(req)).rejects.toMatchObject({ code: 'INVALID_CONTEXT' });
+    }
+    host.snapshot = { ...host.snapshot, branch: 'feat/r0-test', linkedWorktree: true };
+    for (const bad of [{ commit: 'true' }, { push: 1 }, { deploy: 'false' }]) {
+      await expect(
+        subject.execute({ ...req, inputs: { ...inputs, ...bad } }),
+      ).rejects.toMatchObject({ code: 'INVALID_CONTEXT' });
+    }
+    let inspections = 0;
+    const originalInspect = host.inspectWorkspace;
+    host.inspectWorkspace = vi.fn(async () => {
+      inspections += 1;
+      return inspections === 1
+        ? host.snapshot
+        : { ...host.snapshot, branch: 'main', linkedWorktree: true };
+    });
+    await expect(subject.execute(req)).rejects.toMatchObject({ code: 'INVALID_CONTEXT' });
+    expect(host.publishChanges).toHaveBeenCalledOnce();
+    host.inspectWorkspace = originalInspect;
   });
 
   it('rolls back an already-published patch if disposable worktree cleanup fails', async () => {

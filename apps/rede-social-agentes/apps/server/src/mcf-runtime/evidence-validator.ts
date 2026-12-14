@@ -1489,19 +1489,26 @@ function validateCodeBuddyImplementReceipt(
       requireString(proposal, 'targetPath', 'CodeBuddy scaffold evidence requires targetPath'),
       'CodeBuddy scaffold targetPath',
     );
-    const proposalScope = requireString(
-      proposal,
-      'hdfApprovalSourceRef',
-      'CodeBuddy scaffold evidence requires HDF approval sourceRef',
-    );
-    const hdf = requireRecord(
-      inputs.v11AuthorizationContext,
-      'CodeBuddy scaffold application requires v11AuthorizationContext',
-    );
-    const gate = requireRecord(
-      hdf.humanGateDecision,
-      'CodeBuddy scaffold application requires humanGateDecision',
-    );
+    const riskClassR0 = proposal.riskClass === 'R0' && inputs.riskClass === 'R0';
+    const proposalScope = riskClassR0
+      ? null
+      : requireString(
+          proposal,
+          'hdfApprovalSourceRef',
+          'CodeBuddy scaffold evidence requires HDF approval sourceRef',
+        );
+    const hdf = riskClassR0
+      ? null
+      : requireRecord(
+          inputs.v11AuthorizationContext,
+          'CodeBuddy scaffold application requires v11AuthorizationContext',
+        );
+    const gate = hdf
+      ? requireRecord(
+          hdf.humanGateDecision,
+          'CodeBuddy scaffold application requires humanGateDecision',
+        )
+      : null;
     if (
       proposalReceipt.receiptId !== proposal.receiptId ||
       proposalReceiptMetadata.templateId !== proposal.templateId ||
@@ -1522,10 +1529,44 @@ function validateCodeBuddyImplementReceipt(
       !pathWithinApprovedScope(proposalTarget, approvedPaths) ||
       inputs.authorizedScope !== true ||
       proposal.authorizedScope !== true ||
-      proposal.approvedBy !== 'LEANDRO' ||
-      gate.status !== 'APPROVED' ||
-      gate.decidedBy !== 'LEANDRO' ||
-      gate.sourceRef !== proposalScope
+      (riskClassR0
+        ? proposal.approvedBy !== null ||
+          proposal.hdfApprovalSourceRef !== null ||
+          !Array.isArray(proposal.verifiedConditions) ||
+          JSON.stringify(proposal.verifiedConditions) !==
+            JSON.stringify([
+              'signedProposalReceiptValid',
+              'nonProductionEnvironment',
+              'disposableWorktreeSandbox',
+              'allowedPathsWithinSignedApprovedPaths',
+              'exactBaseSha',
+              'cleanWorkspace',
+              'noCommitPushDeploy',
+            ]) ||
+          typeof inputs.environment !== 'string' ||
+          ![
+            'local',
+            'dev',
+            'development',
+            'test',
+            'testing',
+            'ci',
+            'staging',
+            'stage',
+            'sandbox',
+            'disposable',
+            'scratch',
+            'preview',
+            'homologacao',
+            'homologação',
+          ].includes(inputs.environment.trim().toLowerCase()) ||
+          (inputs.commit !== undefined && inputs.commit !== false) ||
+          (inputs.push !== undefined && inputs.push !== false) ||
+          (inputs.deploy !== undefined && inputs.deploy !== false)
+        : proposal.approvedBy !== 'LEANDRO' ||
+          gate?.status !== 'APPROVED' ||
+          gate?.decidedBy !== 'LEANDRO' ||
+          gate?.sourceRef !== proposalScope)
     )
       reject(
         'CodeBuddy scaffold application must bind the signed proposal, exact changed target, approved paths and LEANDRO HDF decision',
@@ -1666,6 +1707,48 @@ function validateDeploymentReceipt(receipt: McfToolReceipt): void {
   if (!rollbackAvailable) {
     reject('deployment evidence requires rollbackAvailable=true');
   }
+}
+
+export const R0_EVIDENCE_CONDITIONS = [
+  'signedProposalReceiptValid',
+  'nonProductionEnvironment',
+  'disposableWorktreeSandbox',
+  'allowedPathsWithinSignedApprovedPaths',
+  'exactBaseSha',
+  'cleanWorkspace',
+  'noCommitPushDeploy',
+] as const;
+const R0_EVIDENCE_ENVIRONMENTS = [
+  'local',
+  'dev',
+  'development',
+  'test',
+  'testing',
+  'ci',
+  'staging',
+  'stage',
+  'sandbox',
+  'disposable',
+  'scratch',
+  'preview',
+  'homologacao',
+  'homologação',
+];
+export function isValidR0ScaffoldEvidence(
+  proposal: Record<string, unknown>,
+  inputs: Record<string, unknown>,
+): boolean {
+  return (
+    proposal.approvedBy === null &&
+    proposal.hdfApprovalSourceRef === null &&
+    Array.isArray(proposal.verifiedConditions) &&
+    JSON.stringify(proposal.verifiedConditions) === JSON.stringify(R0_EVIDENCE_CONDITIONS) &&
+    typeof inputs.environment === 'string' &&
+    R0_EVIDENCE_ENVIRONMENTS.includes(inputs.environment.trim().toLowerCase()) &&
+    [inputs.commit, inputs.push, inputs.deploy].every(
+      (value) => value === undefined || value === false,
+    )
+  );
 }
 
 @Injectable()
