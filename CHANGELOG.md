@@ -3,6 +3,7 @@
 Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live, tags/releases e PRFs prevalecem para detalhes operacionais. Estados antigos como `BLOCKED`, `NOT_PUBLISHED` e `NOT_APPROVED` descrevem o momento histórico correspondente quando aparecem em artifacts anteriores.
 
 ## [Não lançado] — 2026-12-16
+- Identidade do Carlos registrada: Gmail `mcf.carlos.agent@gmail.com`, Muse Carlos MCF e GitHub App `carlos-mcf-agent[bot]` (2026-12-16); onda 1 de identidades concluída (Mestre, Léo, Leonardo, Carlos, Atlas).
 - Identidade do Atlas registrada: GitHub App `atlas-mcf[bot]` (App ID 6252472), permissões máximas e todos os repositórios por decisão de Leandro (2026-12-16), para autoria identificável de tudo que o operador fizer no GitHub.
 
 - Identidade do agente Leonardo registrada: Gmail `mcf.leonardo.agent@gmail.com`, conta Muse própria em perfil isolado e GitHub App `leonardo-mcf[bot]`; registro publicado pela própria identidade (missão #600).

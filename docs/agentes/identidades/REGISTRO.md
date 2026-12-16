@@ -28,7 +28,8 @@ Inventário público das contas de cada agente. Registrar somente endereços e h
 | Mestre | `mcf.mestre.agent@gmail.com` | `mestre-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
 | Leonardo | `mcf.leonardo.agent@gmail.com` | `leonardo-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
 | Atlas | — (operador; sem Gmail próprio) | `atlas-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
-| Demais 24 agentes | a criar | a definir | a criar | a criar | não iniciado |
+| Carlos | `mcf.carlos.agent@gmail.com` | `carlos-mcf-agent[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
+| Demais 23 agentes | a criar | a definir | a criar | a criar | não iniciado |
 
 ## Notas por agente
 
@@ -72,3 +73,11 @@ Inventário público das contas de cada agente. Registrar somente endereços e h
 - Agente pessoal de Leandro e operador do MCF por delegação: conduz missões, agentes e o computador, escalando só o que é inerentemente de Leandro (senhas/verificação no telefone, pagamentos/contratos, legal, dados pessoais, ações externas irreversíveis, decisões estratégicas).
 - GitHub App `atlas-mcf` (App ID `6252472`, instalação `193734045`) privado, sem webhook e sem client secret. Por decisão expressa de Leandro em 2026-12-16, permissões máximas do GitHub App (repositório, organização e conta, no nível mais alto oferecido em cada uma) e instalação em **todos os repositórios** da conta `leon337` — exceção deliberada ao padrão de permissão mínima dos demais agentes, para que tudo que Atlas fizer no GitHub fique identificado como `atlas-mcf[bot]`. Chave privada em arquivo restrito fora do repo; nunca em chat/repo/logs.
 - Sem Gmail próprio por enquanto; recuperação e autoridade final: Leandro. Social (Página/Instagram com rótulo de IA) pendente.
+
+
+### Carlos — Inovação e riscos futuros (2026-12-16)
+
+- Função: inovação e riscos futuros do MCF (não substitui segurança técnica/Ricardo).
+- Gmail `mcf.carlos.agent@gmail.com`, recuperação `potiguaradm23@gmail.com`; Muse "Carlos MCF" criado, assistente nomeado Carlos, código de convite de Leandro resgatado; sessão em segundo plano no painel Carlos MCF do MultChat.
+- GitHub App `carlos-mcf-agent` (App ID `6252051`, instalação `193721486`) privado, sem webhook e sem client secret, só no repo do MCF; Contents/Pull requests/Issues em leitura e escrita, Metadata leitura. Nome `carlos-mcf` já pertencia a terceiro; Leandro escolheu `carlos-mcf-agent`. Chave privada em arquivo restrito fora do repo.
+- Social (Página/Instagram com rótulo de IA) e personalidade canônica pendentes.
