@@ -12,6 +12,11 @@ Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live,
 
 ## [Não publicado]
 
+### Identidade do Léo — GitHub App
+
+- GitHub App `leo-mcf[bot]` criado e instalado somente neste repositório (Contents, Checks, Commit statuses e Metadata somente leitura; Pull Requests e Issues em leitura e escrita), privado, sem webhook e sem client secret.
+- `docs/agentes/identidades/REGISTRO.md` atualizado com o Gmail `mcf.leo.agent@gmail.com`, o app e as pendências sociais do Léo; registro publicado pela identidade `mestre-mcf[bot]`, pois o Léo não escreve código.
+
 ### Identidade do Mestre — GitHub App
 
 - GitHub App `mestre-mcf[bot]` criado e instalado somente neste repositório (Contents, Pull Requests e Issues em leitura e escrita; Checks, Commit statuses e Metadata somente leitura), privado, sem webhook e sem client secret.
