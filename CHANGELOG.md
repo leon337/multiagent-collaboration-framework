@@ -12,6 +12,11 @@ Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live,
 
 ## [Não publicado]
 
+### Identidade do Mestre — GitHub App
+
+- GitHub App `mestre-mcf[bot]` criado e instalado somente neste repositório (Contents, Pull Requests e Issues em leitura e escrita; Checks, Commit statuses e Metadata somente leitura), privado, sem webhook e sem client secret.
+- `docs/agentes/identidades/REGISTRO.md` atualizado com o Gmail `mcf.mestre.agent@gmail.com`, o app e as pendências sociais do Mestre; registro publicado pela própria identidade do bot como prova de escrita.
+
 ### Classes de risco R0/R1/R2 (MCF-DEC-067)
 
 - Decisão aprovada por Leandro em 2026-12-14: R0 leitura/descartável/local reversível sem gate humano por ação, só registro automático; R1 escrita escopada em branch/PR com aprovação de revisor; R2 produção, irreversível, externo, custo, segredo, jurídico, merge na main e promoção de skill, com Leandro. HDF passa a aprovar a política e os limites, não cada scaffold.

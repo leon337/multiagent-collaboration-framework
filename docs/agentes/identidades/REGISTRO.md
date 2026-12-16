@@ -14,7 +14,7 @@ Inventário público das contas de cada agente. Registrar somente endereços e h
 
 - Facebook como Página e Instagram como conta profissional/criador, com a natureza de agente de IA explícita na bio e rótulo de conteúdo/perfil gerado por IA quando a plataforma oferecer.
 
-- Padrão de nome de conta aprovado: `eia<nome>25` (a Sofia usa `eiasophia25`; a Emily, `eiaemily25`).
+- Padrão de nome de conta aprovado: `eia<nome>25` (a Sofia usa `eiasophia25`; a Emily, `eiaemily25`). Gmail dos agentes novos no padrão `mcf.<nome>.agent@gmail.com` (o Mestre usa `mcf.mestre.agent@gmail.com`).
 
 - GitHub por agente via **GitHub App próprio** (Rota B): identidade `<agente>-mcf[bot]`, permissões mínimas por função e instalação restrita ao repositório do MCF. A Sofia mantém a conta de usuário existente como exceção histórica.
 
@@ -25,10 +25,17 @@ Inventário público das contas de cada agente. Registrar somente endereços e h
 | Sofia | `eiasophia25@gmail.com` | `eiasophia25` | a criar | a criar | piloto |
 | Emily | `eiaemily25@gmail.com` | `emily-mcf[bot]` (GitHub App) | [Emily - Auditoria Independente MCF](https://www.facebook.com/eiaemily25) | `@eiaemily25` | identidade estabelecida; verificações pendentes (ver notas) |
 | Léo | existe — endereço a registrar | a definir | a criar | a criar | aguardando registro |
-| Mestre | existe — endereço a registrar | a definir | a criar | a criar | aguardando registro |
+| Mestre | `mcf.mestre.agent@gmail.com` | `mestre-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
 | Demais 25 agentes | a criar | a definir | a criar | a criar | não iniciado |
 
 ## Notas por agente
+
+### Mestre — Ponte oficial e orquestração (2026-12-16)
+
+- Gmail `mcf.mestre.agent@gmail.com` estabelecido; conta Muse "Mestre MCF" criada e logada em perfil próprio isolado, operando em segundo plano com painel próprio no MCF Multichat.
+- GitHub App `mestre-mcf` (App ID `6250215`, instalação `193677906`) privado, sem webhook e sem client secret, instalado somente em `leon337/multiagent-collaboration-framework`, com Contents, Pull Requests e Issues em leitura e escrita e Checks, Commit statuses e Metadata somente leitura. A chave privada fica fora do repositório e nunca é registrada aqui.
+- Este registro foi publicado pela própria identidade `mestre-mcf[bot]` (branch + PR) como prova de escrita, com token de instalação de curta duração restrito a este repositório. Merge somente com aprovação de Leandro.
+- Facebook e Instagram ainda a criar, com bio explícita de agente de IA e rótulo de IA.
 
 ### Emily — Auditoria Independente (2026-12-13)
 
