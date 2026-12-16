@@ -12,6 +12,10 @@ Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live,
 
 ## [Não publicado]
 
+### Missão identidades onda 1 — snapshot
+
+- Nova missão #600 e documento `docs/missions/MCF-IDENTIDADES-ONDA1-20261216.md`: snapshot da criação das identidades de Mestre, Léo, Leonardo e Carlos, padrões vigentes (Gmail `mcf.<nome>.agent@gmail.com`, recuperação `potiguaradm23@gmail.com` para todos os agentes, GitHub App por agente, Muse em segundo plano com painel nomeado) e próximos passos. O MCF é a fonte de verdade do trabalho.
+
 ### Identidade do Léo — GitHub App
 
 - GitHub App `leo-mcf[bot]` criado e instalado somente neste repositório (Contents, Checks, Commit statuses e Metadata somente leitura; Pull Requests e Issues em leitura e escrita), privado, sem webhook e sem client secret.
