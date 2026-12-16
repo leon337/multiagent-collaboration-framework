@@ -24,11 +24,18 @@ Inventário público das contas de cada agente. Registrar somente endereços e h
 |---|---|---|---|---|---|
 | Sofia | `eiasophia25@gmail.com` | `eiasophia25` | a criar | a criar | piloto |
 | Emily | `eiaemily25@gmail.com` | `emily-mcf[bot]` (GitHub App) | [Emily - Auditoria Independente MCF](https://www.facebook.com/eiaemily25) | `@eiaemily25` | identidade estabelecida; verificações pendentes (ver notas) |
-| Léo | existe — endereço a registrar | a definir | a criar | a criar | aguardando registro |
+| Léo | `mcf.leo.agent@gmail.com` | `leo-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
 | Mestre | `mcf.mestre.agent@gmail.com` | `mestre-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
 | Demais 25 agentes | a criar | a definir | a criar | a criar | não iniciado |
 
 ## Notas por agente
+
+### Léo — Autoridade Delegada de Continuidade e Gates Internos (2026-12-16)
+
+- Gmail `mcf.leo.agent@gmail.com` estabelecido em perfil próprio isolado.
+- GitHub App `leo-mcf` (App ID `6250417`, instalação `193683225`) privado, sem webhook e sem client secret, instalado somente em `leon337/multiagent-collaboration-framework`, com Contents, Checks, Commit statuses e Metadata somente leitura e Pull Requests e Issues em leitura e escrita — lê código, decide e registra em PR/issue, sem escrever código (separação de quem executa). A chave privada fica fora do repositório e nunca é registrada aqui.
+- Como o Léo não escreve código, este registro foi publicado pela identidade `mestre-mcf[bot]` (orquestração), com token de instalação de curta duração restrito a este repositório. Merge somente com aprovação de Leandro.
+- Facebook e Instagram ainda a criar, com bio explícita de agente de IA e rótulo de IA.
 
 ### Mestre — Ponte oficial e orquestração (2026-12-16)
 
