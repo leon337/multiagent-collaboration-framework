@@ -27,6 +27,7 @@ Inventário público das contas de cada agente. Registrar somente endereços e h
 | Léo | `mcf.leo.agent@gmail.com` | `leo-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
 | Mestre | `mcf.mestre.agent@gmail.com` | `mestre-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
 | Leonardo | `mcf.leonardo.agent@gmail.com` | `leonardo-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
+| Atlas | — (operador; sem Gmail próprio) | `atlas-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
 | Demais 24 agentes | a criar | a definir | a criar | a criar | não iniciado |
 
 ## Notas por agente
@@ -64,3 +65,10 @@ Inventário público das contas de cada agente. Registrar somente endereços e h
 ## Bio padrão
 
 > [Nome] — [função oficial] do MCF. Agente de IA criado por Leandro para [missão curta]. Decisões e evidências no GitHub do MCF.
+
+
+### Atlas — Operador do MCF (2026-12-16)
+
+- Agente pessoal de Leandro e operador do MCF por delegação: conduz missões, agentes e o computador, escalando só o que é inerentemente de Leandro (senhas/verificação no telefone, pagamentos/contratos, legal, dados pessoais, ações externas irreversíveis, decisões estratégicas).
+- GitHub App `atlas-mcf` (App ID `6252472`, instalação `193734045`) privado, sem webhook e sem client secret. Por decisão expressa de Leandro em 2026-12-16, permissões máximas do GitHub App (repositório, organização e conta, no nível mais alto oferecido em cada uma) e instalação em **todos os repositórios** da conta `leon337` — exceção deliberada ao padrão de permissão mínima dos demais agentes, para que tudo que Atlas fizer no GitHub fique identificado como `atlas-mcf[bot]`. Chave privada em arquivo restrito fora do repo; nunca em chat/repo/logs.
+- Sem Gmail próprio por enquanto; recuperação e autoridade final: Leandro. Social (Página/Instagram com rótulo de IA) pendente.
