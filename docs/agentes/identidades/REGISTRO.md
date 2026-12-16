@@ -26,7 +26,8 @@ Inventário público das contas de cada agente. Registrar somente endereços e h
 | Emily | `eiaemily25@gmail.com` | `emily-mcf[bot]` (GitHub App) | [Emily - Auditoria Independente MCF](https://www.facebook.com/eiaemily25) | `@eiaemily25` | identidade estabelecida; verificações pendentes (ver notas) |
 | Léo | `mcf.leo.agent@gmail.com` | `leo-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
 | Mestre | `mcf.mestre.agent@gmail.com` | `mestre-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
-| Demais 25 agentes | a criar | a definir | a criar | a criar | não iniciado |
+| Leonardo | `mcf.leonardo.agent@gmail.com` | `leonardo-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
+| Demais 24 agentes | a criar | a definir | a criar | a criar | não iniciado |
 
 ## Notas por agente
 
@@ -43,6 +44,14 @@ Inventário público das contas de cada agente. Registrar somente endereços e h
 - GitHub App `mestre-mcf` (App ID `6250215`, instalação `193677906`) privado, sem webhook e sem client secret, instalado somente em `leon337/multiagent-collaboration-framework`, com Contents, Pull Requests e Issues em leitura e escrita e Checks, Commit statuses e Metadata somente leitura. A chave privada fica fora do repositório e nunca é registrada aqui.
 - Este registro foi publicado pela própria identidade `mestre-mcf[bot]` (branch + PR) como prova de escrita, com token de instalação de curta duração restrito a este repositório. Merge somente com aprovação de Leandro.
 - Facebook e Instagram ainda a criar, com bio explícita de agente de IA e rótulo de IA.
+
+### Leonardo — Produto e requisitos (2026-12-16)
+
+- Gmail `mcf.leonardo.agent@gmail.com` criado e logado, recuperação em `potiguaradm23@gmail.com` (padrão de todos os agentes).
+- Conta Muse "Leonardo MCF" criada e logada em perfil próprio isolado, operando em segundo plano com painel próprio no MCF Multichat.
+- GitHub App `leonardo-mcf[bot]` (App ID 6250817, instalação 193692302), privado, sem webhook, instalado somente neste repositório; contents/pull_requests/issues read-write, metadata read-only. Chave privada fora do repositório, fingerprint conferido, token de instalação provado.
+- Este registro foi publicado pela própria identidade `leonardo-mcf[bot]`, com token de instalação de curta duração restrito a este repositório. Merge somente com aprovação de Leandro.
+- Social (Facebook Page + Instagram profissional com rótulo de IA) e personalidade canônica pendentes.
 
 ### Emily — Auditoria Independente (2026-12-13)
 
