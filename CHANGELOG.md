@@ -2,6 +2,10 @@
 
 Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live, tags/releases e PRFs prevalecem para detalhes operacionais. Estados antigos como `BLOCKED`, `NOT_PUBLISHED` e `NOT_APPROVED` descrevem o momento histórico correspondente quando aparecem em artifacts anteriores.
 
+## [Não lançado] — 2026-12-16
+
+- Identidade do agente Leonardo registrada: Gmail `mcf.leonardo.agent@gmail.com`, conta Muse própria em perfil isolado e GitHub App `leonardo-mcf[bot]`; registro publicado pela própria identidade (missão #600).
+
 ## [v1.7.0 — Personalidades e Identidades dos Agentes] — 2026-12-13
 
 - PR #592 merged: canonização da agente Sofia (sessão Muse · Resgate), autorizada por Leandro em 2026-12-13.
