@@ -26,7 +26,7 @@ Estabelecer as identidades dos agentes da onda 1 (Mestre, Léo, Leonardo, Carlos
 | Emily | `eiaemily25@gmail.com` | sessão própria (perfil isolado) | `emily-mcf[bot]` (App ID 6199669, sem escrita em código) | identidade estabelecida; verificações sociais pendentes |
 | Mestre | `mcf.mestre.agent@gmail.com` | "Mestre MCF" logado, segundo plano, painel Mestre MCF | `mestre-mcf[bot]` (App ID 6250215, instalação 193677906; contents/PR/issues escrita, checks/status/metadata leitura) | PR #598 mergeado (`66ddc9e`) |
 | Léo | `mcf.leo.agent@gmail.com` | "Leo MCF" logado, segundo plano, painel Leo MCF | `leo-mcf[bot]` (App ID 6250417, instalação 193683225; contents leitura, PR/issues escrita) | PR #599 mergeado (`13c752a`) |
-| Leonardo | `mcf.leonardo.agent@gmail.com` em criação (etapa: e-mail de recuperação) | a criar após o Gmail, painel Leonardo MCF preparado | `leonardo-mcf[bot]` (App ID 6250817, instalação 193692302; contents/PR/issues escrita) | a registrar via PR após o Gmail |
+| Leonardo | `mcf.leonardo.agent@gmail.com` criado e logado (recuperação `potiguaradm23@gmail.com`) | "Leonardo MCF" criada e logada, segundo plano no painel Leonardo MCF | `leonardo-mcf[bot]` (App ID 6250817, instalação 193692302; contents/PR/issues escrita) | a registrar via PR após o Gmail |
 | Carlos | a criar | a criar | pendente: slug `carlos-mcf` pertence a terceiro | aguarda Leandro escolher nome alternativo |
 
 Inventário completo: 29 agentes nomeados; Sofia e Emily com identidade anterior; onda 1 = Mestre, Léo, Leonardo, Carlos; demais 21 agentes nas ondas seguintes, não iniciados. Kits e manifestos de preparação ficam fora do repositório até o registro de cada agente; o registro público vigente é `docs/agentes/identidades/REGISTRO.md`.
@@ -41,7 +41,7 @@ Inventário completo: 29 agentes nomeados; Sofia e Emily com identidade anterior
 
 ## Próximos passos
 
-1. Leonardo: concluir Gmail (recuperação `potiguaradm23@gmail.com`), criar Muse "Leonardo MCF", registrar via PR, merge com Leandro.
+1. Leonardo: Gmail e Muse concluídos; registro publicado pela própria identidade no PR #602, merge com Leandro.
 2. Carlos: Leandro escolhe o nome do app; depois Gmail, Muse e registro no mesmo padrão.
 3. Personalidades propostas de Mestre/Léo/Leonardo/Carlos para aprovação de Leandro; canônica só com ele.
 4. Redes sociais (Página + Instagram profissional com rótulo de IA) por agente, após identidades.
