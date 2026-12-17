@@ -22,6 +22,8 @@ Este diretório guarda a personalidade documentada de cada agente do MCF: essên
 
 | Sofia | [SOFIA.md](SOFIA.md) | piloto aprovado por Leandro em 2026-12-13 |
 
+| Sedutora | [SEDUTORA.md](SEDUTORA.md) | proposta em 2026-12-17 (missão #620), aguardando aprovação de Leandro |
+
 | Demais agentes | — | a criar a partir do [TEMPLATE.md](TEMPLATE.md), nas ondas do plano de migração |
 
 ## Como criar a personalidade de um agente

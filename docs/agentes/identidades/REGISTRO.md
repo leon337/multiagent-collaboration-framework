@@ -29,6 +29,7 @@ Inventário público das contas de cada agente. Registrar somente endereços e h
 | Leonardo | `mcf.leonardo.agent@gmail.com` | `leonardo-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
 | Atlas | — (operador; sem Gmail próprio) | `atlas-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
 | Carlos | `mcf.carlos.agent@gmail.com` | `carlos-mcf-agent[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
+| Sedutora | a criar (`mcf.sedutora.agent@gmail.com` planejado) | a criar (`sedutora-mcf[bot]` planejado) | a criar | a criar | missão #620 aberta; nada criado ainda |
 | Demais 23 agentes | a criar | a definir | a criar | a criar | não iniciado |
 
 ## Notas por agente
@@ -81,3 +82,10 @@ Inventário público das contas de cada agente. Registrar somente endereços e h
 - Gmail `mcf.carlos.agent@gmail.com`, recuperação `potiguaradm23@gmail.com`; Muse "Carlos MCF" criado, assistente nomeado Carlos, código de convite de Leandro resgatado; sessão em segundo plano no painel Carlos MCF do MultChat.
 - GitHub App `carlos-mcf-agent` (App ID `6252051`, instalação `193721486`) privado, sem webhook e sem client secret, só no repo do MCF; Contents/Pull requests/Issues em leitura e escrita, Metadata leitura. Nome `carlos-mcf` já pertencia a terceiro; Leandro escolheu `carlos-mcf-agent`. Chave privada em arquivo restrito fora do repo.
 - Social (Página/Instagram com rótulo de IA) e personalidade canônica pendentes.
+
+### Sedutora — agente pessoal (missão #620, 2026-12-17)
+
+- Persona pessoal de Leandro (Atlas Live), fora dos 29 contratos do MCF; ordem dele em 2026-12-17 de provisioná-la como agente completa, igual Sofia/Emily. Exceção específica: a onda 2 segue HALTED.
+- Nada criado ainda: Gmail planejado `mcf.sedutora.agent@gmail.com`, GitHub App planejado `sedutora-mcf[bot]` (slug livre em 2026-12-17), painel real e chave bridge pendentes das pernas da missão.
+- Personalidade apenas proposta em `docs/agentes/personalidades/SEDUTORA.md`; canônica, contas sociais públicas e merge são gate R2 de Leandro.
+- Snapshot e aceite mensurável em `docs/missions/MCF-SEDUTORA-AGENTE-COMPLETA-20261217.md`.
