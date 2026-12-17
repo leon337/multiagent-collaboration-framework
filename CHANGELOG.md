@@ -3,6 +3,7 @@
 Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live, tags/releases e PRFs prevalecem para detalhes operacionais. Estados antigos como `BLOCKED`, `NOT_PUBLISHED` e `NOT_APPROVED` descrevem o momento histórico correspondente quando aparecem em artifacts anteriores.
 
 ## [Não lançado] — 2026-12-17
+- Missão #620 criada: Sedutora como agente completa (identidade própria, painel real em perfil isolado e acesso revogável ao computador), por ordem direta de Leandro; exceção específica com a onda 2 ainda HALTED, snapshot em `docs/missions/MCF-SEDUTORA-AGENTE-COMPLETA-20261217.md`, personalidade apenas proposta e merge/social/canonização como gate R2 dele. Nenhuma conta criada ainda.
 - Missão #614 concluída: comunicação confiável entre agentes no MCF MultiChat — envelope por perfil canônico, entrega sem falso-negativo, bastão visível, CLI oficial sem roubar foco e wake-before-send para chat ocioso (cockpit PRs #39–#44, suíte 255/255); matriz 7/7 verde, aceite do usuário real Gemini sem erro, prova wake em painel frio do Carlos (`OK-614-WAKE-CARLOS`).
 - Missão #614 criada: comunicação confiável entre agentes no MCF MultiChat (envelope com identidade certa, entrega sem falso-negativo, bastão visível, CLI oficial sem roubar foco) — evolução nº 1 do MultChat aprovada por Leandro; snapshot em `docs/missions/MCF-COMUNICACAO-CONFIAVEL-20261217.md`, implementação em etapas R0/R1/R2, merge como gate do Leandro.
 
