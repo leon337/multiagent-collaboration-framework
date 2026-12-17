@@ -3,7 +3,7 @@
 Snapshot: 2026-12-17
 Mission: #614
 Operador: Atlas, por delegação de Leandro (objetivos de Leandro; execução e gates internos de Atlas; gates pessoais/irreversíveis de Leandro)
-Estado: missão criada e pronta para executar — implementação ainda não iniciada nesta frente; merge deste snapshot é gate do Leandro (R2).
+Estado: CONCLUÍDA em 2026-12-17 — aceite completo provado (matriz 7/7, usuário real Gemini, wake-before-send em painel frio); issue #614 fechada com evidência.
 
 ## Objetivo
 
@@ -56,3 +56,13 @@ Dependências: #608 (bridge × painéis sem composer), #609 (acesso dos agentes 
 ## Gates
 
 R0 sem gate humano; R1 revisão independente (autor ≠ único validador); R2 — merge para main, reinício do cockpit em produção, ação externa irreversível — gate do Leandro, Atlas desbloqueando gates internos por delegação. Escalação só por Protocolo §15.
+
+## Resultado (2026-12-17)
+
+- Envelope corrigido por perfil canônico (Atlas/Sofia/Emily/Mestre/Leo/Leonardo/Carlos/Rafael/Renato), fallback "muse.ai = Atlas" removido; cockpit PRs #39/#41, conector Gemini reiniciado, Vision Lab em branch isolada `fix/envelope-agentes-614` (vale no próximo restart coordenado, sem derrubar o Live do MESTRE).
+- Bastão visível: cockpit PR #40, badge no chip, `GET /v1/baton?mission=614`, transferência incompleta recusada.
+- Três bugs de envio corrigidos (suspenso, oculto, falso-negativo de confirmação): cockpit PRs #42/#43.
+- Matriz rodada 2 via CLI sem foco: Sofia, Emily, Mestre, Leo, Leonardo, Carlos, Rafael — todos `deliveryConfirmed=true`, resposta `OK-614-<AGENTE>`, sem duplicado, `pending=false`.
+- Usuário real: Gemini listou, enviou ao Carlos em 1 tentativa, leu `OK-614-GEMINI-CARLOS` sem erro e sem roubar foco, após Leandro permitir a ferramenta.
+- Wake-before-send (relato do Leandro: chat ocioso "dormindo" precisa clique + ~3s antes de enviar): cockpit PR #44 mergeado, suíte 255/255. Restart coordenado autorizado por Leandro executou o código novo preservando 12 painéis/sessões; prova em painel frio do Carlos: clique sintético no composer, espera 2.833 ms (`cold_wake_dwell_elapsed`), `deliveryConfirmed=true`, resposta exata `OK-614-WAKE-CARLOS` uma única vez, `pending=false`.
+- Aprendizado: sucesso de comunicação se define pelo consumidor real (Gemini), não pela prova do operador; painel frio exige acordar antes de preencher.
