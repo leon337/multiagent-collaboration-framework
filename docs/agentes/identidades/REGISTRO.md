@@ -29,7 +29,8 @@ Inventário público das contas de cada agente. Registrar somente endereços e h
 | Leonardo | `mcf.leonardo.agent@gmail.com` | `leonardo-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
 | Atlas | — (operador; sem Gmail próprio) | `atlas-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
 | Carlos | `mcf.carlos.agent@gmail.com` | `carlos-mcf-agent[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
-| Demais 23 agentes | a criar | a definir | a criar | a criar | não iniciado |
+| Rafael | `mcf.rafael.agent@gmail.com` | `rafael-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
+| Demais 22 agentes | a criar | a definir | a criar | a criar | não iniciado |
 
 ## Notas por agente
 
@@ -81,3 +82,10 @@ Inventário público das contas de cada agente. Registrar somente endereços e h
 - Gmail `mcf.carlos.agent@gmail.com`, recuperação `potiguaradm23@gmail.com`; Muse "Carlos MCF" criado, assistente nomeado Carlos, código de convite de Leandro resgatado; sessão em segundo plano no painel Carlos MCF do MultChat.
 - GitHub App `carlos-mcf-agent` (App ID `6252051`, instalação `193721486`) privado, sem webhook e sem client secret, só no repo do MCF; Contents/Pull requests/Issues em leitura e escrita, Metadata leitura. Nome `carlos-mcf` já pertencia a terceiro; Leandro escolheu `carlos-mcf-agent`. Chave privada em arquivo restrito fora do repo.
 - Social (Página/Instagram com rótulo de IA) e personalidade canônica pendentes.
+
+### Rafael — Engenharia de Software (2026-12-17)
+
+- Função: implementar código e correções via branch e PR, com testes e evidência de entrega (contrato em `docs/agentes/RAFAEL.md`).
+- Gmail `mcf.rafael.agent@gmail.com` criado e logado em perfil isolado próprio (`rafael-data`); recuperação `potiguaradm23@gmail.com` aceita como contato de recuperação em 2026-12-17. Muse "Rafael MCF" criado, assistente nomeado Rafael, idade confirmada por Leandro; painel real sem vitrine no MCF Multichat (perfil `rafael-mcf`), prova de entrega MCF v2 `OK-PAINEL-RAFAEL` respondida em 2026-12-17.
+- GitHub App `rafael-mcf` (App ID `6258091`, instalação `193861607`) privado, sem webhook e sem client secret, só no repo do MCF; Contents/Pull requests/Issues em leitura e escrita, Checks/Commit statuses/Metadata leitura. Chave privada em arquivo restrito fora do repo; nunca em chat/repo/logs.
+- Social (Página/Instagram com rótulo de IA), personalidade canônica e token próprio da atlas-bridge pendentes. Registro publicado pela própria identidade `rafael-mcf[bot]`; merge somente com aprovação registrada.
