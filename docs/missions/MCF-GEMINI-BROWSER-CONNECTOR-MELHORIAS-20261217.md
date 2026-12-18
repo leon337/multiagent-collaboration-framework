@@ -118,6 +118,13 @@ Segunda leva: upload via `DOM.setFileInputFiles`; diálogos JavaScript via `Page
   guards no caminho DOM, `snapshot_id` único). 37 unittest + 8 smokes
   OK. Terceira passagem focada em curso.
 
+- **2026-12-17 noite — R1 3ª passagem.** B1 confirmado corrigido por
+  simulação; bloqueio único: `pageLocate` devolvia valor de password
+  em `clicked.text` no caminho DOM. Fechado no commit `d159150`
+  (fieldLike no retorno/busca, label via clone sem controle,
+  precedência AccName). 37 unittest + 8 smokes OK. Quarta passagem
+  focada em curso.
+
 ## Regra de atualização
 
 Toda conclusão desta missão atualiza, no mesmo PR ou em PR imediato: este documento, `CHANGELOG.md` e a issue #627. Nada de estado só em conversa.
