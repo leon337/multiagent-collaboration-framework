@@ -110,6 +110,14 @@ Segunda leva: upload via `DOM.setFileInputFiles`; diálogos JavaScript via `Page
   recovery com href/tipo. 37 unittest + 8 smokes OK. Segunda passagem
   do revisor em curso; prova ao vivo e merges pendentes.
 
+- **2026-12-17 noite — R1 2ª passagem e B1/B2.** Aprovado com
+  ressalvas, prova ao vivo liberada só após B1 (identidade reprovava
+  campo com `<label>`); B2 vazava valor de password no snapshot DOM.
+  Corrigidos no commit `8c8893f` (nome acessível real sem `value` de
+  campo, identidade antes do foco, href revalidado, fila do debugger,
+  guards no caminho DOM, `snapshot_id` único). 37 unittest + 8 smokes
+  OK. Terceira passagem focada em curso.
+
 ## Regra de atualização
 
 Toda conclusão desta missão atualiza, no mesmo PR ou em PR imediato: este documento, `CHANGELOG.md` e a issue #627. Nada de estado só em conversa.
