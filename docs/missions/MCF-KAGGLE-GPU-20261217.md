@@ -60,7 +60,8 @@ Registro cobrado por Leandro em 2026-12-17 21:29 -03 ("Você já registrou essa 
 | Qualificação GPU | concluída | v5 COMPLETA: T4 x2, ~23 TFLOPS, Whisper 11 s→5,3 s, embeddings 1.722/s |
 | Missão/snapshot/CHANGELOG | em PR | issue #625, branch `docs/missao-kaggle-gpu`, merge = gate R2 |
 | Decisão de uso no MCF | pendente | decisão de Leandro |
-| Identidade Persona/TPU | fora de escopo | não iniciado |
+| Identidade Persona | concluída por Leandro (2026-12-18) | Persona verified; TPU segue fora de escopo |
+| Benchmarks/Tasks (cota AI) | provado (2026-12-18) | task mínima `atlas-minima-20261218`, ver seção abaixo |
 
 ## Regra de atualização
 
@@ -81,3 +82,9 @@ Objetivo real: modelo aberto avançado no Kaggle conectado ao DeepSeek Harness p
 - Cota GPU: 0,06h → **0,35h de 30h** (3 execuções, incl. 2 falhas de instalação diagnosticadas).
 
 Teto: 32B AWQ é o maior prático nas 2×T4 (12,5/15,4 GiB por GPU com KV cache 8k). Acima disso, só com quantização mais agressiva ou contexto menor.
+
+## Atualização 2026-12-18 — Benchmarks/Tasks, cota AI e verificações
+
+- **Cota AI (Model Proxy)**: inferência de modelos no Kaggle Benchmarks/Tasks com tetos simultâneos **US$10/dia e US$100/mês** (não é saldo bancário nem API geral fora de Benchmarks; GPU segue cota separada em horas). Task = teste individual em Python; Benchmark = coleção de tasks com leaderboard.
+- **Verificação de identidade (Persona) concluída pelo próprio Leandro** em 2026-12-18, após o push da task mínima ser recusado (contas criadas depois de 15/12/2025 exigem telefone + identidade). A seção de telefone apareceu como não verificada após a Persona; **Leandro reverificou o telefone ele mesmo** (verificar novamente, caixa de verificação humana, número, verificar) e confirmou tudo ok.
+- **Chamada mínima provada**: task privada `atlas-minima-20261218` (2+2) executada 1× em `gemini-3.5-flash-lite`, status Completed, resposta literal **"4"**, aprovada. Cota antes/depois: Daily US$0,00/US$10, Monthly US$0,00/US$100 — custo exibido **US$0,00** (abaixo da precisão de centavos). Reposição exibida: diária 19/12/2026, mensal 17/01/2027. Transparência: a criação executou validação automática no modelo padrão, também US$0,00 exibido.
