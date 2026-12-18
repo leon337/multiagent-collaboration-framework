@@ -132,6 +132,27 @@ Regras que continuam valendo:
 | Fase 1 — protocolo + nomes | não iniciada | — |
 | Fase 2 — registro na bridge + dedupe | não iniciada | — |
 | Fase 3 — flag de missão no envio | não iniciada | depende das fases 1–2 e da medição |
+| Correção P0 — entrega confiável | autorizada 2026-12-18 01:03 -03 | auditoria reproduziu falso-positivo no Carlos (`deliveryConfirmed: true` com bolha "Ainda enviando" ~90 s sem aceitação); escopo e aceite na seção P0 deste snapshot; PRs sem merge (R2), restart só coordenado |
+
+## Correção P0 — entrega confiável (autorizada por Leandro, 2026-12-18 01:03 -03)
+
+Auditoria de 2026-12-18 reproduziu ao vivo o defeito central: marcador único enviado ao Carlos retornou `deliveryConfirmed: true` em ~4,3 s enquanto a bolha permaneceu "Ainda enviando" por ~90 s, sem geração nem resposta, e o recovery indicou `pending=false`. Ou seja: **confirmação de entrega é hoje um falso-positivo** — o critério da missão #614 (bolha presente no DOM) é fraco demais, e o critério de aceite desta missão (entrega provada) não pode se apoiar nele. Leandro autorizou a correção P0 em 2026-12-18 01:03 -03, registrada nesta missão (#629).
+
+### Escopo P0
+
+1. **Três estados de entrega, separados e explícitos:** `domPresent` (bolha no DOM), `deliveryConfirmed` (entrega confirmada pela plataforma) e `accepted` (aceitação provada). Estado de envio em andamento (`sendingStatus`, ex.: "Ainda enviando") **nunca** conta como sucesso em nenhum dos três.
+2. **Aceitação por ack:** em relay de missão, a entrega só é aceita com ack do agente destinatário carregando o marcador da mensagem; sem ack, o resultado é "não aceito/pendente", nunca sucesso.
+3. **Wake degradado é erro, não envio:** painel frio/oculto com wake degradado retorna erro `retrySafe` em vez de enviar mesmo assim; envio anterior ainda pendente (`priorSending`) bloqueia novo envio ao mesmo painel.
+4. **CLI endereçamento fail-closed:** `mcf-msg` com `--mission` e `--from` validados; sem endereçamento inequívoco, falha fechado (não escolhe o primeiro painel do perfil). Resultado carrega `missionId`, `agentId` e `threadUrl`. Aliases legados errados (`sofia` → painel Gemini, `emily` → painel ChatGPT) removidos. `focus: false` é o padrão — envio nunca rouba foco da GUI.
+
+### Aceite da correção P0
+
+- [ ] Reproduzir o caso Carlos: marcador a painel frio/oculto **não** retorna confirmação sem aceitação — sem ack, resultado é pendente/erro `retrySafe`, nunca `deliveryConfirmed`/`accepted` verdadeiros com bolha "Ainda enviando".
+- [ ] Entrega aceita provada com ack: marcador de relay de missão retorna `accepted` somente após ack do destinatário com o marcador.
+- [ ] Wake degradado e `priorSending` bloqueiam com erro `retrySafe`, sem envio silencioso.
+- [ ] CLI `--mission`/`--from` validados e fail-closed; aliases legados `sofia`/`emily` mortos; resultado com `missionId`/`agentId`/`threadUrl`; `focus: false` padrão provado (sem roubo de foco).
+- [ ] Revisão independente via levantamento do MESTRE: Emily no aceite ao vivo, Sofia na arquitetura (autor ≠ validador).
+- [ ] PRs sem merge — merge é gate R2 de Leandro (DEC-067); restart do cockpit somente coordenado, avisando antes.
 
 ## Regra de atualização
 
