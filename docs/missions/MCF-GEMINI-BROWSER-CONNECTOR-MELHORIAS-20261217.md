@@ -130,6 +130,11 @@ Segunda leva: upload via `DOM.setFileInputFiles`; diálogos JavaScript via `Page
   deploy 0.14.0 no leo-N43SM + recarga pelo Leandro, prova ao vivo,
   merges R2.
 
+- **2026-12-17 21:59 — deploy 0.14.0 executado** (autorização de
+  Leandro): backup `*.bak-0.13.0-20261217`, 5 arquivos com sha256
+  conferido, serviço reiniciado e health ok; extensão aguardando
+  recarga pelo Leandro para a prova ao vivo. Sem merge.
+
 ## Regra de atualização
 
 Toda conclusão desta missão atualiza, no mesmo PR ou em PR imediato: este documento, `CHANGELOG.md` e a issue #627. Nada de estado só em conversa.
