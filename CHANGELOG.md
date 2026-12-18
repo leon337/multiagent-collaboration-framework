@@ -23,6 +23,10 @@ Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live,
 
 ## [Não publicado]
 
+### Adicionado
+
+- Missão #629, fase 1: protocolo de sessões paralelas por par (missão, agente) em `docs/protocols/MCF-PROTOCOLO-SESSOES-PARALELAS-POR-MISSAO-AGENTE.md` (rótulo `Agente · Missão #N`, registro consultável com dedupe, envelope com thread de origem, `mcf-msg --mission`, tetos medidos de RAM/LRU/dwell/idle). Fases 2–3 implementadas no cockpit PR #48 (suíte 284/284, revisão R1 remediada), sem merge; prova ao vivo pendente de restart coordenado.
+
 ### Missão identidades onda 1 — snapshot
 
 - Nova missão #600 e documento `docs/missions/MCF-IDENTIDADES-ONDA1-20261216.md`: snapshot da criação das identidades de Mestre, Léo, Leonardo e Carlos, padrões vigentes (Gmail `mcf.<nome>.agent@gmail.com`, recuperação `potiguaradm23@gmail.com` para todos os agentes, GitHub App por agente, Muse em segundo plano com painel nomeado) e próximos passos. O MCF é a fonte de verdade do trabalho.

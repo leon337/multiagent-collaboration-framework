@@ -3,8 +3,8 @@
 Snapshot: 2026-12-17
 Mission: #629
 Operador: Atlas (`atlas-mcf[bot]`), por delegação de Leandro
-Revisor independente: a designar por fase (autor ≠ validador em R1)
-Estado: **missão registrada, nenhuma implementação iniciada** (aprovada por Leandro em 2026-12-17 21:46 -03; merge deste registro = gate R2)
+Revisor independente: revisão R1 das fases 2–3 realizada (autor ≠ validador); achados A1–A3/M1–M5/B1–B2 remediados na branch do cockpit PR #48
+Estado: **fases 1–3 implementadas em PRs sem merge** (aprovada por Leandro em 2026-12-17 21:46 -03; merges = gate R2; prova ao vivo pendente de restart coordenado do cockpit)
 
 ## Objetivo
 
@@ -129,9 +129,10 @@ Regras que continuam valendo:
 | Prova de conceito `Atlas · Missão #627` | provada em uso | painel existente e usado na missão #627 |
 | Registro desta missão | em PR | issue #629, branch `docs/missao-sessoes-paralelas-missao-agente`, merge = gate R2 |
 | Medição (RAM/wake/tetos/LRU) | preenchida 2026-12-17 21:46–21:47 | PSS via `smaps_rollup` no `leo-N43SM`; tetos definidos na seção de medição; wake de suspenso e custo de abertura ainda não medidos |
-| Fase 1 — protocolo + nomes | não iniciada | — |
-| Fase 2 — registro na bridge + dedupe | não iniciada | — |
-| Fase 3 — flag de missão no envio | não iniciada | depende das fases 1–2 e da medição |
+| Fase 1 — protocolo + nomes | em PR empilhado sobre o #630 | `docs/protocols/MCF-PROTOCOLO-SESSOES-PARALELAS-POR-MISSAO-AGENTE.md` |
+| Fase 2 — registro na bridge + dedupe | em PR, sem merge | cockpit PR #48 (`feat/missao-629-sessoes-paralelas`, commit `ac8bca0`): módulo puro `mission-sessions`, store persistente, planner reusar/acordar/reabrir/criar, tetos/LRU/dwell/idle/slot, rotas `/v1/mission-sessions*`; revisão R1 remediada |
+| Fase 3 — flag de missão no envio | em PR, sem merge | cockpit PR #48: `mcf-msg send/read/recovery --mission`, `sessions`, ambiguidade explícita sem flag, envelope com missão+origem; suíte do cockpit 284/284 (baseline 262) |
+| Prova ao vivo (reuso/wake/RAM/conversa limpa) | **gate pendente** | depende de restart coordenado do cockpit com a branch do PR #48 no `leo-N43SM`; nada foi reiniciado |
 
 ## Regra de atualização
 
