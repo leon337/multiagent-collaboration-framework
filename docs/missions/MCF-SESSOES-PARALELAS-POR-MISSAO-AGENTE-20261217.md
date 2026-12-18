@@ -49,26 +49,48 @@ Cada missão MCF tem, por agente consultado, uma thread paralela dedicada no per
 2. **Registro de sessões na bridge do cockpit + dedupe** — registro persistente missão → painéis/threads, consulta antes de abrir, reuso com wake, registro ao criar e dedupe garantido.
 3. **Flag de missão no envio** — envio parametrizado pela missão que abre/reusa automaticamente a thread do par (missão, agente), com wake-before-send e envelope carregando missão e thread de origem.
 
-## Medição e limites — PENDENTE (preencher com números medidos)
+## Medição e limites — preenchido com números medidos (2026-12-17 21:46–21:47 -03)
 
-Exigência de Leandro: otimização **eficaz e eficiente**, com limites definidos por **números medidos**. Esta seção nasce pendente de propósito: os números serão fornecidos/medidos e registrados aqui antes de qualquer limite entrar em vigor. Nenhum teto, tempo ou política abaixo vale sem o número que o sustenta.
+Exigência de Leandro: otimização **eficaz e eficiente**, com limites definidos por **números medidos**. Medição feita em 2026-12-17 21:46–21:47 (-03) no `leo-N43SM`, PSS via `smaps_rollup`.
 
-| Grandeza a medir | Valor medido | Método/condição da medição | Limite definido a partir do número |
+**Condição da máquina na medição:** RAM total 15.887 MB, usados 9.442 MB, disponíveis 6.445 MB; swap 991/2.047 MB; disco 97% usado, 3,8 GB livres. Cockpit com 12 painéis (10 ativos, 2 suspensos), PSS total 1.844–1.873 MB, dos quais ~389 MB fixos (processo principal/infraestrutura). Hoje **não há auto-suspend nem LRU** no cockpit.
+
+| Grandeza medida | Valor medido | Método/condição da medição | Limite definido a partir do número |
 |---|---|---|---|
-| RAM de painel ativo (por painel) | _pendente_ | _a registrar_ | _a definir_ |
-| RAM de painel suspenso (por painel) | _pendente_ | _a registrar_ | _a definir_ |
-| Tempo de wake (suspenso → pronto para receber) | _pendente_ | _a registrar_ | _a definir_ |
-| Custo de abertura de thread nova (tempo/RAM) | _pendente_ | _a registrar_ | _a definir_ |
-| Teto de painéis de missão por agente | _pendente_ | derivado da RAM medida | _a definir_ |
-| Teto global de painéis de missão (ativos + suspensos) | _pendente_ | derivado da RAM medida e do teto total | _a definir_ |
-| Teto total de RAM dos painéis de missão | _pendente_ | derivado dos valores acima | _a definir_ |
-| Política LRU (ordem e gatilho de suspensão/fechamento) | _pendente_ | derivado dos tetos acima | _a definir_ |
+| RAM de painel ativo (renderer, por painel) | 109–275 MB, média 148 MB, mediana 132 MB | PSS via `smaps_rollup`, 10 painéis ativos, 2026-12-17 21:46–21:47, `leo-N43SM` | **Orçamentar 200 MB por painel ativo** |
+| RAM de painel suspenso (por painel) | ~0 MB | Painel suspenso não mantém renderer/target | Suspender é o mecanismo de economia; painel suspenso não conta no teto de ativos |
+| PSS total do cockpit | 1.844–1.873 MB (fixo ~389 MB + renderers) | Mesma medição, 12 painéis (10 ativos, 2 suspensos) | **Cockpit ≤ 2,5 GB PSS** |
+| Tempo de wake — painel ativo-frio | 1,5–2,8 s (Carlos: 2.833 ms; teto no código: 3 s) | Wake-before-send já em produção (#614) | Entrega após wake dentro do teto de código de 3 s |
+| Tempo de wake — resume de painel suspenso (reload) | **não medido** | — | Aceite de wake de suspenso só fecha após medir o reload |
+| Custo de abertura de thread nova (tempo/RAM) | **não medido** | — | Medir na fase 2/3 antes de fixar limite |
+| Teto global de painéis ativos | derivado: 200 MB/painel + ~389 MB fixo | RAM disponível 6.445 MB na medição; teto do cockpit 2,5 GB PSS | **10–12 painéis ativos** no total |
+| Teto por agente | derivado do teto global | — | **1 painel principal + 1 painel de missão ativa** por agente |
+| Política LRU / suspensão | hoje inexistente (sem auto-suspend/LRU) | Estado atual verificado na medição | Ver política abaixo |
 
-Regras enquanto a medição não chega:
+### Política de suspensão/LRU definida
 
-- Não inventar limite: sem número medido registrado nesta tabela, nenhum teto/LRU novo entra em vigor.
-- As fases 1 e 2 (protocolo e registro/dedupe) não dependem dos números; a fase 3 e a política de suspensão/fechamento dependem.
-- Ao preencher, registrar também data, máquina (`leo-N43SM`), versão do cockpit e tamanho da amostra — número sem condição de medição não sustenta limite.
+- **Gatilho primário é o teto, não o relógio:** ao atingir o teto global de painéis ativos, suspender os menos recentes (LRU) até voltar a **teto − 2**.
+- **Dwell mínimo de 10 min pós-resume:** painel recém-acordado não é candidato a suspensão antes de 10 min (evita thrash wake↔suspend).
+- **Idle como gatilho secundário:** painel de missão ocioso há 30 min e painel principal ocioso há 60 min são candidatos a suspensão.
+- **Core nunca suspende**, nem painel com entrega pendente, geração em andamento ou login aberto (guardrails já vigentes).
+- Suspenso custa ~0 MB de RAM, então o teto que importa é o de painéis **ativos**; threads registradas/suspensas podem ser muitas sem custo de RAM.
+
+### Riscos medidos/observados
+
+- **`MAX_PANES` = 16 com 12 slots ocupados, e suspender não libera slot:** abrir painéis de missão sem fechar/evictar os antigos esgota os slots — risco de evicção/fechamento forçado. A fase 2 precisa tratar slot (fechar painel suspenso antigo mantendo a thread registrada) antes de a abertura automática da fase 3 escalar.
+- **Disco é gargalo:** 97% usado, 3,8 GB livres, com 29 perfis isolados. Cada perfil novo custa disco; reuso de perfil existente é obrigatório e perfil novo por missão está fora de desenho.
+
+### Incertezas da medição (não esconder)
+
+- **Amostra única, pós-restart:** uma janela de ~1 min logo após restart do cockpit; uso em regime (horas de uso, conversas longas) tende a ser maior.
+- **PSS crescendo durante a própria medição** (1.844 → 1.873 MB): número é piso, não teto de regime.
+- **Sem mapa PID → painel:** os 109–275 MB são por renderer, sem atribuição confirmada de qual renderer é qual painel/agente; média/mediana valem, o custo por agente específico não.
+- Wake de suspenso (reload) e custo de abertura de thread nova **não medidos** — limites que dependem deles ficam pendentes até medir.
+
+Regras que continuam valendo:
+
+- Limite novo só com número medido registrado nesta seção; os tetos acima valem porque têm número, os demais esperam medição.
+- Remedir em regime (cockpit há horas no ar) antes de apertar qualquer teto; se o PSS de regime estourar 2,5 GB com 10–12 ativos, o teto global cai, não sobe o orçamento.
 
 ## Aceite mensurável
 
@@ -106,7 +128,7 @@ Regras enquanto a medição não chega:
 | Regra uma sessão por missão | vigente | decisão de Leandro 2026-12-17, registrada nas instruções permanentes do operador |
 | Prova de conceito `Atlas · Missão #627` | provada em uso | painel existente e usado na missão #627 |
 | Registro desta missão | em PR | issue #629, branch `docs/missao-sessoes-paralelas-missao-agente`, merge = gate R2 |
-| Medição (RAM/wake/tetos/LRU) | pendente | tabela acima aguardando números medidos |
+| Medição (RAM/wake/tetos/LRU) | preenchida 2026-12-17 21:46–21:47 | PSS via `smaps_rollup` no `leo-N43SM`; tetos definidos na seção de medição; wake de suspenso e custo de abertura ainda não medidos |
 | Fase 1 — protocolo + nomes | não iniciada | — |
 | Fase 2 — registro na bridge + dedupe | não iniciada | — |
 | Fase 3 — flag de missão no envio | não iniciada | depende das fases 1–2 e da medição |
