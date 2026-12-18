@@ -65,3 +65,19 @@ Registro cobrado por Leandro em 2026-12-17 21:29 -03 ("Você já registrou essa 
 ## Regra de atualização
 
 Toda conclusão desta missão atualiza, no mesmo PR ou em PR imediato: este documento, `CHANGELOG.md` e a issue #625. Nada de estado só em conversa.
+
+## Prova vLLM + modelo de código 32B (2026-12-17 noite, aprovação Leandro 21:54, refino 21:55)
+
+Objetivo real: modelo aberto avançado no Kaggle conectado ao DeepSeek Harness p/ revisão de código.
+
+**Resultado: VIÁVEL, com ressalva de velocidade.**
+- Notebook privado `leon337/atlas-kaggle-vllm`, 2× Tesla T4 (sm75), internet.
+- Modelo: **Qwen2.5-Coder-32B-Instruct-AWQ**, vLLM 0.35.0, tensor-parallel 2, dtype float16, max_model_len 8192, enforce_eager.
+- Instalação: 291s. **Armadilha:** `pip install vllm` sozinho mantém torch 2.11 do Kaggle e quebra no import (`_chunk_or_narrow_cat`); vLLM 0.35 pin `torch==2.14.0` — instalar os dois juntos resolve. `python -m venv` falha no Kaggle (ensurepip).
+- Carga do modelo (download+load até endpoint pronto): **320s**. VRAM: **12.545 MiB em cada T4** (de 15.360).
+- Endpoint OpenAI-compatível local provado: `POST /v1/chat/completions` 200; sem chave **401** (`--api-key` aleatória gerada na sessão, nunca logada).
+- Revisão de código pt-BR correta (bug soma/subtração identificado). 136 tokens em 33,5s = **4,1 tok/s** (1ª requisição, enforce_eager, AWQ em Turing sem Marlin) — lento p/ interativo, utilizável p/ revisão em lote; otimizações a testar: sem enforce_eager (CUDA graphs), modelo 14B, requisições aquecidas.
+- Túnel: cloudflared quick tunnel subiu (`TUNNEL_UP True`), mas DNS do `*.trycloudflare.com` não resolveu de dentro do Kaggle; teste externo não concluído. Arquitetura p/ Harness: notebook sobe vLLM com api-key + túnel autenticado, Harness aponta base_url do túnel; riscos: URL efêmera muda a cada sessão, sessão Kaggle morre por ociosidade/limite 12h, quick tunnel sem SLA, chave precisa trafegar p/ o Harness por canal seguro, nunca expor sem auth. Sessão encerrada ao fim da prova (kernel ERROR no passo do DNS, processo morto com a sessão).
+- Cota GPU: 0,06h → **0,35h de 30h** (3 execuções, incl. 2 falhas de instalação diagnosticadas).
+
+Teto: 32B AWQ é o maior prático nas 2×T4 (12,5/15,4 GiB por GPU com KV cache 8k). Acima disso, só com quantização mais agressiva ou contexto menor.
