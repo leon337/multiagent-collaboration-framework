@@ -100,6 +100,16 @@ Segunda leva: upload via `DOM.setFileInputFiles`; diálogos JavaScript via `Page
   página que re-renderiza, regressão destinos/notas/anotações/Pausar,
   merges R2. Detalhe na issue #627.
 
+- **2026-12-17 noite — revisão R1 e remediação.** Revisor independente
+  aprovou com ressalvas (A1/A2 altas bloqueando merge/prova ao vivo:
+  ref sem vínculo aba/página nem revalidação de identidade; índice sem
+  geração). Remediação completa A1–A7 no commit `20318a9` do PR #2:
+  vínculo aba/página + revalidação nome/role/tipo, `snapshot_id`,
+  cache em `chrome.storage.session` invalidado em navegação, fusão
+  AX+DOM, erros `AX_STALE`×`AX_FATAL`, validação estrita no server,
+  recovery com href/tipo. 37 unittest + 8 smokes OK. Segunda passagem
+  do revisor em curso; prova ao vivo e merges pendentes.
+
 ## Regra de atualização
 
 Toda conclusão desta missão atualiza, no mesmo PR ou em PR imediato: este documento, `CHANGELOG.md` e a issue #627. Nada de estado só em conversa.
