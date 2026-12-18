@@ -14,7 +14,7 @@ A custódia centralizada quebra esse propósito: agente sem a própria chave nã
 
 ## Objetivo
 
-Desenhar e implementar um cofre de custódia em que Leandro tenha acesso de dono (ver, rotacionar, revogar), cada agente acesse **só a própria** chave/token, o Atlas perca acesso às chaves alheias e toda publicação como `<agente>-mcf[bot]` seja feita pelo próprio agente, de forma auditável.
+Desenhar e implementar um cofre de custódia no modelo corrigido por Leandro (2026-12-17 22:36): **Leandro dono** (ver, rotacionar, revogar) + **Atlas como representação virtual de Leandro dentro de todo o MCF**, com acesso de custódia/recuperação auditado — Leandro pode esquecer e sua capacidade de acompanhamento é menor; o Atlas guarda e lembra por ele — + **cada agente com acesso só à própria** chave/token, para publicar por si. O defeito a corrigir não é o Atlas guardar as chaves; é a falta de segregação de uso: agente publica como si, e Atlas só usa chave alheia como representação autorizada de Leandro, com registro — **sem impersonação silenciosa**.
 
 ## Contexto verificado (auditoria somente leitura, 2026-12-17)
 
@@ -43,7 +43,7 @@ Critérios de decisão: isolamento real entre agentes; revogação imediata; aud
 - Desenho comparado das 4 alternativas + decisão registrada (ADR) nesta missão.
 - Implementação do cofre/broker escolhido e helper único cobrindo os 30 agentes (inclui corrigir o caminho da Emily).
 - Migração das 30 chaves, um agente por vez, piloto primeiro, com rollback definido.
-- Prova de publicação autônoma por agente; remoção do acesso do Atlas às chaves alheias.
+- Prova de publicação autônoma por agente; segregação de uso com registro (Atlas mantém custódia/recuperação como representação de Leandro, sem impersonação silenciosa).
 - Runbook para Leandro: listar, rotacionar, revogar, recuperar.
 
 ## Fora de escopo
@@ -58,9 +58,9 @@ Critérios de decisão: isolamento real entre agentes; revogação imediata; aud
 - [x] Missão registrada: issue #633 + este snapshot em PR (branch própria, sem merge sem gate R2).
 - [ ] Desenho comparado das 4 alternativas com recomendação, revisado por agente de segurança/revisão selecionado pelo MESTRE (autor ≠ validador).
 - [ ] Agente piloto publica sozinho (PR/comentário como próprio bot) sem o Atlas operar a chave — evidência linkada nesta issue.
-- [ ] Atlas sem acesso às chaves alheias: tentativa de leitura negada e registrada; só a própria chave acessível.
+- [ ] Segregação de uso provada: agente publica como si com a própria chave; Atlas mantém acesso de custódia/recuperação como representação virtual de Leandro, e qualquer uso de chave alheia pelo Atlas é autorizado, registrado em log de auditoria e atribuído — impersonação silenciosa impossível/negada e registrada.
 - [ ] Leandro com acesso de dono provado: listar, rotacionar e revogar uma chave de teste.
-- [ ] Auditoria: log de cada emissão de token/uso de chave (quem, quando, escopo), sem valor de segredo.
+- [ ] Auditoria: log de cada emissão de token/uso de chave (quem, quando, escopo, em nome de quem e com que autorização), sem valor de segredo; uso pelo Atlas em representação de Leandro distinguível do uso pelo próprio agente.
 - [ ] Helper cobre os 30 agentes; caminho da Emily corrigido; os 23 agentes sem publicação passam a ter caminho provado (publicação real conforme painel/onda de identidade).
 - [ ] Runbook de rotação/revogação/recuperação publicado e testado com Leandro.
 - [ ] CHANGELOG atualizado neste PR. `REGISTRO.md` não alterado neste registro: é inventário de identidades e nenhuma identidade muda aqui (mesmo critério dos PRs #626/#628/#630); se a migração mudar onde a chave vive, o registro operacional é atualizado na fase de migração, sem valores.
