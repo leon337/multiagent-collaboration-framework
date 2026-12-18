@@ -4,7 +4,7 @@ Snapshot: 2026-12-17
 Mission: #627
 Operador: Atlas (`atlas-mcf[bot]`), por delegação de Leandro
 Revisor independente: a designar por frente (autor ≠ validador em R1)
-Estado: **registrada, implementação não iniciada** (Leandro aprovou o registro em 2026-12-17 21:36 -03)
+Estado: **frente 1 implementada em PR empilhado, aguardando revisão R1, prova ao vivo e merge R2** (registro aprovado por Leandro em 2026-12-17 21:36 -03; implementação iniciada na mesma noite, em sessão paralela dedicada a esta missão)
 
 ## Objetivo
 
@@ -78,11 +78,27 @@ Segunda leva: upload via `DOM.setFileInputFiles`; diálogos JavaScript via `Page
 |---|---|---|
 | Comparação técnica com a extensão do Muse | concluída | leitura dos dois pacotes instalados (manifestos + código) em 2026-12-17 |
 | Registro da missão | em PR | issue #627, branch `docs/missao-gemini-browser-connector-melhorias`, merge = gate R2 |
-| Frente 1 — AX tree | não iniciada | aguardando priorização/execução |
+| Frente 1 — AX tree | implementada em PR, sem merge | conector PR #2 sobre PR #1 (baseline); 37 unittest + 8 smokes OK; revisão R1 e prova ao vivo pendentes |
 | Frente 2 — isolated world | não iniciada | idem |
 | Frente 3 — observabilidade + wait_for | não iniciada | idem |
 | Frente 4 — screencast | não iniciada | idem |
 | Segunda leva | não iniciada | upload, diálogos, iframes/shadow DOM, pós-condição |
+
+## Log
+
+- **2026-12-17 noite — frente 1 iniciada e implementada (sessão paralela dedicada).**
+  Divergência reconciliada antes de codar: `main` do repo do conector em
+  0.5.3, árvore local 0.13.0 sem commit e sem remote; árvores 0.5.3
+  idênticas. PRs empilhados no repo `leon337/gemini-browser-connector`,
+  nenhum merge: **#1** baseline 0.13.0 (36 unittest + 7 smokes OK) e
+  **#2** frente 1 v0.14.0 — snapshot `Accessibility.getFullAXTree` com
+  `ref ax:<backendDOMNodeId>`, `click`/`type_text` por ref resolvendo o
+  nó na hora da ação (`DOM.resolveNode`), recuperação pós re-render por
+  casamento único role+nome, fallback DOM, snapshot sem valor de campo.
+  Evidência: 37 unittest OK, 8 smokes node OK. Pendente: revisor
+  independente R1, deploy + recarga pelo Leandro, prova ao vivo em
+  página que re-renderiza, regressão destinos/notas/anotações/Pausar,
+  merges R2. Detalhe na issue #627.
 
 ## Regra de atualização
 
