@@ -135,6 +135,12 @@ Segunda leva: upload via `DOM.setFileInputFiles`; diálogos JavaScript via `Page
   conferido, serviço reiniciado e health ok; extensão aguardando
   recarga pelo Leandro para a prova ao vivo. Sem merge.
 
+- **2026-12-17 22:05 — prova ao vivo**: 0.14.0 ativa confirmada por
+  poll + snapshot AX; click/type por ref e password sem vazamento
+  OK; recovery pós re-render FALHOU (nó desanexado = fatal, não
+  stale) — corrigido em 0.14.1 (`d3d838e`, PR #2) e deployado;
+  Pausar/Assumir/Devolver OK. Pendente recarga + repetir recovery.
+
 ## Regra de atualização
 
 Toda conclusão desta missão atualiza, no mesmo PR ou em PR imediato: este documento, `CHANGELOG.md` e a issue #627. Nada de estado só em conversa.
