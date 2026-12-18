@@ -78,7 +78,7 @@ Segunda leva: upload via `DOM.setFileInputFiles`; diálogos JavaScript via `Page
 |---|---|---|
 | Comparação técnica com a extensão do Muse | concluída | leitura dos dois pacotes instalados (manifestos + código) em 2026-12-17 |
 | Registro da missão | em PR | issue #627, branch `docs/missao-gemini-browser-connector-melhorias`, merge = gate R2 |
-| Frente 1 — AX tree | implementada em PR, sem merge | conector PR #2 sobre PR #1 (baseline); 37 unittest + 8 smokes OK; revisão R1 e prova ao vivo pendentes |
+| Frente 1 — AX tree | implementada, R1 liberou prova ao vivo | conector PR #2 sobre PR #1; 37 unittest + 8 smokes OK; 4 passagens de revisão, vazamento de password fechado em todos os caminhos; deploy+recarga e prova ao vivo pendentes |
 | Frente 2 — isolated world | não iniciada | idem |
 | Frente 3 — observabilidade + wait_for | não iniciada | idem |
 | Frente 4 — screencast | não iniciada | idem |
@@ -124,6 +124,11 @@ Segunda leva: upload via `DOM.setFileInputFiles`; diálogos JavaScript via `Page
   (fieldLike no retorno/busca, label via clone sem controle,
   precedência AccName). 37 unittest + 8 smokes OK. Quarta passagem
   focada em curso.
+
+- **2026-12-17 noite — R1 4ª passagem: liberado para prova ao vivo**
+  (ressalvas baixas não bloqueantes registradas na issue). Próximo:
+  deploy 0.14.0 no leo-N43SM + recarga pelo Leandro, prova ao vivo,
+  merges R2.
 
 ## Regra de atualização
 
