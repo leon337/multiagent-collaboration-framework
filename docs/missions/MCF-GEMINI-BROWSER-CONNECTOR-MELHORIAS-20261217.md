@@ -47,7 +47,7 @@ Segunda leva: upload via `DOM.setFileInputFiles`; diálogos JavaScript via `Page
 ## Aceite mensurável
 
 - [x] Missão registrada: issue #627 + este snapshot em PR (branch própria, sem merge sem gate R2).
-- [ ] Frente 1: snapshot AX com refs estáveis provado em página que re-renderiza, sem erro de índice obsoleto; `get_interactive_elements` migrado ou aposentado.
+- [x] Frente 1: snapshot AX com refs estáveis provado em página que re-renderiza, sem erro de índice obsoleto; `get_interactive_elements` migrado ou aposentado.
 - [ ] Frente 2: manifesto sem content scripts para `all_urls`; injeção só em isolated world; `host_permissions` reduzido e justificado.
 - [ ] Frente 3: `wait_for` substitui sleeps nos fluxos principais; log de rede/console acessível ao operador.
 - [ ] Frente 4: screencast em aba de fundo provado; `captureVisibleTab` removido ou fallback explícito.
@@ -148,6 +148,17 @@ Segunda leva: upload via `DOM.setFileInputFiles`; diálogos JavaScript via `Page
   clique errado, troca de modelo). Achados: limite de 8 rodadas do
   operador do painel; refs de título de card a investigar.
   Pendente só merges R2 (PRs #1/#2 conector, #628 MCF) e frentes 2–4.
+
+- **2026-12-17 22:18 — merges da frente 1** (autorização de Leandro):
+  conector PR #1 (`dfb0386`) e PR #2 (`a92d40b`), MCF PR #628
+  (`2494a117`). Frente 1 fechada na main.
+- **2026-12-17 22:24 — frente 2 implementada em PR** (conector PR #3,
+  v0.15.0): `runInPage` em isolated world via CDP, manifesto sem
+  content scripts `all_urls`/`<all_urls>`, host permissions só
+  servidor local + gemini.google.com + muse.ai; notas/anotação sob
+  demanda via activeTab, destinos no menu de contexto (trade-off:
+  barra flutuante automática de seleção sai). 37+8 testes OK;
+  revisão R1 em curso, deploy/recarga com gate, prova ao vivo depois.
 
 ## Regra de atualização
 
