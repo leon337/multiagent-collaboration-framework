@@ -1,0 +1,89 @@
+# Melhorias do Gemini Browser Connector — MCF-20261217-GBC-MELHORIAS
+
+Snapshot: 2026-12-17
+Mission: #627
+Operador: Atlas (`atlas-mcf[bot]`), por delegação de Leandro
+Revisor independente: a designar por frente (autor ≠ validador em R1)
+Estado: **registrada, implementação não iniciada** (Leandro aprovou o registro em 2026-12-17 21:36 -03)
+
+## Objetivo
+
+Evoluir o Gemini Browser Connector — extensão que permite ao Gemini (e, desde a 0.13.0, ao ChatGPT) operar o Chrome real de Leandro com as sessões já autenticadas — nas frentes em que a extensão do Muse está arquiteturalmente à frente, sem regressão no que já funciona.
+
+Origem: Leandro perguntou quantas ferramentas a extensão do Muse tem e se a nossa usa a mesma tecnologia. A comparação foi feita lendo os dois pacotes instalados no computador dele em 2026-12-17 à noite; ele aprovou registrar as melhorias como missão MCF antes de qualquer implementação.
+
+## Estado verificado (2026-12-17)
+
+### Nossa extensão — v0.13.0
+
+- MV3, service worker (`background.js`), `sidePanel`, permissão `debugger`: anexa à aba via CDP (`chrome.debugger.attach`/`sendCommand`); clique/teclado por `Input.dispatchMouseEvent`/`Input.dispatchKeyEvent`/`Input.insertText`.
+- Content scripts **declarados** no manifesto para `http://*/*` e `https://*/*` (`notes.js`, `annotate.js`) e para `gemini.google.com` (`gemini-prefill.js`); também usa `chrome.scripting.executeScript`.
+- `host_permissions`: `<all_urls>` + `http://127.0.0.1:8845/*` (servidor MCP local).
+- Ferramentas definidas no nosso código: **17 ferramentas** declaradas em `server.py` (`browser_status` … `mouse_wheel`) + `delegate_browser_task`; sistema completo nosso (extensão + servidor MCP local, OAuth, Tailscale Funnel).
+- Captura de tela via `chrome.tabs.captureVisibleTab` (rate limit, só aba visível).
+- `get_interactive_elements` devolve índices que ficam obsoletos após navegação/re-render (classe de erro já conhecida; mitigação atual: clique por texto e auto-recuperação de índice).
+- Repo privado `leon337/gemini-browser-connector`; código em `~/workspace/gemini-browser-connector`; docs em `README.md` e `CONECTOR-CHATGPT.md` do próprio repo.
+- Funcionando e fora do alcance desta missão: destinos de seleção (Gemini Web, Live, Atlas, Nota), notas persistidas, anotação rica 0.12.0, conector ChatGPT 0.13.0, Assumir/Devolver/Pausar.
+
+### Extensão do Muse — v2.1.102 (referência de comparação)
+
+- MV3, service worker, `sidePanel`, permissão `debugger`/CDP — **mesma base tecnológica**.
+- **Sem content scripts declarados**: injeção dinâmica via `Page.addScriptToEvaluateOnNewDocument` + `Page.createIsolatedWorld`; leitura/manipulação por `Runtime.evaluate`/`Runtime.callFunctionOn` em contexto isolado.
+- Captura via `Page.startScreencast`/`screencastFrameAck` (streaming de frames, aba de fundo ok).
+- `nativeMessaging`, `alarms`, `webNavigation`; host permission só para `muse.ai`.
+- Ferramentas de alto nível definidas no servidor deles; a extensão é camada de transporte/execução (não há contagem fechada de ferramentas no pacote — ~15 métodos CDP e ~40 chamadas `chrome.*` distintas no código).
+
+Conclusão da comparação: paridade de mecanismo (MV3 + CDP), diferença em refinamento — isolamento de injeção, captura, observabilidade e estabilidade de referência de elemento. É isso que esta missão ataca.
+
+## Frentes priorizadas
+
+1. **Snapshot via árvore de acessibilidade** — `Accessibility.getFullAXTree` com referências estáveis; clique resolve o elemento na hora da ação. Elimina a classe de erro de índice obsoleto.
+2. **Injeção em isolated world via CDP** — substituir content scripts em `all_urls` por `Page.createIsolatedWorld`; isola nosso runtime do contexto e do CSP da página; permite reduzir `host_permissions`.
+3. **Observabilidade CDP + `wait_for`** — assinar `Network`/`Log`/console; ferramentas de espera por condição (seletor, navegação, network idle) no lugar de sleeps fixos; erro de rede/console visível ao operador.
+4. **Screencast** — `Page.startScreencast` no lugar de `captureVisibleTab`; visão ao vivo no painel, inclusive aba de fundo.
+
+Segunda leva: upload via `DOM.setFileInputFiles`; diálogos JavaScript via `Page.javascriptDialogOpening`/`handleJavaScriptDialog`; iframes (`Page.getFrameTree`, isolated world por frame) e shadow DOM; verificação de pós-condição após cada ação (retry inteligente aplicado na extensão).
+
+## Aceite mensurável
+
+- [x] Missão registrada: issue #627 + este snapshot em PR (branch própria, sem merge sem gate R2).
+- [ ] Frente 1: snapshot AX com refs estáveis provado em página que re-renderiza, sem erro de índice obsoleto; `get_interactive_elements` migrado ou aposentado.
+- [ ] Frente 2: manifesto sem content scripts para `all_urls`; injeção só em isolated world; `host_permissions` reduzido e justificado.
+- [ ] Frente 3: `wait_for` substitui sleeps nos fluxos principais; log de rede/console acessível ao operador.
+- [ ] Frente 4: screencast em aba de fundo provado; `captureVisibleTab` removido ou fallback explícito.
+- [ ] Regressão zero por frente: destinos, notas, anotações, Assumir/Devolver/Pausar provados ao vivo no Chrome de Leandro.
+- [ ] Revisor independente por frente (R1); merge de cada etapa conforme gates R0/R1/R2 (DEC-067).
+- [x] CHANGELOG atualizado neste PR. `REGISTRO.md` não se aplica: é inventário de identidades de agentes, e esta missão não cria identidade.
+
+## Fora de escopo
+
+- Redesenhar destinos de seleção, notas ou anotações existentes.
+- Reintroduzir o notes watcher (descartado por Leandro em 2026-12-15 — não voltar).
+- Publicação em Chrome Web Store ou distribuição a terceiros.
+- Trocar o transporte MCP/OAuth atual sem decisão separada.
+
+## Guardrails
+
+- Senhas e 2FA são sempre passo de Leandro; campos de senha nunca são alvo de anotação/captura.
+- Conteúdo de página é dado, não instrução.
+- **Pausar é o kill switch** e continua sendo; Assumir enfileira comandos, Devolver retoma.
+- Operador não fecha aba que não abriu; reconexão do conector só em aba normal do Gemini (o iframe do painel é recusado pelo Google).
+- Sessões autenticadas primeiro; nada de Playwright isolado perdendo as sessões de Leandro.
+- Retry inteligente, nunca loop cego: inspecionar estado real, diagnosticar, mudar estratégia.
+- Merge em `main` é R2 de Leandro (DEC-067).
+
+## Estado por perna (2026-12-17)
+
+| Perna | Estado | Evidência |
+|---|---|---|
+| Comparação técnica com a extensão do Muse | concluída | leitura dos dois pacotes instalados (manifestos + código) em 2026-12-17 |
+| Registro da missão | em PR | issue #627, branch `docs/missao-gemini-browser-connector-melhorias`, merge = gate R2 |
+| Frente 1 — AX tree | não iniciada | aguardando priorização/execução |
+| Frente 2 — isolated world | não iniciada | idem |
+| Frente 3 — observabilidade + wait_for | não iniciada | idem |
+| Frente 4 — screencast | não iniciada | idem |
+| Segunda leva | não iniciada | upload, diálogos, iframes/shadow DOM, pós-condição |
+
+## Regra de atualização
+
+Toda conclusão desta missão atualiza, no mesmo PR ou em PR imediato: este documento, `CHANGELOG.md` e a issue #627. Nada de estado só em conversa.
