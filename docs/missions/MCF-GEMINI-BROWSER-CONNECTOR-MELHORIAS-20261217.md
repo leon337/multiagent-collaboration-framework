@@ -141,6 +141,14 @@ Segunda leva: upload via `DOM.setFileInputFiles`; diálogos JavaScript via `Page
   stale) — corrigido em 0.14.1 (`d3d838e`, PR #2) e deployado;
   Pausar/Assumir/Devolver OK. Pendente recarga + repetir recovery.
 
+- **2026-12-17 22:16 — frente 1 FECHADA + estresse NVIDIA**: recovery
+  provado na 0.14.1 (`ax:8→ax:137`); estresse em build.nvidia.com
+  por refs (catálogo 95→32 com filtro Free Endpoint em 2 passos,
+  modelo, Playground Run 1×, ref de página anterior recusado sem
+  clique errado, troca de modelo). Achados: limite de 8 rodadas do
+  operador do painel; refs de título de card a investigar.
+  Pendente só merges R2 (PRs #1/#2 conector, #628 MCF) e frentes 2–4.
+
 ## Regra de atualização
 
 Toda conclusão desta missão atualiza, no mesmo PR ou em PR imediato: este documento, `CHANGELOG.md` e a issue #627. Nada de estado só em conversa.
