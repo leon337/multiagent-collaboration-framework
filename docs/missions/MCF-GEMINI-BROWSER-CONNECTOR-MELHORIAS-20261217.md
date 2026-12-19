@@ -163,3 +163,40 @@ Segunda leva: upload via `DOM.setFileInputFiles`; diálogos JavaScript via `Page
 ## Regra de atualização
 
 Toda conclusão desta missão atualiza, no mesmo PR ou em PR imediato: este documento, `CHANGELOG.md` e a issue #627. Nada de estado só em conversa.
+
+## Atualização 2026-12-19 — missões #10–#17 do conector, 0.21.0 provada
+
+O conector foi renomeado **MCF Browser Connector** (0.17.0, missão #11 do
+repo do conector) e evoluiu nas missões #10–#17 daquele repositório
+privado, todas com deploy + prova ao vivo Chrome+Brave e evidências
+versionadas (`prova-011/`…`prova-017/`, prints numerados, relatórios,
+vídeos de tutorial):
+
+- **#10 multi-navegador (0.16.0)**: Brave+Chrome simultâneos, roteamento
+  Gemini→Chrome / ChatGPT→Brave, fail-closed; overlay borda+pílula.
+- **#11 (0.17.0)**: rename, ícone MCF, barra de depuração só durante comando.
+- **#12 (0.17.1)**: frames/OOPIF best-effort, cards clicáveis, screenshot
+  imagem-primeiro, operador Atlas local.
+- **#13**: desenho/anotação de prints e anexação.
+- **#14 (0.18.2–0.18.5)**: estresse com o Gemini do painel (todos os
+  elementos com efeito medido), disputa de foco corrigida (dono tem
+  prioridade absoluta), arrasto verificado.
+- **#15 (0.19.3–0.19.4)**: tutorial com prints por passo, vídeo WebM com
+  capítulos, marcação programática, tarja de campo sensível.
+- **#16 (0.20.6–0.20.10)**: painel multiagente (Gemini/ChatGPT/Claude
+  embutidos), voltar no editor, destinos explícitos de envio do print
+  (anexar+pré-preencher, nunca auto-envia a chat externo).
+- **#17 (0.21.0)**: skills/procedimentos versionados do Gemini do painel,
+  selecionados e fiscalizados pelo servidor (guard bloqueia ferramenta
+  fora da skill), dogfooding provado nos 3 cenários.
+
+Registro/versionamento: branch `feat/627-missoes-10-17-registro`, PR #18
+do repo do conector empilhado sobre `feat/627-isolated-world` (frente 2,
+PR #3 — merge na main continua gate separado, não absorvido aqui).
+Suíte: 177 testes Python + 25 smokes JS; CI no PR.
+PRs draft paralelos #5/#9 (issues #4/#8) e #7 (issue #6) não absorvidos.
+
+Pendências honestas: isolamento/ACL por aba (recomendação do oráculo:
+ACL+mutex primeiro) e aprovação visual do ícone são decisão de Leandro;
+frentes 3 (`wait_for`/observabilidade) e 4 (screencast) desta missão
+seguem abertas; limites cosméticos registrados nos relatórios de prova.
