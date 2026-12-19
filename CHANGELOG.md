@@ -3,6 +3,7 @@
 Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live, tags/releases e PRFs prevalecem para detalhes operacionais. Estados antigos como `BLOCKED`, `NOT_PUBLISHED` e `NOT_APPROVED` descrevem o momento histórico correspondente quando aparecem em artifacts anteriores.
 
 ## [Não lançado] — 2026-12-19
+- Missão #657 criada e MVP implementado: bridge própria MCF (MCP Streamable HTTP, stdlib) no Windows DESKTOP-35K3NOM para Gemini, ChatGPT e Claude acessarem o computador sem Remote Desktop Commander; ordem do Leandro: provar acesso nos três primeiro, segurança a fundo e oráculo Kaggle depois. Endpoint público via Funnel `/mcf-bridge/mcp`, ferramentas exec/list_files/read_file/write_file, token revogável por agente (Claude header Bearer; ChatGPT/Gemini OAuth 2.1 DCR+PKCE), auditoria sem segredos, janela visível/kill switch + autostart; suíte 16/16 na VM e no Windows, health/discovery públicos 200 e 401 sem token medidos; snapshot `docs/missions/MCF-COMPUTER-BRIDGE-20261219.md`; prova pelos três agentes e merge pendentes.
 - Missão #627, registro final das missões #10–#17 do MCF Browser Connector (repo privado do conector): 0.21.0 implantada e provada Chrome+Brave — multi-navegador, rename/ícone, frames/cards/screenshot, desenho de prints, estresse do painel com foco do dono prioritário e arrasto verificado, tutorial com vídeo/capítulos/marcação, painel multiagente com destinos de envio, skills versionadas do Gemini do painel fiscalizadas pelo servidor; evidências versionadas `prova-011`…`prova-017`, PR #18 empilhado sobre a frente 2 (PR #3, merge na main segue gate separado), CI com 177 testes Python + 25 smokes JS; snapshot `docs/missions/MCF-GEMINI-BROWSER-CONNECTOR-MELHORIAS-20261217.md` atualizado; isolamento/ACL por aba e ícone aguardam decisão de Leandro.
 
 ## [Não lançado] — 2026-12-18
@@ -232,3 +233,4 @@ Antes de 2026-08-14, a documentação registrava corretamente a stable como não
 - decisões: `docs/decisions/`;
 - releases: `docs/releases/` + GitHub Releases;
 - PRFs: `artifacts/phases/`.
+
