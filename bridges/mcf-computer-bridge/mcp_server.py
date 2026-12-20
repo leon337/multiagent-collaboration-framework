@@ -40,7 +40,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlparse
 
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 SERVICE = "mcf-computer-bridge"
 PREFIX = "/mcf-bridge"
 PORT = int(os.environ.get("MCF_BRIDGE_PORT", "8842"))
@@ -522,7 +522,12 @@ def tool_write(agent, args):
 
 
 PRUNE_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv",
-              ".mcf-backup", ".mcf-trash", "AppData"}
+              ".mcf-backup", ".mcf-trash", "AppData",
+              "Configurações Locais", "Local Settings",
+              "Application Data", "Dados de Aplicativos",
+              "Ambiente de Impressão", "PrintHood", "NetHood",
+              "Recent", "SendTo", "Templates", "Modelos",
+              "Menu Iniciar", "Start Menu"}
 
 
 def tool_edit_block(agent, args):
@@ -587,6 +592,7 @@ def tool_search(agent, args):
         rx = re.compile(re.escape(query),
                         0 if case_sensitive else re.IGNORECASE)
     hits, scanned, capped = [], 0, False
+    deadline = time.time() + 20  # orcamento: busca na raiz nao trava
     collect_cap = offset + limit + 1  # +1 detecta se ha proxima pagina
 
     def consider(path):
@@ -624,8 +630,17 @@ def tool_search(agent, args):
     if root.is_file():
         consider(root)
     else:
+        visited = set()
         for dirpath, dirnames, filenames in os.walk(root):
+            if time.time() > deadline or scanned >= 20000:
+                capped = True
+                break
             resolved = Path(dirpath).resolve()
+            key = str(resolved).lower()
+            if key in visited:  # junction em loop/duplicada
+                dirnames[:] = []
+                continue
+            visited.add(key)
             if resolved != ALLOW_ROOT and ALLOW_ROOT not in resolved.parents:
                 dirnames[:] = []  # junction para fora da raiz: poda
                 continue
@@ -634,7 +649,8 @@ def tool_search(agent, args):
                 continue
             dirnames[:] = [d for d in dirnames if d not in PRUNE_DIRS]
             for name in filenames:
-                if len(hits) >= collect_cap:
+                if len(hits) >= collect_cap or scanned >= 20000 \
+                        or time.time() > deadline:
                     capped = True
                     break
                 path = Path(dirpath) / name
@@ -649,7 +665,8 @@ def tool_search(agent, args):
                                                 len(page), scanned))
     return json.dumps({"query": query, "mode": mode, "results": page,
                        "offset": offset, "limit": limit,
-                       "has_more": len(hits) > offset + limit,
+                       "has_more": len(hits) > offset + limit or capped,
+                       "budget_exceeded": capped,
                        "files_scanned": scanned},
                       ensure_ascii=False), False
 
