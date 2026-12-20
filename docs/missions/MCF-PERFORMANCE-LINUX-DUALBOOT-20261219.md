@@ -84,7 +84,7 @@ Falas de Leandro (voz, 22:08 -03): "esse de 256 eu quero formatar ele porque eu 
 - Risco principal: perda irreversível de arquivo/projeto não inventariado ou backup não restaurável — mitigado por manifesto com hash, verificação pós-upload, teste de restauração e relatório de exclusões antes do R2.
 
 ### Checklist adicional
-- [ ] Leandro responde (a) escopo Samsung, (b) migração MCF, (c) destino do Windows/bridges.
+- [x] Leandro responde (a) escopo Samsung, (b) migração MCF, (c) destino do Windows/bridges — sequência de quatro fases decidida em 2026-12-19 22:10 -03 (ver atualização das 22:10).
 - [ ] Leandro decide a conta destino do backup (blocker do conector) e, se for trocar, faz a conexão de leonpcsn@gmail.com.
 - [ ] Inventário R0 do 256GB (e Samsung, se confirmado) publicado no snapshot.
 - [ ] Manifesto com tamanhos/hashes e estimativa vs. quota aprovado por Leandro.
@@ -94,3 +94,35 @@ Falas de Leandro (voz, 22:08 -03): "esse de 256 eu quero formatar ele porque eu 
 - [ ] Formatação + instalação do Linux único no 256GB + E2E, com evidência e links.
 
 - 2026-12-19 22:08 -03: direção final registrada (único Linux no 256GB após backup no Drive leonpcsn@gmail.com); menu de três opções rebaixado a estado intermediário; plano de backup em fases com gates; verificação somente leitura do Drive encontrou conta conectada diferente da destino (blocker, decisão de Leandro). Sem upload, sem exclusão, sem formatação.
+
+## Atualização 2026-12-19 22:10 -03 — sequência decidida: 256GB primeiro, migração do Samsung, Windows no Samsung
+
+Decisão de Leandro (voz, 22:10 -03): "Primeiro o de 256 para depois migrar o Samsung, o que temos no Samsung, no de 256, porque aí depois a gente fica com esse Samsung, que ele é de 128 giga, para instalar um Windows, entendeu?" Somente registro nesta etapa: nenhum upload, formatação, migração ou mudança de boot executados. Esta decisão responde às perguntas abertas (a) escopo Samsung, (b) migração MCF e (c) destino do Windows/bridges da atualização das 22:08.
+
+### Sequência em quatro fases
+
+- **Fase 1 — Backup do 256GB.** Backup dos arquivos/projetos do SSD SWR256G 256GB (partições Linux + Windows) para o Google Drive, com inventário R0, manifesto com tamanhos/hashes, upload em lotes com retomada, verificação pós-upload (contagem/tamanho/hash) e teste de restauração de amostra. Conta destino ainda a decidir (pergunta restante abaixo): leonpcsn@gmail.com, pedida por Leandro, exigindo trocar a conexão do conector; ou potiguaradm23@gmail.com, já conectada com 5 TiB de quota (blocker registrado às 22:08). Segredos/chaves com tratamento próprio, nunca em claro sem decisão dele.
+- **Fase 2 — Linux único no 256GB.** Formatar o 256GB e instalar um único Linux nele. Gate R2 destrutivo: aprovação explícita de Leandro somente após backup verificado + lista do que será apagado. Backup verificado é o rollback desta fase.
+- **Fase 3 — Migração do Samsung para o 256GB.** Migrar o conteúdo do Samsung 128GB (Linux principal/MCF: cockpit, Vision Lab/MESTRE, bridges Linux, Atlas Live, projetos, configurações e segredos com tratamento próprio) para o Linux do 256GB, com inventário, manifesto/hashes e prova de funcionamento no destino **antes** de liberar o Samsung: cockpit sobe, agentes respondem, bridges Linux OK. Rollback = Samsung intacto até a prova passar; nada é apagado do Samsung nesta fase.
+- **Fase 4 — Windows no Samsung 128GB.** Com o Samsung liberado, instalar Windows nele. Gate R2 com aprovação explícita; mídia/licença/ativação a verificar antes, drivers RX 580/X99, e reinstalação das bridges Windows (#651/#657) e do RDC se Leandro quiser, com prova de funcionamento (bridges sobem no logon, acesso remoto provado).
+
+**Estado final:** Linux/MCF no SSD de 256GB, Windows no Samsung de 128GB, menu de boot com as duas opções. O menu de três opções é só estado intermediário até a Fase 2.
+
+### Impactos, riscos e gates por fase
+
+- Janela sem Windows entre as Fases 2 e 4: bridges Windows (#651/#657) e RDC fora do ar nesse intervalo; planejar a janela e avisar as missões dependentes antes da Fase 2.
+- Janela sem MCF se a migração da Fase 3 falhar: mitigada pelo Samsung intacto como rollback até a prova no destino passar.
+- Espaço do Windows em 128GB: dimensionar instalação + atualizações + ferramentas das bridges antes da Fase 4; sem folga, revisar o desenho com Leandro.
+- Ordem de boot final e padrão após timeout (reboot desacompanhado) a decidir com Leandro antes do fechamento; hipótese registrada: padrão no sistema que hospeda as bridges críticas do momento.
+- Gates: Fase 1 R0/R1 (inventário/leitura e upload aprovado por manifesto); Fases 2 e 4 R2 destrutivo/instalação com aprovação explícita; Fase 3 R1 com revisor independente na prova de migração. Nenhuma fase começa sem o aceite mensurável da anterior registrado.
+
+### Aceite mensurável por fase
+
+- [ ] Fase 1: manifesto aprovado, upload concluído, verificação contagem/tamanho/hash sem divergência, restauração de amostra provada, relatório do que ficou de fora reconhecido por Leandro.
+- [ ] Fase 2: aprovação R2 registrada, Linux único instalado no 256GB, boot provado, evidência (foto/print/saídas) e links entregues.
+- [ ] Fase 3: inventário e manifesto/hashes do Samsung, migração executada, cockpit/Vision Lab/bridges Linux/Atlas Live provados no 256GB com agentes respondendo, Samsung ainda intacto no momento da prova.
+- [ ] Fase 4: mídia/licença verificadas, aprovação R2 registrada, Windows instalado no Samsung 128GB, drivers OK, bridges Windows/RDC reinstalados e provados se Leandro quiser, menu final de duas opções com E2E de boot real e foto/print.
+
+### Pergunta restante
+
+- Conta do Google Drive do backup da Fase 1: trocar a conexão para leonpcsn@gmail.com (muda a conta de todos os usos do Drive no conector) ou usar potiguaradm23@gmail.com, já conectada? Decisão de Leandro, pendente.
