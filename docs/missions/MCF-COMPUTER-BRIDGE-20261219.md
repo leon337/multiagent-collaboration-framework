@@ -98,3 +98,78 @@ usuário, valores nunca expostos; auditoria por agente sem segredos.
 2. **Oráculo Kaggle** sobre a arquitetura, após a prova.
 3. Decidir destino do Remote Desktop Commander (fallback ou aposentadoria
    para Gemini/ChatGPT/Claude) e merge do PR #658 pelo gate aplicável.
+
+## Lições/erros da prova 3/3 (registro explícito, 2026-12-19)
+
+Erros encontrados durante a prova e a regra que fica de cada um:
+
+- **(a) "Session token is expired"** — a sessão OAuth do Google expirou com a
+  tela aberta tempo demais. Regra: fluxo de consentimento é rápido; se demorar,
+  recomeçar o fluxo em vez de insistir na tela velha.
+- **(b) ID do cliente OAuth + Chave secreta vazios no Gemini** — campos das
+  Configurações avançadas deixados vazios confiando só em descoberta/DCR.
+  **Regra do Leandro: sempre preencher os dois campos (ID do cliente OAuth e
+  Chave secreta do cliente OAuth), nunca confiar só em DCR/descoberta.** Erro
+  repetido: já tinha acontecido no Gemini Browser Connector e repetiu aqui.
+  O servidor MCP deve aceitar cliente pré-registrado com `client_secret`
+  (aqui: `mcf-gemini`) além de DCR/PKCE.
+- **(c) Domínio ts.net do Funnel recusado pelo Gemini** para app MCP
+  personalizado novo: abortava após o token tanto com `GET /mcp` SSE 200
+  (0.2.0) quanto com GET 405 (0.2.1) — authorize/token OK, nenhum
+  `initialize`. Solução: relay fino Vercel
+  (`mcf-computer-bridge-predix-ai-br.vercel.app/mcp`) repassando ao Funnel,
+  igual ao Gemini Multichat Connector que já funcionava.
+- **(d) "Agente ou token invalido"** — a área de transferência ainda tinha a
+  chave secreta do cliente OAuth quando foi colada no campo do token do
+  agente. Regra: conferir o que está no clipboard antes de colar; segredo do
+  cliente ≠ token do agente, são dois valores diferentes em dois campos.
+- **(e) "redirect_uri invalido"** — reutilizar a tela de consentimento após
+  um erro. Regra: após erro, recomeçar o fluxo do zero (nova tentativa no
+  cliente), nunca reaproveitar a tela/estado anterior.
+- **(f) Janelinha do diálogo fechou ao clicar fora** — o diálogo de
+  configuração do Gemini fecha ao clicar fora dele. Regra: reabrir e clicar
+  dentro do campo antes de colar/digitar.
+- **initialize sem `instructions`** — o Gemini aborta em silêncio se a
+  resposta do `initialize` trouxer `instructions`; capabilities só
+  `{"tools":{}}`, annotations só readOnly/destructive.
+- **Discovery PRM/AS separados** — protected-resource metadata e
+  authorization-server metadata em endpoints separados, `WWW-Authenticate`
+  com scope, `iss` no redirect do authorize, HEAD 200/DELETE 204, GET SSE
+  com `: conectado` sem header Connection.
+- **Agente resetando para `claude` após erro** — a tela de consentimento
+  volta a seleção do agente para `claude` depois de um erro; conferir a
+  seleção do agente antes de colar o token e confirmar.
+
+## Fase 2 — bridge melhor que o Remote Desktop Commander (onboarding 2026-12-19 21:43–21:44 -03)
+
+**Estado: em execução.** Objetivo do Leandro (voz 21:43): "queria ter um
+leque ampliado melhor, a nossa bridge tem que ser melhor do que o Remote
+Desktop Commander" — superar o RDC em leque de ferramentas mantendo
+segurança e sem cota. Contrato completo no comentário de onboarding da
+issue #657; resumo:
+
+- **Matriz resumida:** bridge atual = 4 ferramentas (`exec`, `list_files`,
+  `read_file`, `write_file`, restritas a `C:\Users\leo`); RDC = 30+
+  ferramentas (processos interativos, busca, edição pontual, multi-
+  dispositivo, PDF), cota freemium 10k/mês, pareado na conta do Leo.
+  Bridge: sem cota, tokens próprios revogáveis por agente, kill switch
+  visível, auditoria; Gemini via relay Vercel, Claude/ChatGPT via Funnel.
+- **Escopo:** inventário RDC; revisão de segurança; oráculo Kaggle;
+  expansão em etapas — sessões/processos interativos, busca grep/glob,
+  edição pontual/patch, ler múltiplos arquivos, info de arquivo/processo,
+  screenshot se viável.
+- **Fora de escopo:** merge do PR #658; multi-dispositivo com infra nova
+  (só desenho); aposentar o RDC (decisão do Leandro).
+- **Aceite mensurável:** matriz comparativa registrada; achados de
+  segurança corrigidos ou gateados; ferramentas novas com testes
+  automatizados + regressão + E2E local verdes; prova MCP local
+  initialize/tools/list/tools/call; deploy Windows preservando tokens,
+  kill switch, autostart e REST 8841; prova nos 3 clientes registrada ou
+  gate exato do Leandro.
+- **Rollback:** backup do `mcp_server.py` no Windows, restaurar versão
+  anterior, fechar a janela (kill switch), relay/Funnel reversíveis.
+- **Gates DEC-067:** R0 reversível local; R1 branch/PR com revisão;
+  R2 merge/produção/irreversível = Leandro.
+- **Plano:** registro → inventário/desenho → segurança + oráculo →
+  implementação por etapa com testes → deploy Windows → prova 3 clientes
+  ou gate exato. A cada entrega, link verificável de issue/PR/commit.
