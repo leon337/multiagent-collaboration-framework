@@ -207,3 +207,15 @@ Leandro aprovou a rota do conector local proposta às 22:11 e a etapa 1 foi exec
 4. Rodar `python3 drive_leonpcsn.py auth` e consentir no navegador; depois o Atlas prova com `quota`.
 
 Login/consentimento são de Leandro; o Atlas pode conduzir o restante no computador dele. Sem consentimento, sem prova de quota e sem upload da Fase 1. Merge do PR #660 segue gate R2.
+
+## Atualização 2026-12-19 ~22:45 — conector Drive leonpcsn provado
+
+- Conta/projeto confirmados no Brave do leo-N43SM: leonpcsn@gmail.com / our-rock-308910.
+- Drive API habilitada. App OAuth existente "Teste", Testando/Externo, sem publicar/renomear.
+- Bloqueio 403 access_denied diagnosticado: 0 usuários de teste; corrigido com leonpcsn@gmail.com como usuário de teste (persistência verificada).
+- Escopos salvos: drive.file + drive.metadata.readonly (somente).
+- Client Desktop `mcf-drive-leonpcsn` criado; JSON em ~/.config/mcf-drive-leonpcsn/client_secret.json (600/700), fora de chat/log/repo.
+- Auth concluída (app em teste, consentimento 2 escopos), token 600, sem senha/2FA.
+- Quota leonpcsn: limite 5 TiB, uso total 16.539.016.706 bytes, Drive 2.648.584.842, lixeira 0.
+- Prova: pasta MCF-659-backup-256GB (1xPB7EFbuUQayViA-PVfo3AJlhYGEvfxB), upload mcf659-prova-drive-leonpcsn.txt (13W9Ny6jQLwfdRnxLci8OG238Rzb8cNmr), verify md5 match f235b8eb70fdc66fb691e3ddfcc51bce, download sha256 idêntico 1396b12116ca2025cad42fadd3e59768e599da63e2154a14c62ec4102b634060.
+- Próximo: inventário 256GB + backup verificado. Formatação R2. Repo próprio do conector = gate Leandro.
