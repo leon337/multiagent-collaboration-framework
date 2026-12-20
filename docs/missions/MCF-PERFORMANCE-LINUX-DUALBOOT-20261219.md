@@ -167,3 +167,43 @@ Conector local no leo-N43SM, coexistindo com o oficial potiguaradm23:
 - Comandos: quota, listagem, upload resumível, verificação por hash (manifesto da Fase 1).
 - Passo de Leandro: login/consentimento Google. Atlas conduz o restante no computador dele.
 - Estado: **aguardando aprovação dele para iniciar o setup**; a pergunta da conta do backup passa a ser "conector local leonpcsn (esta rota) vs. conta potiguaradm23 já conectada".
+
+## Etapa 1 do conector local Google Drive leonpcsn — executada e aprovada (2026-12-19 22:13 -03)
+
+Leandro aprovou a rota do conector local proposta às 22:11 e a etapa 1 foi executada no leo-N43SM. Esta atualização é somente documental no MCF: nenhum upload real foi feito e nenhuma chamada à API do Google foi realizada nesta etapa.
+
+### Helper construído
+
+- Local: `/home/leo/Aplicativos/mcf-drive-leonpcsn/` no leo-N43SM.
+- Arquivos: `drive_leonpcsn.py` (Python stdlib, sem dependências), `tests/test_drive_leonpcsn.py`, `README.md`, `CHANGELOG.md`, `.gitignore`.
+- Comandos: `auth` (OAuth loopback `127.0.0.1` com PKCE S256, `access_type=offline`, `prompt=consent`; JSON de client_secret local configurável; token em `~/.config/mcf-drive-leonpcsn/token.json` com permissão 600, diretório 700), `quota` (`about.get` / `storageQuota`), `list` (metadados), `mkdir`, `upload` resumível em chunks de 8 MiB com retomada de sessão (estado 600), `verify` (`md5Checksum` vs. hash local) e `download` de arquivo criado pelo app.
+- Escopos mínimos: `drive.file` + `drive.metadata.readonly`.
+
+### Testes (evidência)
+
+- 18 testes unitários sem rede e sem credencial: PKCE, callback/state, chunking, Range, redação de segredos, permissões 600/700, quota/list mockados, retry 503, upload resumível e retomada, verify match/mismatch, download com redirect sem Authorization e host inválido recusado, refresh de token.
+- Resultado no leo-N43SM (Python 3.12.3): `Ran 18 tests ... OK`.
+- Nenhum upload real, nenhuma chamada à API do Google.
+
+### Busca de credencial OAuth prévia
+
+- Busca por nome de arquivo nas raízes permitidas (`/home/leo/Aplicativos`, `/home/leo/Projetos`, maxdepth 6; padrões `client_secret*.json`, `*oauth*client*.json`, `credentials.json`, `google*credentials*.json`): nenhum client_secret/credentials OAuth prévio encontrado.
+
+### Versionamento local e gate de repositório próprio
+
+- `git init` + commit local `cbe708f` — `feat: conector local Google Drive leonpcsn (missao MCF #659, etapa 1)` — 5 arquivos, sem segredos (`.gitignore` cobre client_secret/token/upload-state).
+- Pela regra de Leandro, projeto ganha repositório GitHub próprio; criar repo novo é gate dele. **Proposta registrada, não criada:** `leon337/mcf-drive-leonpcsn`, aguardando aprovação dele.
+
+### Revisão de segurança do código
+
+- Segredos nunca em chat/log/argumento/erro (redação testada); callback sem log de query; state anti-CSRF; hosts de API e de redirect validados (só Google); Authorization removido em redirect de download; token/estado 600 e diretório 700; escopo mínimo.
+- Riscos residuais registrados: refresh token de longa duração guardado localmente (revogável); URI de sessão de upload é credencial temporária guardada com 600; md5 é integridade, não autenticidade; app OAuth não verificado pode mostrar aviso no consentimento.
+
+### Próximo passo exato (dependente de Leandro)
+
+1. No Google Cloud Console, conta leonpcsn, projeto `our-rock-308910` (confirmar), habilitar a Drive API.
+2. Tela de consentimento com ele como usuário de teste e os escopos `drive.file` + `drive.metadata.readonly`.
+3. Criar OAuth client do tipo Desktop app e baixar o JSON para `~/.config/mcf-drive-leonpcsn/client_secret.json` (600).
+4. Rodar `python3 drive_leonpcsn.py auth` e consentir no navegador; depois o Atlas prova com `quota`.
+
+Login/consentimento são de Leandro; o Atlas pode conduzir o restante no computador dele. Sem consentimento, sem prova de quota e sem upload da Fase 1. Merge do PR #660 segue gate R2.
