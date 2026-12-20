@@ -40,3 +40,57 @@
 - 2026-12-19: onboarding registrado por Atlas (atlas-mcf[bot]) a pedido de Leandro. Sem execução.
 - 2026-12-19 22:05 -03: correção documental do mapa de discos com a fala completada de Leandro (256GB particionado dual boot Linux+Windows; Samsung 128GB = Linux principal do MCF; possíveis dois Linux, sem assumir estado do Linux do 256GB). Substitui o mapa anterior; hipótese de menu condicionada a inventário R0. Lição: confirmar mapa de discos com o dono antes de fechar contrato. Sem execução.
 - 2026-12-19 22:06 -03: decisão de Leandro — menu de boot com as três opções (Linux Samsung P1 principal/MCF, Linux da partição do 256GB P4, Windows 256GB). Padrão após timeout não decidido (recomendação: Windows, pelas bridges). Acesso hoje ao Linux do 256GB registrado como caminho a validar (sem entrada P4 na BIOS; os-prober ou inventário R0). Somente documentação.
+
+## Atualização 2026-12-19 22:08 -03 — direção final: um único Linux no SSD de 256GB, após backup no Google Drive
+
+Falas de Leandro (voz, 22:08 -03): "esse de 256 eu quero formatar ele porque eu gostaria de deixar um único sistema Linux no de 256, mas como eu ainda tenho arquivos e projetos nele eu ainda não quero fazer isso" e "pegar tudo que é de arquivo e mandar para o Google Drive na conta leonpcsn@gmail.com, para que eu possa formatar ele. Fazer um backup, entendeu?"
+
+### Estado final desejado
+- SSD SWR256G-201II (P4, 256GB) **formatado, com um único sistema Linux** — sem dual boot nesse disco.
+- Pré-condição inegociável dele: backup completo dos arquivos e projetos do 256GB no Google Drive **leonpcsn@gmail.com** antes de qualquer formatação. Sem backup verificado, não formata.
+
+### O que muda e o que permanece
+- **Muda:** o menu de três opções (decisão 22:06) passa a ser **estado intermediário**, válido só até o backup concluir e a formatação ser aprovada. Depois da formatação, não há mais Windows nem Linux antigo no 256GB para escolher; o desenho de menu/GRUB definitivo depende das respostas abaixo (destino do Samsung e do Windows).
+- **Permanece:** frente de performance do Linux (baseline R0 somente leitura, gargalos RAM/swap/disco/VAAPI, antes/depois medido) e o inventário somente leitura de partições/EFI dos dois SSDs — agora ele também é a base do inventário de backup.
+- **Não executado nesta etapa:** nenhum upload, nenhuma exclusão, nenhuma formatação, nenhuma alteração de boot/partições. Somente registro + verificação somente leitura do Drive.
+
+### Perguntas abertas a Leandro (não assumir)
+- (a) O backup cobre **só as partições do 256GB** (Windows + Linux) ou **também o Linux principal Samsung/MCF**, já que o sistema único final seria no 256GB?
+- (b) A **migração do MCF/cockpit/bridges** do Samsung para o novo Linux do 256GB entra no escopo desta missão ou é missão separada?
+- (c) O **Windows some de vez** ou fica em VM/outro disco? Impacto a mapear: Atlas Bridge Windows (#651), MCF Computer Bridge (#657, provada em Claude/ChatGPT/Gemini no Windows atual) e RDC dependem desse Windows; formatar o 256GB derruba essas pontes até existir substituto provado.
+
+### Plano de backup seguro em fases, com gates
+1. **Inventário somente leitura (R0)** das partições do 256GB (e do Samsung, se Leandro confirmar em (a)): tamanhos, pastas de usuário, projetos, documentos, mídia. Chaves/segredos tratados à parte — **nunca upload de segredo em claro sem decisão explícita dele** (cofre/criptografia ou exclusão do backup). Exclusões propostas (sistema, cache, `node_modules` e outros regeneráveis) listadas para aprovação dele, item a item.
+2. **Verificação da conta Drive (R0, somente leitura):** confirmar conta conectada e quota antes de qualquer upload. Resultado em 2026-12-19 22:08 -03 abaixo — **blocker aberto**.
+3. **Manifesto (R0/R1):** lista completa com tamanhos e hashes, estimativa total vs. quota da conta destino, estrutura de pastas no Drive com data (ex.: `backup-leo-N43SM-256GB-2026-12-19/`), apresentada a Leandro para aprovação do escopo.
+4. **Upload em lotes com retomada (R1, após aprovação do manifesto):** lotes verificáveis, sem apagar nada na origem; verificação pós-upload por contagem/tamanho e hash (total onde viável, amostral no mínimo) e **teste de restauração de amostra** baixando de volta e conferindo hash.
+5. **Relatório do que ficou de fora (R1):** tudo que não subiu (exclusões aprovadas, segredos, arquivos ilegíveis) listado explicitamente, para Leandro decidir antes da formatação.
+6. **Formatação (R2 destrutivo):** só com **aprovação explícita de Leandro** depois de ver inventário + prova de backup verificado + lista do que será apagado. Após formatar, **rollback é impossível** — o backup verificado é o rollback. Instalação do Linux único e E2E (boot, rede, bridges/cockpit conforme resposta de (b)) registrados com evidência.
+
+### Verificação somente leitura do Google Drive (2026-12-19 22:08 -03)
+- Conector Google Drive: conectado, mas à conta **poti***23@gmail.com** — **não é leonpcsn@gmail.com**.
+- Quota dessa conta conectada: limite 5.497.558.138.880 bytes (5 TiB), uso total 7.621.317.265 bytes (~7,1 GiB), uso no Drive 7.370.839.153 bytes, lixeira 0. Isso **não** prova a quota de leonpcsn@gmail.com.
+- **Blocker:** o conector acessa uma única conta Google por vez. Passo de Leandro (não executado por Atlas): decidir entre (i) desconectar a conta atual e conectar leonpcsn@gmail.com pelo fluxo de conexão do conector, ciente de que isso muda a conta de todos os usos do Drive, ou (ii) autorizar o backup na conta já conectada. Sem essa decisão, nenhum upload.
+
+### Aceite mensurável do backup
+- Manifesto aprovado por Leandro cobre 100% dos itens do inventário marcados para backup; exclusões só as aprovadas por ele.
+- Pós-upload: contagem de arquivos e soma de tamanhos no Drive conferem com o manifesto; hashes conferem (total ou amostra definida no manifesto, com critério registrado).
+- Teste de restauração de amostra aprovado (download + hash idêntico).
+- Zero segredo em claro no Drive; relatório do que ficou de fora entregue e reconhecido por Leandro.
+- Formatação só após aceite acima + aprovação explícita R2 dele, com a lista do que será apagado na frente dele.
+
+### Risco/gates
+- R0: inventário, verificação de conta/quota, manifesto. R1: upload em lotes + verificação + restauração de amostra, com revisão registrada. R2 (Leandro): troca de conta do conector, qualquer exclusão na origem, formatação/instalação, destino do Windows/bridges.
+- Risco principal: perda irreversível de arquivo/projeto não inventariado ou backup não restaurável — mitigado por manifesto com hash, verificação pós-upload, teste de restauração e relatório de exclusões antes do R2.
+
+### Checklist adicional
+- [ ] Leandro responde (a) escopo Samsung, (b) migração MCF, (c) destino do Windows/bridges.
+- [ ] Leandro decide a conta destino do backup (blocker do conector) e, se for trocar, faz a conexão de leonpcsn@gmail.com.
+- [ ] Inventário R0 do 256GB (e Samsung, se confirmado) publicado no snapshot.
+- [ ] Manifesto com tamanhos/hashes e estimativa vs. quota aprovado por Leandro.
+- [ ] Upload em lotes + verificação pós-upload + teste de restauração de amostra.
+- [ ] Relatório do que ficou de fora reconhecido por Leandro.
+- [ ] Aprovação R2 explícita de formatação, com lista do que será apagado.
+- [ ] Formatação + instalação do Linux único no 256GB + E2E, com evidência e links.
+
+- 2026-12-19 22:08 -03: direção final registrada (único Linux no 256GB após backup no Drive leonpcsn@gmail.com); menu de três opções rebaixado a estado intermediário; plano de backup em fases com gates; verificação somente leitura do Drive encontrou conta conectada diferente da destino (blocker, decisão de Leandro). Sem upload, sem exclusão, sem formatação.
