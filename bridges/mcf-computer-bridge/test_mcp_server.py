@@ -63,7 +63,9 @@ try:
                    {"protocolVersion": "2025-03-26",
                     "clientInfo": {"name": "test"}}), tokens["claude"])
     check("initialize", s == 200
-          and json.loads(b)["result"]["serverInfo"]["name"] == "mcf-computer-bridge")
+          and json.loads(b)["result"]["serverInfo"]["name"] == "mcf-computer-bridge"
+          and "instructions" not in json.loads(b)["result"]
+          and json.loads(b)["result"]["capabilities"] == {"tools": {}})
     s, b, _ = call("POST", "/mcp", rpc("tools/list"), tokens["chatgpt"])
     names = [t["name"] for t in json.loads(b)["result"]["tools"]]
     check("tools/list", names == ["exec", "list_files", "read_file", "write_file"])
@@ -131,11 +133,35 @@ try:
     check("token expires_in curto + scope", tok.get("expires_in") == 3600
           and tok.get("scope") == "mcp")
     s, b, h = call("GET", "/mcp")
-    check("GET /mcp sem token 401", s == 401 and "resource_metadata" in str(h))
-    # 0.2.1: Google abria o SSE e nao seguia; GET autenticado = 405.
-    s, b, h = call("GET", "/mcp", token=tokens["gemini"])
-    check("GET /mcp autenticado 405 Allow POST", s == 405
-          and h.get("Allow") == "POST")
+    check("GET /mcp sem token 401", s == 401 and "resource_metadata" in str(h), str((s,h)))
+    req = urllib.request.Request(BASE + "/mcp", headers={
+        "Authorization": "Bearer " + tokens["gemini"]})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        first = r.readline()
+        check("GET /mcp SSE conectado sem Connection", r.status == 200
+              and r.headers.get_content_type() == "text/event-stream"
+              and first == b": conectado\n"
+              and r.headers.get("Connection") is None)
+    s, b, h = call("HEAD", "/mcp", token=tokens["gemini"])
+    check("HEAD /mcp autenticado 200", s == 200)
+    s, b, h = call("HEAD", "/mcp")
+    check("HEAD /mcp sem token 401 scope", s == 401
+          and 'scope="mcp"' in str(h))
+    s, b, _ = call("DELETE", "/mcp", token=tokens["gemini"])
+    check("DELETE /mcp 204", s == 204)
+    s, b, _ = call("GET", "/.well-known/oauth-protected-resource/mcp")
+    prm = json.loads(b)
+    check("PRM separado", prm.get("resource", "").endswith("/mcp")
+          and "issuer" not in prm)
+    req = urllib.request.Request(
+        BASE + "/.well-known/oauth-authorization-server",
+        headers={"X-MCF-Public-Host":
+                 "mcf-computer-bridge-predix-ai-br.vercel.app"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        disc = json.loads(r.read())
+    check("discovery via relay vercel.app",
+          disc["issuer"] == "https://mcf-computer-bridge-predix-ai-br.vercel.app"
+          and disc["token_endpoint"].endswith("/oauth/token"))
     # Cliente pre-registrado mcf-gemini (ID + chave secreta no Gemini).
     def authorize_code(client_id):
         data = urllib.parse.urlencode({
@@ -188,7 +214,7 @@ try:
     check("auditoria por agente sem segredo",
           '"agent": "gemini"' in audit and tokens["gemini"] not in audit
           and tokens["mcf-gemini_client_secret"] not in audit
-          and "mcp_get_405" in audit)
+          and "mcp_get_sse" in audit)
 finally:
     proc.terminate()
     try: proc.wait(timeout=5)

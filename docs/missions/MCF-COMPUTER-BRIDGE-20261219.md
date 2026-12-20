@@ -43,3 +43,29 @@ Versionado neste PR em `bridges/mcf-computer-bridge/` (mesmos arquivos implantad
 - Suíte `test_mcp_server.py` **26/26** (GET auth 405, GET sem auth 401, segredo certo 200 post+basic, segredo errado/ausente 401, DCR/PKCE intacto).
 - Deploy Windows: backup `mcp_server.py.bak-0.2.0-20261219`, só MCP 8842 reiniciado via launcher visível, REST 8841 e tokens preservados. Health Funnel `version 0.2.1`. Reprodução local: authorize `client_id=mcf-gemini` 302, token com segredo 200, GET auth 405, initialize 200, tools/list 200 (4 ferramentas). Script de reprodução apagado.
 - Próximo passo: no Gemini, Configurações avançadas com ID `mcf-gemini` + chave secreta (área de transferência do Windows), depois colar o token do agente gemini no consentimento e provar exec/list_files (3/3).
+
+## Iteração 3 — bridge 0.2.2 + relay vercel.app (2026-12-19 ~21:30)
+
+- Tentativa 0.2.1 (ID `mcf-gemini` + chave secreta preenchidos): authorize 302,
+  token 200, `mcp_get_405` — e nenhum initialize. Gemini erro de novo.
+- Diagnóstico comparativo com o **Gemini Multichat Connector** (funciona no
+  mesmo Gemini): ele NÃO entra pelo ts.net — usa relay fino
+  `mcf-multichat-mcp-predix-ai-br.vercel.app` porque o Gemini recusa app MCP
+  novo no domínio ts.net do Funnel (lição 2026-12-17). Além disso: GET SSE
+  com `: conectado` sem header Connection, HEAD 200/DELETE 204, PRM e AS
+  discovery separados, WWW-Authenticate com scope, initialize SEM
+  `instructions` (Gemini aborta em silêncio se vier), capabilities
+  `{"tools":{}}`, annotations só readOnly/destructive, `iss` no redirect.
+- 0.2.2 iguala esse comportamento + reconhece `X-MCF-Public-Host`
+  (allowlist `mcf-computer-bridge*.vercel.app`) para issuer/endpoints.
+  Suíte **31/31**.
+- Relay novo: projeto Vercel `mcf-computer-bridge` (predix-ai-br, SSO
+  desligado) repassando para o Funnel `/mcf-bridge`; código em
+  `bridges/mcf-computer-bridge/relay/`. URL no Gemini:
+  `https://mcf-computer-bridge-predix-ai-br.vercel.app/mcp` com ID
+  `mcf-gemini` + chave secreta (nunca vazios).
+- Deploy Windows: backup 0.2.1, só MCP 8842 reiniciado, REST 8841 e
+  tokens/segredo preservados. Reprodução completa VIA RELAY: authorize
+  iss=vercel.app, token 200 expires_in 3600 + refresh, initialize 200 sem
+  instructions, tools/list 4 ferramentas, HEAD 200. Chave secreta
+  recolocada na área de transferência para a nova tentativa (3/3).

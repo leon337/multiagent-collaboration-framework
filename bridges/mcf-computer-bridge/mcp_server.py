@@ -30,7 +30,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlparse
 
-VERSION = "0.2.1"
+VERSION = "0.2.2"
 SERVICE = "mcf-computer-bridge"
 PREFIX = "/mcf-bridge"
 PORT = int(os.environ.get("MCF_BRIDGE_PORT", "8842"))
@@ -156,28 +156,24 @@ TOOLS = [
          "cwd": {"type": "string", "description": "Diretorio de trabalho dentro do perfil (opcional)"},
          "timeout": {"type": "integer", "description": "Segundos, max 300 (opcional)"}},
          "required": ["command"]},
-     "annotations": {"title": "Executar comando", "readOnlyHint": False,
-                     "destructiveHint": True, "openWorldHint": False}},
+     "annotations": {"readOnlyHint": False, "destructiveHint": True}},
     {"name": "list_files",
      "description": "Lista um diretorio dentro do perfil do usuario (C:\\Users\\leo).",
      "inputSchema": {"type": "object", "properties": {
          "path": {"type": "string", "description": "Caminho absoluto ou relativo ao perfil"}},
          "required": ["path"]},
-     "annotations": {"title": "Listar arquivos", "readOnlyHint": True,
-                     "destructiveHint": False, "openWorldHint": False}},
+     "annotations": {"readOnlyHint": True, "destructiveHint": False}},
     {"name": "read_file",
      "description": "Le um arquivo de texto dentro do perfil do usuario (max 1 MB).",
      "inputSchema": {"type": "object", "properties": {
          "path": {"type": "string"}}, "required": ["path"]},
-     "annotations": {"title": "Ler arquivo", "readOnlyHint": True,
-                     "destructiveHint": False, "openWorldHint": False}},
+     "annotations": {"readOnlyHint": True, "destructiveHint": False}},
     {"name": "write_file",
      "description": "Escreve um arquivo de texto dentro do perfil do usuario (cria diretorios).",
      "inputSchema": {"type": "object", "properties": {
          "path": {"type": "string"}, "content": {"type": "string"}},
          "required": ["path", "content"]},
-     "annotations": {"title": "Escrever arquivo", "readOnlyHint": False,
-                     "destructiveHint": True, "openWorldHint": False}},
+     "annotations": {"readOnlyHint": False, "destructiveHint": True}},
 ]
 
 
@@ -299,6 +295,19 @@ class Handler(BaseHTTPRequestHandler):
                 return agent
         return None
 
+    def public_base(self):
+        # Relay Vercel (dominio vercel.app): Gemini recusa app novo no
+        # ts.net do Funnel (licao Multichat 2026-12-17). Host allowlist.
+        host = self.headers.get("X-MCF-Public-Host", "").strip().lower()
+        if re.fullmatch(r"mcf-computer-bridge[a-z0-9-]*\.vercel\.app", host):
+            return "https://" + host
+        return PUBLIC_URL
+
+    def www_authenticate(self):
+        return ('Bearer ' + 'resource_' + 'metadata="%s/.well-known/'
+                'oauth-protected-resource/mcp", scope="mcp"'
+                % self.public_base())
+
     def bearer_agent(self):
         header = self.headers.get("Authorization", "")
         if header.startswith("Bearer "):
@@ -312,26 +321,37 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, {"ok": True, "service": SERVICE,
                                  "version": VERSION,
                                  "device": socket.gethostname()})
-        elif path in ("/.well-known/oauth-authorization-server",
-                      "/.well-known/oauth-protected-resource",
+        elif path in ("/.well-known/oauth-protected-resource",
                       "/.well-known/oauth-protected-resource/mcp",
-                      "/.well-known/openid-configuration"):
+                      "/.well-known/oauth-protected-resource"
+                      "/mcf-bridge/mcp"):
+            base = self.public_base()
             self.send_json(200, {
-                "issuer": PUBLIC_URL,
-                "authorization_endpoint": PUBLIC_URL + "/oauth/authorize",
-                "token_endpoint": PUBLIC_URL + "/oauth/token",
-                "registration_endpoint": PUBLIC_URL + "/oauth/register",
-                "response_types_supported": ["code"],
-                "grant_types_supported": ["authorization_code", "refresh_token"],
-                "code_challenge_methods_supported": ["S256"],
-                "token_endpoint_auth_methods_supported": ["none", "client_secret_post", "client_secret_basic"],
+                "resource": base + "/mcp",
+                "authorization_servers": [base],
                 "scopes_supported": ["mcp"],
-                "resource": PUBLIC_URL + "/mcp",
-                "authorization_servers": [PUBLIC_URL],
                 "bearer_methods_supported": ["header"],
-                "subject_types_supported": ["public"],
-                "id_token_signing_alg_values_supported": ["none"],
-                "claims_supported": ["sub"],
+                "resource_name": "MCF Computer Bridge do Leandro",
+            })
+        elif path in ("/.well-known/oauth-authorization-server",
+                      "/.well-known/oauth-authorization-server/mcp",
+                      "/.well-known/oauth-authorization-server/mcf-bridge",
+                      "/.well-known/openid-configuration",
+                      "/.well-known/openid-configuration/mcp"):
+            base = self.public_base()
+            self.send_json(200, {
+                "issuer": base,
+                "authorization_endpoint": base + "/oauth/authorize",
+                "token_endpoint": base + "/oauth/token",
+                "registration_endpoint": base + "/oauth/register",
+                "authorization_response_iss_parameter_supported": True,
+                "response_types_supported": ["code"],
+                "grant_types_supported": ["authorization_code",
+                                          "refresh_token"],
+                "code_challenge_methods_supported": ["S256"],
+                "token_endpoint_auth_methods_supported":
+                    ["none", "client_secret_post", "client_secret_basic"],
+                "scopes_supported": ["mcp"],
             })
         elif path == "/oauth/authorize":
             self.authorize_form()
@@ -363,7 +383,7 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
 <p><label>Token do agente<br>
 <input type="password" name="token" size="48" autocomplete="off"></label></p>
 <p><button type="submit">Autorizar</button></p></form></body></html>""" % (
-            html.escape(socket.gethostname()), err, PREFIX,
+            html.escape(socket.gethostname()), err, self.public_base(),
             get("client_id"), get("redirect_uri"), get("state"),
             get("code_challenge"), get("code_challenge_method"),
             get("scope"), options))
@@ -435,7 +455,8 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
                (form.get("scope", "") or "-"))[:120])
         sep = "&" if "?" in redirect else "?"
         location = redirect + sep + urlencode(
-            {"code": code, "state": form.get("state", "")})
+            {"code": code, "state": form.get("state", ""),
+             "iss": self.public_base()})
         self.send_response(302)
         self.send_header("Location", location)
         self.send_header("Content-Length", "0")
@@ -513,26 +534,54 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
         else:
             self.send_json(400, {"error": "unsupported_grant_type"})
 
+    def unauthorized_mcp(self, action):
+        audit("unknown", action, 401,
+              self.headers.get("User-Agent", "")[:120])
+        self.send_json(401, {"jsonrpc": "2.0", "id": None, "error": {
+            "code": -32001, "message": "unauthorized"}},
+            {"WWW-Authenticate": self.www_authenticate()})
+
+    def do_HEAD(self):
+        if self.path_only() != "/mcp":
+            self.send_response(404); self.send_header("Content-Length", "0")
+            self.end_headers(); return
+        if not self.bearer_agent():
+            self.unauthorized_mcp("mcp_head"); return
+        self.send_response(200)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def do_DELETE(self):
+        if self.path_only() != "/mcp":
+            self.send_json(404, {"error": "not found"}); return
+        if not self.bearer_agent():
+            self.unauthorized_mcp("mcp_delete"); return
+        self.send_response(204)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def handle_mcp_get(self):
-        # Streamable HTTP: stream SSE no GET e opcional. O cliente do
-        # Google abria o SSE apos o token e nunca mandava initialize
-        # (prova #657 2026-12-19, 0.2.0); 405 autenticado faz o cliente
-        # seguir para o initialize via POST.
+        # Igual ao Gemini Multichat Connector (provado no Gemini):
+        # GET autenticado abre SSE com comentario inicial e ping a
+        # cada 15s, sem header Connection. 405 tambem abortava.
         agent = self.bearer_agent()
         if not agent:
-            audit("unknown", "mcp_get", 401,
-                  self.headers.get("User-Agent", "")[:120])
-            self.send_json(401, {"jsonrpc": "2.0", "id": None, "error": {
-                "code": -32001, "message": "unauthorized"}},
-                {"WWW-Authenticate":
-                 'Bearer resource_metadata="%s/.well-known/oauth-protected-resource"'
-                 % PUBLIC_URL})
-            return
-        audit(agent, "mcp_get_405", 405,
+            self.unauthorized_mcp("mcp_get"); return
+        audit(agent, "mcp_get_sse", 200,
               self.headers.get("User-Agent", "")[:120])
-        self.send_json(405, {"jsonrpc": "2.0", "id": None, "error": {
-            "code": -32000,
-            "message": "GET not supported; use POST"}}, {"Allow": "POST"})
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        try:
+            self.wfile.write(b": conectado\n\n"); self.wfile.flush()
+            for _ in range(40):
+                time.sleep(15)
+                self.wfile.write(b": ping\n\n"); self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
 
     def handle_mcp(self):
         agent = self.bearer_agent()
@@ -566,16 +615,12 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
         if method == "initialize":
             audit(agent, "initialize", 200,
                   str((params.get("clientInfo") or {}).get("name", ""))[:80])
-            result({"protocolVersion": (params.get("protocolVersion")
-                        if params.get("protocolVersion") in
-                        ("2024-11-05", "2025-03-26", "2025-06-18",
-                         "2025-11-25") else "2025-06-18"),
-                    "capabilities": {"tools": {"listChanged": False}},
-                    "serverInfo": {"name": SERVICE, "version": VERSION},
-                    "instructions": "Bridge MCP do computador do Leandro "
-                    "(%s). Ferramentas: exec, list_files, read_file, "
-                    "write_file. Voce esta autenticado como agente '%s'."
-                    % (socket.gethostname(), agent)})
+            # SEM "instructions": Gemini aborta em silencio se vier
+            # (licao Multichat/Browser Connector ao vivo).
+            result({"protocolVersion": params.get("protocolVersion")
+                    or "2025-06-18",
+                    "capabilities": {"tools": {}},
+                    "serverInfo": {"name": SERVICE, "version": VERSION}})
         elif method == "ping":
             result({})
         elif method == "tools/list":

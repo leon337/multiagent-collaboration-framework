@@ -1,0 +1,1 @@
+{"rewrites":[{"destination":"/api/index.mjs","source":"/(.*)"}]}
