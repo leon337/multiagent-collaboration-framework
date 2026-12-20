@@ -126,3 +126,44 @@ Decisão de Leandro (voz, 22:10 -03): "Primeiro o de 256 para depois migrar o Sa
 ### Pergunta restante
 
 - Conta do Google Drive do backup da Fase 1: trocar a conexão para leonpcsn@gmail.com (muda a conta de todos os usos do Drive no conector) ou usar potiguaradm23@gmail.com, já conectada? Decisão de Leandro, pendente.
+
+## Evidências 2026-12-19 22:11 -03 — inventário somente leitura + conector Drive leonpcsn
+
+### Boot no SSD do MCF e inventário de discos (somente leitura)
+
+Leandro reiniciou e está no SSD do MCF (Samsung, Linux principal). Acesso provado via atlas-bridge (`exec`, hostname `leo-N43SM`). Inventário somente leitura:
+
+| Disco | Partição | Tamanho | Tipo/montagem |
+|---|---|---|---|
+| `sda` 119,2G (Samsung) | `sda1` | 1M | — |
+| | `sda2` | 513M | vfat `/boot/efi` |
+| | `sda3` | 118,7G | ext4 `/` — 106G usados, 4,7G livres, 96% |
+| `sdb` 238,5G (256GB) | `sdb1` | 100M | vfat (EFI Windows) |
+| | `sdb2` | 16M | MSR |
+| | `sdb3` | 99,4G | NTFS (Windows) |
+| | `sdb4` | 540M | NTFS (recovery) |
+| | `sdb5` | 138,5G | ext4 (Linux dual boot) |
+
+- RAM 15Gi, 8,2Gi usados, 7,3Gi disponíveis; swap 2,0Gi com 0 usado (boot fresco) — contraste com o swap cheio dos dias anteriores reforça a hipótese de pressão de memória acumulada, a medir no baseline.
+- Sem `rclone` e sem `googleapiclient` instalados no leo-N43SM (relevante para a rota de backup abaixo).
+- Leitura para o plano: o backup da Fase 1 cobre `sdb3` (Windows, 99,4G) e `sdb5` (Linux, 138,5G) — inventário de arquivos/projetos ainda pendente; tamanhos de partição não são tamanhos de backup.
+
+### Conector personalizado Drive leonpcsn — tentativa recusada (evidência/lição)
+
+Leandro propôs criar um conector personalizado para o Google Drive da conta leonpcsn@gmail.com, coexistindo com o conector oficial conectado a potiguaradm23@gmail.com. Atlas tentou `credentials.request_api_access` (provider `google-drive-leonpcsn`, OAuth2 authorization code, escopos `drive.file` + `drive.metadata.readonly`, host `www.googleapis.com`) e o Muse recusou:
+
+> token_url is on a host outside issuer_domain. A provider whose OAuth endpoints span domains cannot be set up here
+
+Causa: os endpoints oficiais do Google ficam em domínios diferentes — authorize em `accounts.google.com`, token em `oauth2.googleapis.com`. **Lição:** conector personalizado do Muse não serve para OAuth do Google; não repetir a tentativa por essa rota.
+
+### Rota alternativa proposta (aguardando aprovação de Leandro — nada criado ainda)
+
+Conector local no leo-N43SM, coexistindo com o oficial potiguaradm23:
+
+- Helper próprio (stdlib, sem dependências) ou `rclone`, rodando no computador de Leandro.
+- Cliente OAuth criado no Google Cloud (projeto existente `our-rock-308910` na conta leonpcsn, a confirmar), Drive API habilitada, consentimento de Leandro como leonpcsn.
+- Token guardado localmente com permissão 600, fora de repositório e de chat; nunca em claro em documento.
+- Escopos mínimos: `drive.file` + `drive.metadata.readonly`.
+- Comandos: quota, listagem, upload resumível, verificação por hash (manifesto da Fase 1).
+- Passo de Leandro: login/consentimento Google. Atlas conduz o restante no computador dele.
+- Estado: **aguardando aprovação dele para iniciar o setup**; a pergunta da conta do backup passa a ser "conector local leonpcsn (esta rota) vs. conta potiguaradm23 já conectada".
