@@ -1,6 +1,6 @@
 # MCF Computer Bridge — bridge própria MCP para Gemini, ChatGPT e Claude (#657)
 
-**Estado em 2026-12-19 ~21:25 -03:** Claude (1/3) e ChatGPT (2/3) provados; Gemini falhou também na 0.2.0 e a bridge 0.2.1 foi implantada no Windows, aguardando preencher ID+chave secreta no Gemini e colar o token no consentimento.
+**Estado em 2026-12-19 ~21:39 -03: PROVA CONCLUÍDA 3/3** — Claude, ChatGPT e Gemini acessaram o Windows pela bridge própria, sem RDC (detalhes ao final). Próximos passos por ordem do Leandro: revisão de segurança + oráculo Kaggle.
 
 ## Origem e ordem do Leandro
 Voz, 2026-12-19 ~17:54: criar bridge própria para os três modelos acessarem direto o computador, sem Remote Desktop Commander (pago/freemium com cota). **Primeiro fazer funcionar e provar o acesso nos três; depois revisar segurança a fundo.** Oráculo Kaggle registrado como etapa pós-prova (Leandro questionou a consulta sem Linux e mandou provar primeiro). Mínimo inegociável no MVP: token próprio revogável por agente, auditoria, kill switch visível, nenhum segredo em chat/log/GitHub.
@@ -69,3 +69,32 @@ Versionado neste PR em `bridges/mcf-computer-bridge/` (mesmos arquivos implantad
   iss=vercel.app, token 200 expires_in 3600 + refresh, initialize 200 sem
   instructions, tools/list 4 ferramentas, HEAD 200. Chave secreta
   recolocada na área de transferência para a nova tentativa (3/3).
+
+## Prova concluída — 3/3 (2026-12-19)
+
+Aceite de prova da missão **concluído**: os três agentes acessaram o
+Windows do Leandro pela MCF Computer Bridge própria, sem Remote Desktop
+Commander.
+
+| Agente | Hora (-03) | Rota | Evidência |
+|---|---|---|---|
+| Claude | ~18:02 | Funnel ts.net, chave de API | `hostname` → `DESKTOP-35K3NOM`; `whoami` → `desktop-35k3nom\leo`; `list_files` em `C:\Users\leo` OK |
+| ChatGPT | ~18:24 | Funnel ts.net, OAuth manual (cliente `mcf-chatgpt`, PKCE S256) | mesmas saídas; `list_files` 53 entradas |
+| Gemini | ~21:37–21:39 | Relay `https://mcf-computer-bridge-predix-ai-br.vercel.app/mcp`, cliente `mcf-gemini` + chave secreta | app "Mcf Computer Bridge" conectado, permissões Permitir nas 4 ferramentas, `exec hostname;whoami` → `DESKTOP-35K3NOM` / `desktop-35k3nom\leo`, `list_files` em `C:\Users\leo` 58 itens |
+
+Estado final: bridge **0.2.2** no Windows (MCP 8842, kill switch visível,
+autostart no logon, REST 8841 intacto), relay fino Vercel (predix-ai-br)
+para o Gemini — o Gemini recusa app MCP personalizado novo no domínio
+ts.net do Funnel. Regra registrada (AGENTS.md): no Gemini, sempre
+preencher ID do cliente OAuth + chave secreta do cliente OAuth, nunca
+vazios confiando em DCR. Tokens/segredo somente no Windows, ACL do
+usuário, valores nunca expostos; auditoria por agente sem segredos.
+
+## Próximos passos pós-prova (ordem do Leandro)
+
+1. **Revisão de segurança** da bridge (exposição Funnel/relay, rotação e
+   revogação de tokens/segredo, escopos por agente, allowlist, auditoria,
+   rate limit, kill switch, autostart, OAuth discovery/DCR).
+2. **Oráculo Kaggle** sobre a arquitetura, após a prova.
+3. Decidir destino do Remote Desktop Commander (fallback ou aposentadoria
+   para Gemini/ChatGPT/Claude) e merge do PR #658 pelo gate aplicável.
