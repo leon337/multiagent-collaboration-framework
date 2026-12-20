@@ -1,21 +1,29 @@
 #!/usr/bin/env python3
-"""MCF Computer Bridge (MVP, missao #657) - MCP Streamable HTTP, somente stdlib.
+"""MCF Computer Bridge (missao #657) - MCP Streamable HTTP, somente stdlib.
 
 Gemini/ChatGPT/Claude acessam o computador direto, sem Remote Desktop
 Commander. Processo irmao do atlas-bridge-windows (REST 8841 nao e tocado):
 bind 127.0.0.1:8842, exposicao publica somente via Tailscale Funnel
-(mount /mcf-bridge). Janela visivel = kill switch.
+(mount /mcf-bridge) e relay Vercel (Gemini). Janela visivel = kill switch.
 
 Auth: token proprio revogavel por agente (mcp_tokens.json, gerado no
 primeiro start, nunca impresso). Claude usa header Bearer estatico;
-ChatGPT usa OAuth 2.1 (DCR + PKCE); Gemini usa cliente pre-registrado
-"mcf-gemini" com client_secret (campos ID + chave secreta nas
-Configuracoes avancadas do Gemini - nunca deixar vazios, regra do
-Leandro 2026-12-19) alem do DCR. A tela de consentimento pede o token
-do agente escolhido. Auditoria em mcp_audit.jsonl sem
-segredos e sem conteudo de arquivos.
+ChatGPT usa OAuth 2.1 (cliente manual "mcf-chatgpt" ou DCR, PKCE S256
+obrigatorio); Gemini usa cliente pre-registrado "mcf-gemini" com
+client_secret (campos ID + chave secreta nas Configuracoes avancadas do
+Gemini - nunca deixar vazios, regra do Leandro 2026-12-19). A tela de
+consentimento mostra cliente, destino do redirect e escopo, e pede o
+token do agente vinculado ao cliente. Auditoria em mcp_audit.jsonl sem
+segredos e sem conteudo de arquivos, com rotacao.
+
+Limite honesto: `exec` roda como o usuario do Windows; allowlist/denylist
+das ferramentas de arquivo protegem contra agente confuso, nao sao
+fronteira de privilegio contra quem ja tem exec. Fronteira real (usuario
+Windows dedicado) e decisao R2 registrada na issue #657.
 """
 import base64
+import difflib
+import fnmatch
 import hashlib
 import hmac
 import html
@@ -25,12 +33,14 @@ import re
 import secrets
 import socket
 import subprocess
+import tempfile
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlparse
 
-VERSION = "0.2.2"
+VERSION = "0.2.3"
 SERVICE = "mcf-computer-bridge"
 PREFIX = "/mcf-bridge"
 PORT = int(os.environ.get("MCF_BRIDGE_PORT", "8842"))
@@ -38,20 +48,46 @@ BASE_DIR = Path(os.environ.get("MCF_BRIDGE_HOME", Path(__file__).resolve().paren
 PUBLIC_URL = os.environ.get(
     "MCF_BRIDGE_PUBLIC_URL",
     "https://desktop-35k3nom.tail582305.ts.net" + PREFIX).rstrip("/")
+# Host publico exato do relay (antes: qualquer mcf-computer-bridge*.vercel.app).
+RELAY_HOST = "mcf-computer-bridge-predix-ai-br.vercel.app"
 ALLOW_ROOT = Path(os.environ.get("MCF_BRIDGE_ROOT", Path.home())).resolve()
 TOKENS_FILE = BASE_DIR / "mcp_tokens.json"
 CLIENTS_FILE = BASE_DIR / "mcp_oauth_clients.json"
 REFRESH_FILE = BASE_DIR / "mcp_oauth_refresh.json"
+SCOPES_FILE = BASE_DIR / "mcp_scopes.json"
 AUDIT_FILE = BASE_DIR / "mcp_audit.jsonl"
 AGENTS = ["claude", "chatgpt", "gemini"]
-# Cliente OAuth pre-registrado do Gemini: ID fixo + segredo gerado e
-# guardado so no mcp_tokens.json local (nunca impresso/commitado).
-PRE_REGISTERED_CLIENTS = {"mcf-gemini": "gemini"}
+# Clientes OAuth conhecidos (obrigatorios: client_id desconhecido e
+# recusado). mcf-gemini exige client_secret; mcf-chatgpt e o cliente
+# manual provado em 2026-12-19 (sem segredo, PKCE S256 obrigatorio).
+# Redirects por prefixo de dominio oficial: o valor exato do ChatGPT
+# nao foi registrado na prova (incerteza registrada na issue #657);
+# Gemini usa oauth-redirect.googleusercontent.com/r/ e /a/.
+KNOWN_CLIENTS = {
+    "mcf-gemini": {"agent": "gemini", "secret": True, "redirect_prefixes": [
+        "https://oauth-redirect.googleusercontent.com/r/",
+        "https://oauth-redirect.googleusercontent.com/a/",
+    ]},
+    "mcf-chatgpt": {"agent": "chatgpt", "secret": False,
+                    "redirect_prefixes": [
+                        "https://chatgpt.com/",
+                        "https://chat.openai.com/",
+                    ]},
+}
 CLIENT_SECRET_KEY = "mcf-gemini_client_secret"
 MAX_BODY = 6 * 1024 * 1024
 MAX_READ = 1024 * 1024
+MAX_WRITE = 2 * 1024 * 1024
 MAX_OUTPUT = 200_000
+MAX_CLIENTS = 50
+CLIENT_TTL = 90 * 24 * 3600
+AUDIT_MAX = 5 * 1024 * 1024
 IS_WINDOWS = os.name == "nt"
+_JSON_LOCK = threading.Lock()
+_AUDIT_LOCK = threading.Lock()
+_RATE_LOCK = threading.Lock()
+_RATE = {}  # chave -> [timestamps]
+_THREAD_SEM = threading.BoundedSemaphore(32)
 
 BLOCKED = [
     (r"(^|[;|&]\s*)format(\.com|\.exe)?\s+[a-z]:", "format <drive>:"),
@@ -72,6 +108,20 @@ BLOCKED = [
     (r"\brm\s+-[a-z]*r[a-z]*\s+/(\s|$)", "rm -r /"),
 ]
 BLOCKED_RE = [(re.compile(p, re.IGNORECASE), n) for p, n in BLOCKED]
+
+# Denylist canonica (caminho resolvido, case-insensitive): mesmo dentro
+# da allowlist, ferramentas de arquivo/busca nao tocam nestes caminhos.
+DENY_PARTS = {".ssh", ".aws", ".gnupg", ".azure", ".kube"}
+DENY_SEQUENCES = [
+    ("microsoft", "windows", "start menu", "programs", "startup"),
+    ("google", "chrome", "user data"),
+    ("bravesoftware", "brave-browser", "user data"),
+    ("microsoft", "edge", "user data"),
+    ("mozilla", "firefox", "profiles"),
+]
+DENY_NAMES = {"token.txt", "mcp_tokens.json", "mcp_oauth_clients.json",
+              "mcp_oauth_refresh.json", "mcp_scopes.json",
+              "mcp_audit.jsonl"}
 
 
 def restrict_file(path):
@@ -95,8 +145,35 @@ def load_json(path, default):
 
 
 def save_json(path, obj):
-    path.write_text(json.dumps(obj, indent=2), encoding="utf-8")
+    """Escrita atomica (temp no mesmo diretorio + os.replace) com lock."""
+    with _JSON_LOCK:
+        fd, tmp = tempfile.mkstemp(dir=str(path.parent), suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                json.dump(obj, fh, indent=2)
+            os.replace(tmp, path)
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
     restrict_file(path)
+
+
+def atomic_write_bytes(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def load_tokens():
@@ -112,21 +189,66 @@ def load_tokens():
     if changed:
         save_json(TOKENS_FILE, tokens)
         print("Tokens por agente gerados/atualizados em %s (valores nao impressos)." % TOKENS_FILE)
+    # Reafirma ACL (icacls/chmod) dos arquivos de segredo a cada start.
+    for f in (TOKENS_FILE, CLIENTS_FILE, REFRESH_FILE, SCOPES_FILE):
+        if f.exists():
+            restrict_file(f)
     return tokens
 
 
 TOKENS = load_tokens()
-CODES = {}  # code -> {agent, client_id, redirect_uri, challenge, exp}
+CODES = {}  # code -> {agent, client_id, redirect_uri, challenge, scope, exp}
+_CODES_LOCK = threading.Lock()
+
+_SECRET_PATTERNS = [
+    re.compile(r"(?i)\b(bearer)\s+\S+"),
+    re.compile(r"(?i)\b(token|password|passwd|secret|api[_-]?key|"
+               r"client_secret|authorization)\s*[:=]\s*\S+"),
+]
+
+
+def redact(text):
+    out = str(text)
+    for value in TOKENS.values():
+        if value and value in out:
+            out = out.replace(value, "[redacted]")
+    for rx in _SECRET_PATTERNS:
+        out = rx.sub(lambda m: m.group(1) + "=[redacted]"
+                     if "=" not in m.group(0) and ":" not in m.group(0)
+                     else re.split(r"[:=]", m.group(0))[0] + "=[redacted]",
+                     out)
+    return out
 
 
 def audit(agent, action, status, detail=""):
     entry = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "agent": agent,
-             "action": action, "status": status, "detail": str(detail)[:500]}
-    try:
-        with AUDIT_FILE.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
-    except OSError:
-        pass
+             "action": action, "status": status,
+             "detail": redact(detail)[:500]}
+    with _AUDIT_LOCK:
+        try:
+            if AUDIT_FILE.exists() and AUDIT_FILE.stat().st_size > AUDIT_MAX:
+                for i in (2, 1):
+                    src = AUDIT_FILE.with_suffix(".jsonl.%d" % i)
+                    if src.exists():
+                        os.replace(src, AUDIT_FILE.with_suffix(
+                            ".jsonl.%d" % (i + 1)))
+                os.replace(AUDIT_FILE, AUDIT_FILE.with_suffix(".jsonl.1"))
+            with AUDIT_FILE.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+
+
+def rate_limited(key, limit, window=60):
+    now = time.time()
+    with _RATE_LOCK:
+        hits = [t for t in _RATE.get(key, []) if now - t < window]
+        hits.append(now)
+        _RATE[key] = hits
+        if len(_RATE) > 4096:  # poda grosseira anti-crescimento
+            _RATE.clear()
+            _RATE[key] = hits
+        return len(hits) > limit
 
 
 def resolve_in_allowlist(raw):
@@ -141,6 +263,41 @@ def resolve_in_allowlist(raw):
     return p
 
 
+def denied_reason(path):
+    """Denylist por caminho resolvido, case-insensitive."""
+    parts = [part.lower() for part in path.parts]
+    if path.name.lower() in DENY_NAMES or \
+            re.fullmatch(r"mcp_.*\.(json|jsonl)(\.\d+)?", path.name.lower()):
+        return "arquivo interno da bridge"
+    if any(part in DENY_PARTS for part in parts):
+        return "diretorio de credenciais"
+    for seq in DENY_SEQUENCES:
+        n = len(seq)
+        if any(tuple(parts[i:i + n]) == seq
+               for i in range(len(parts) - n + 1)):
+            return "caminho sensivel (startup/perfil de navegador)"
+    try:
+        base = BASE_DIR.resolve()
+    except OSError:
+        base = BASE_DIR
+    if base != ALLOW_ROOT and (path == base or base in path.parents):
+        return "pasta da bridge"
+    return None
+
+
+def resolve_allowed(raw, agent, action):
+    """resolve + denylist, auditando toda negacao."""
+    target = resolve_in_allowlist(raw)
+    if target is None:
+        audit(agent, action, 403, "fora da allowlist: %s" % raw)
+        return None, "path outside allowlist"
+    reason = denied_reason(target)
+    if reason:
+        audit(agent, action, 403, "denylist (%s): %s" % (reason, target))
+        return None, "path denied: " + reason
+    return target, None
+
+
 def blocked_reason(command):
     for rx, name in BLOCKED_RE:
         if rx.search(command):
@@ -148,33 +305,57 @@ def blocked_reason(command):
     return None
 
 
+def agent_scopes(agent):
+    """Escopo por agente (mecanismo): mcp_scopes.json opcional mapeia
+    agente -> lista de ferramentas ou '*'. Default: tudo (os 3 agentes
+    mantem acesso total; tirar exec de alguem e decisao R2 do Leandro)."""
+    scopes = load_json(SCOPES_FILE, {})
+    allowed = scopes.get(agent, "*") if isinstance(scopes, dict) else "*"
+    if allowed == "*":
+        return None  # tudo
+    if isinstance(allowed, list):
+        return {str(x) for x in allowed}
+    return set()
+
+
+def _tool(name, description, properties, required, read_only):
+    return {"name": name, "description": description,
+            "inputSchema": {"type": "object", "properties": properties,
+                            "required": required},
+            "annotations": {"readOnlyHint": read_only,
+                            "destructiveHint": not read_only}}
+
+
 TOOLS = [
-    {"name": "exec",
-     "description": "Executa comando PowerShell no computador do Leandro (Windows) e retorna stdout/stderr/codigo. Use para hostname, whoami, git, builds e automacao local.",
-     "inputSchema": {"type": "object", "properties": {
-         "command": {"type": "string"},
-         "cwd": {"type": "string", "description": "Diretorio de trabalho dentro do perfil (opcional)"},
-         "timeout": {"type": "integer", "description": "Segundos, max 300 (opcional)"}},
-         "required": ["command"]},
-     "annotations": {"readOnlyHint": False, "destructiveHint": True}},
-    {"name": "list_files",
-     "description": "Lista um diretorio dentro do perfil do usuario (C:\\Users\\leo).",
-     "inputSchema": {"type": "object", "properties": {
-         "path": {"type": "string", "description": "Caminho absoluto ou relativo ao perfil"}},
-         "required": ["path"]},
-     "annotations": {"readOnlyHint": True, "destructiveHint": False}},
-    {"name": "read_file",
-     "description": "Le um arquivo de texto dentro do perfil do usuario (max 1 MB).",
-     "inputSchema": {"type": "object", "properties": {
-         "path": {"type": "string"}}, "required": ["path"]},
-     "annotations": {"readOnlyHint": True, "destructiveHint": False}},
-    {"name": "write_file",
-     "description": "Escreve um arquivo de texto dentro do perfil do usuario (cria diretorios).",
-     "inputSchema": {"type": "object", "properties": {
-         "path": {"type": "string"}, "content": {"type": "string"}},
-         "required": ["path", "content"]},
-     "annotations": {"readOnlyHint": False, "destructiveHint": True}},
+    _tool("exec",
+          "Executa comando PowerShell no computador do Leandro (Windows) e retorna stdout/stderr/codigo. Use para hostname, whoami, git, builds e automacao local.",
+          {"command": {"type": "string"},
+           "cwd": {"type": "string", "description": "Diretorio de trabalho dentro do perfil (opcional)"},
+           "timeout": {"type": "integer", "description": "Segundos, max 300 (opcional)"}},
+          ["command"], False),
+    _tool("list_files",
+          "Lista um diretorio dentro do perfil do usuario (C:\\Users\\leo).",
+          {"path": {"type": "string", "description": "Caminho absoluto ou relativo ao perfil"}},
+          ["path"], True),
+    _tool("read_file",
+          "Le um arquivo de texto dentro do perfil do usuario (max 1 MB).",
+          {"path": {"type": "string"}}, ["path"], True),
+    _tool("write_file",
+          "Escreve um arquivo de texto dentro do perfil do usuario (cria diretorios).",
+          {"path": {"type": "string"}, "content": {"type": "string"}},
+          ["path", "content"], False),
 ]
+
+
+def _kill_tree(pid):
+    try:
+        if IS_WINDOWS:
+            subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"],
+                           capture_output=True, timeout=15)
+        else:
+            os.killpg(os.getpgid(pid), 9)
+    except Exception:
+        pass
 
 
 def tool_exec(agent, args):
@@ -187,9 +368,9 @@ def tool_exec(agent, args):
         return "blocked pattern: " + reason, True
     cwd = ALLOW_ROOT
     if args.get("cwd"):
-        cwd = resolve_in_allowlist(args["cwd"])
-        if cwd is None or not cwd.is_dir():
-            return "cwd outside allowlist", True
+        cwd, err = resolve_allowed(args["cwd"], agent, "exec")
+        if err or not cwd.is_dir():
+            return err or "cwd outside allowlist", True
     try:
         timeout = min(max(int(args.get("timeout", 60)), 1), 300)
     except (TypeError, ValueError):
@@ -197,21 +378,32 @@ def tool_exec(agent, args):
     argv = (["powershell.exe", "-NoProfile", "-NonInteractive",
              "-ExecutionPolicy", "Bypass", "-Command", command]
             if IS_WINDOWS else ["/bin/sh", "-c", command])
+    env = dict(os.environ, PYTHONUTF8="1", PYTHONUNBUFFERED="1")
+    proc = subprocess.Popen(argv, cwd=str(cwd), env=env,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            start_new_session=not IS_WINDOWS)
     try:
-        proc = subprocess.run(argv, cwd=str(cwd), capture_output=True,
-                              text=True, timeout=timeout)
-        out, err, rc = proc.stdout, proc.stderr, proc.returncode
+        out_b, err_b = proc.communicate(timeout=timeout)
+        rc = proc.returncode
     except subprocess.TimeoutExpired:
-        out, err, rc = "", "timeout after %ds" % timeout, -1
+        _kill_tree(proc.pid)  # mata a arvore, nao so o filho direto
+        try:
+            out_b, err_b = proc.communicate(timeout=10)
+        except Exception:
+            out_b, err_b = b"", b""
+        rc = -1
+        err_b = (err_b or b"") + ("timeout after %ds" % timeout).encode()
+    out = out_b.decode("utf-8", "replace")
+    err = err_b.decode("utf-8", "replace")
     audit(agent, "exec", 200, "rc=%s :: %s" % (rc, command))
     return json.dumps({"returncode": rc, "stdout": out[:MAX_OUTPUT],
                        "stderr": err[:MAX_OUTPUT]}, ensure_ascii=False), rc != 0
 
 
 def tool_list(agent, args):
-    target = resolve_in_allowlist(args.get("path", "."))
-    if target is None or not target.is_dir():
-        return "not a directory inside allowlist", True
+    target, err = resolve_allowed(args.get("path", "."), agent, "list_files")
+    if err or not target.is_dir():
+        return err or "not a directory inside allowlist", True
     entries = [{"name": c.name, "dir": c.is_dir(),
                 "size": c.stat().st_size if c.is_file() else None}
                for c in sorted(target.iterdir(), key=lambda p: p.name.lower())]
@@ -221,37 +413,62 @@ def tool_list(agent, args):
 
 
 def tool_read(agent, args):
-    target = resolve_in_allowlist(args.get("path", ""))
-    if target is None or not target.is_file():
-        return "not a file inside allowlist", True
-    if target.name in ("mcp_tokens.json", "token.txt"):
-        audit(agent, "read_file", 403, "token file")
-        return "token files are never readable through the bridge", True
-    data = target.read_bytes()[:MAX_READ]
+    target, err = resolve_allowed(args.get("path", ""), agent, "read_file")
+    if err or not target.is_file():
+        return err or "not a file inside allowlist", True
+    with target.open("rb") as fh:  # teto real: nao le o arquivo inteiro
+        data = fh.read(MAX_READ)
     audit(agent, "read_file", 200, "%s (%d bytes)" % (target, len(data)))
     return data.decode("utf-8", "replace"), False
 
 
 def tool_write(agent, args):
-    target = resolve_in_allowlist(args.get("path", ""))
+    target, err = resolve_allowed(args.get("path", ""), agent, "write_file")
     content = args.get("content")
-    if target is None or not isinstance(content, str):
-        return "path inside allowlist and content (string) required", True
-    if target.name in ("mcp_tokens.json", "token.txt"):
-        return "token files are never writable through the bridge", True
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(content, encoding="utf-8")
+    if err or not isinstance(content, str):
+        return err or "content (string) required", True
+    data = content.encode("utf-8")
+    if len(data) > MAX_WRITE:
+        audit(agent, "write_file", 413, str(target))
+        return "content exceeds %d bytes" % MAX_WRITE, True
+    atomic_write_bytes(target, data)
     audit(agent, "write_file", 200, "%s (%d chars)" % (target, len(content)))
-    return json.dumps({"path": str(target),
-                       "bytes": len(content.encode("utf-8"))}), False
+    return json.dumps({"path": str(target), "bytes": len(data)}), False
 
 
 TOOL_FNS = {"exec": tool_exec, "list_files": tool_list,
             "read_file": tool_read, "write_file": tool_write}
 
 
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 64
+
+    def process_request(self, request, client_address):
+        if not _THREAD_SEM.acquire(blocking=False):
+            try:
+                request.sendall(b"HTTP/1.1 503 Service Unavailable\r\n"
+                                b"Content-Length: 0\r\n\r\n")
+            except OSError:
+                pass
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            _THREAD_SEM.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            _THREAD_SEM.release()
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = SERVICE + "/" + VERSION
+    timeout = 60
 
     def log_message(self, fmt, *args):
         pass
@@ -264,11 +481,24 @@ class Handler(BaseHTTPRequestHandler):
             return path[len(PREFIX):]
         return path
 
+    def _security_headers(self, html_page=False):
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        if html_page:
+            self.send_header(
+                "Content-Security-Policy",
+                "default-src 'none'; style-src 'unsafe-inline'; "
+                "form-action 'self' https:; frame-ancestors 'none'; "
+                "base-uri 'none'")
+
     def send_json(self, status, obj, extra=None):
         data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
+        self._security_headers()
         for k, v in (extra or {}).items():
             self.send_header(k, v)
         self.end_headers()
@@ -279,32 +509,38 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
+        self._security_headers(html_page=True)
         self.end_headers()
         self.wfile.write(data)
 
     def read_raw(self):
-        length = int(self.headers.get("Content-Length") or 0)
-        if length > MAX_BODY:
+        """None = corpo invalido/grande demais (Content-Length validado)."""
+        raw_len = self.headers.get("Content-Length")
+        if raw_len is None:
+            return b""
+        try:
+            length = int(raw_len)
+        except ValueError:
+            return None
+        if length < 0 or length > MAX_BODY:
             return None
         return self.rfile.read(length) if length else b""
 
     def agent_for_token(self, token):
         for agent in AGENTS:
-            expected = TOKENS[agent]
-            if token and hmac.compare_digest(token, expected):
+            if token and hmac.compare_digest(token, TOKENS[agent]):
                 return agent
         return None
 
     def public_base(self):
-        # Relay Vercel (dominio vercel.app): Gemini recusa app novo no
-        # ts.net do Funnel (licao Multichat 2026-12-17). Host allowlist.
+        # Relay Vercel: host EXATO (antes qualquer subdominio parecido).
         host = self.headers.get("X-MCF-Public-Host", "").strip().lower()
-        if re.fullmatch(r"mcf-computer-bridge[a-z0-9-]*\.vercel\.app", host):
+        if host == RELAY_HOST:
             return "https://" + host
         return PUBLIC_URL
 
     def www_authenticate(self):
-        return ('Bearer ' + 'resource_' + 'metadata="%s/.well-known/'
+        return ('Bearer resource_metadata="%s/.well-known/'
                 'oauth-protected-resource/mcp", scope="mcp"'
                 % self.public_base())
 
@@ -314,13 +550,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.agent_for_token(header[7:].strip())
         return None
 
+    def client_ip(self):
+        return self.client_address[0] if self.client_address else "?"
+
     # -- GET -------------------------------------------------------------
     def do_GET(self):
         path = self.path_only()
         if path == "/health":
             self.send_json(200, {"ok": True, "service": SERVICE,
-                                 "version": VERSION,
-                                 "device": socket.gethostname()})
+                                 "version": VERSION})
         elif path in ("/.well-known/oauth-protected-resource",
                       "/.well-known/oauth-protected-resource/mcp",
                       "/.well-known/oauth-protected-resource"
@@ -360,18 +598,66 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.send_json(404, {"error": "not found"})
 
+    @staticmethod
+    def known_client(client_id):
+        """Cliente conhecido: pre-registrado ou DCR vigente. None se nao."""
+        if client_id in KNOWN_CLIENTS:
+            return dict(KNOWN_CLIENTS[client_id], dcr=False)
+        clients = load_json(CLIENTS_FILE, {})
+        client = clients.get(client_id)
+        if isinstance(client, dict) and \
+                time.time() - client.get("created", 0) < CLIENT_TTL:
+            return {"agent": None, "secret": False, "dcr": True,
+                    "redirect_uris": client.get("redirect_uris", []),
+                    "client_name": client.get("client_name", "")}
+        return None
+
+    @staticmethod
+    def redirect_allowed(client, redirect):
+        if not redirect or len(redirect) > 2048 or "#" in redirect:
+            return False
+        parsed = urlparse(redirect)
+        if parsed.scheme != "https" or not parsed.netloc:
+            return False
+        if client.get("dcr"):
+            return redirect in client.get("redirect_uris", [])
+        return any(redirect.startswith(p)
+                   for p in client.get("redirect_prefixes", []))
+
     def authorize_form(self, error=""):
         q = parse_qs(urlparse(self.path).query)
-        get = lambda k: html.escape(q.get(k, [""])[0], quote=True)
+        get = lambda k: q.get(k, [""])[0]
+        esc = lambda k: html.escape(get(k), quote=True)
+        client_id, redirect = get("client_id"), get("redirect_uri")
+        client = self.known_client(client_id)
+        if not error:
+            if client is None:
+                audit("oauth", "authorize_form", 400,
+                      "cliente desconhecido: %s" % client_id[:64])
+                error = "Cliente OAuth desconhecido. Recomece o fluxo no cliente."
+            elif not self.redirect_allowed(client, redirect):
+                audit("oauth", "authorize_form", 400,
+                      "redirect recusado p/ %s" % client_id[:64])
+                error = "redirect_uri nao permitido para este cliente."
+            elif not get("code_challenge") or \
+                    get("code_challenge_method") != "S256":
+                error = "PKCE S256 obrigatorio."
+        bound_agent = client.get("agent") if client else None
         options = "".join(
-            '<option value="%s">%s</option>' % (a, a) for a in AGENTS)
+            '<option value="%s"%s>%s</option>' % (
+                a, " selected" if a == bound_agent else "", a)
+            for a in AGENTS if not bound_agent or a == bound_agent)
         err = ('<p style="color:#b00">%s</p>' % html.escape(error)) if error else ""
+        dest = html.escape(urlparse(redirect).netloc or redirect)
         self.send_html(200, """<!doctype html><html lang="pt-BR"><head>
 <meta charset="utf-8"><title>MCF Computer Bridge</title></head>
 <body style="font-family:sans-serif;max-width:480px;margin:40px auto">
 <h2>MCF Computer Bridge</h2>
-<p>Autorizar acesso ao computador <b>%s</b>. Escolha o agente e cole o
-token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
+<p>Autorizar acesso ao computador <b>%s</b>.</p>
+<p>Cliente: <b>%s</b><br>Destino apos autorizar: <b>%s</b><br>
+Escopo: <b>%s</b> (ferramentas MCP: exec, arquivos, sessoes)</p>
+<p>Escolha o agente e cole o token dele (guardado so no Windows, em
+mcp_tokens.json). Confira a selecao do agente antes de confirmar.</p>%s
 <form method="post" action="%s/oauth/authorize">
 <input type="hidden" name="client_id" value="%s">
 <input type="hidden" name="redirect_uri" value="%s">
@@ -383,14 +669,21 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
 <p><label>Token do agente<br>
 <input type="password" name="token" size="48" autocomplete="off"></label></p>
 <p><button type="submit">Autorizar</button></p></form></body></html>""" % (
-            html.escape(socket.gethostname()), err, self.public_base(),
-            get("client_id"), get("redirect_uri"), get("state"),
-            get("code_challenge"), get("code_challenge_method"),
-            get("scope"), options))
+            html.escape(socket.gethostname()),
+            html.escape(client_id or "(nenhum)"), dest,
+            html.escape(get("scope") or "mcp"), err, self.public_base(),
+            esc("client_id"), esc("redirect_uri"), esc("state"),
+            esc("code_challenge"), esc("code_challenge_method"),
+            esc("scope"), options))
 
     # -- POST ------------------------------------------------------------
     def do_POST(self):
         path = self.path_only()
+        if path.startswith("/oauth/") and rate_limited(
+                "oauth:" + self.client_ip(), 60):
+            audit("oauth", path, 429, self.client_ip())
+            self.send_json(429, {"error": "rate_limited"})
+            return
         if path == "/mcp":
             self.handle_mcp()
         elif path == "/oauth/register":
@@ -404,55 +697,103 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
 
     def handle_register(self):
         raw = self.read_raw()
+        if raw is None:
+            self.send_json(413, {"error": "payload_too_large"})
+            return
         try:
             body = json.loads(raw.decode() or "{}")
         except Exception:
             body = {}
+        redirect_uris = body.get("redirect_uris")
+        valid = isinstance(redirect_uris, list) and 1 <= len(redirect_uris) <= 5
+        if valid:
+            for uri in redirect_uris:
+                if not isinstance(uri, str) or len(uri) > 2048 or "#" in uri:
+                    valid = False
+                    break
+                p = urlparse(uri)
+                if p.scheme == "https" and p.netloc:
+                    continue
+                if p.scheme == "http" and p.hostname in ("localhost", "127.0.0.1"):
+                    continue
+                valid = False
+                break
+        if not valid:
+            audit("oauth", "register", 400, "redirect_uris invalidos")
+            self.send_json(400, {"error": "invalid_redirect_uri"})
+            return
         clients = load_json(CLIENTS_FILE, {})
+        now = int(time.time())
+        clients = {k: v for k, v in clients.items()
+                   if isinstance(v, dict)
+                   and now - v.get("created", 0) < CLIENT_TTL}
+        if len(clients) >= MAX_CLIENTS:
+            audit("oauth", "register", 429, "teto de clientes DCR")
+            self.send_json(429, {"error": "too_many_clients"})
+            return
         client_id = secrets.token_urlsafe(16)
         clients[client_id] = {
             "client_name": str(body.get("client_name", ""))[:120],
-            "redirect_uris": body.get("redirect_uris", []),
-            "created": int(time.time())}
+            "redirect_uris": redirect_uris, "created": now}
         save_json(CLIENTS_FILE, clients)
         audit("oauth", "register", 201, clients[client_id]["client_name"])
         self.send_json(201, {"client_id": client_id,
                              "client_name": clients[client_id]["client_name"],
-                             "redirect_uris": clients[client_id]["redirect_uris"],
+                             "redirect_uris": redirect_uris,
                              "grant_types": ["authorization_code", "refresh_token"],
                              "response_types": ["code"],
                              "token_endpoint_auth_method": "none",
                              "scope": str(body.get("scope", "mcp"))[:120],
-                             "client_id_issued_at": int(time.time())})
+                             "client_id_issued_at": now})
 
     def handle_authorize(self):
-        raw = self.read_raw() or b""
+        raw = self.read_raw()
+        if raw is None:
+            self.send_html(413, "payload grande demais")
+            return
         form = {k: v[0] for k, v in parse_qs(raw.decode()).items()}
+        client_id = form.get("client_id", "")
+        redirect = form.get("redirect_uri", "")
+        client = self.known_client(client_id)
+        if client is None:
+            audit("oauth", "authorize", 400,
+                  "cliente desconhecido: %s" % client_id[:64])
+            self.send_html(400, "cliente OAuth desconhecido")
+            return
+        if not self.redirect_allowed(client, redirect):
+            audit("oauth", "authorize", 400,
+                  "redirect recusado p/ %s" % client_id[:64])
+            self.send_html(400, "redirect_uri nao permitido")
+            return
+        if not form.get("code_challenge") or \
+                form.get("code_challenge_method") != "S256":
+            audit("oauth", "authorize", 400, "PKCE S256 ausente")
+            self.send_html(400, "PKCE S256 obrigatorio")
+            return
         agent = form.get("agent", "")
+        if client.get("agent") and agent != client["agent"]:
+            audit(agent or "oauth", "authorize", 403,
+                  "agente nao vinculado ao cliente %s" % client_id[:64])
+            self.authorize_form("Este cliente so autoriza o agente %s."
+                                % client["agent"])
+            return
         if agent not in AGENTS or not hmac.compare_digest(
                 form.get("token", ""), TOKENS[agent]):
             audit(agent or "oauth", "authorize", 401, "bad agent token")
             self.authorize_form("Agente ou token invalido.")
             return
-        redirect = form.get("redirect_uri", "")
-        clients = load_json(CLIENTS_FILE, {})
-        client = clients.get(form.get("client_id", ""))
-        if client and client.get("redirect_uris") and \
-                redirect not in client["redirect_uris"]:
-            self.send_html(400, "redirect_uri nao registrado")
-            return
-        if not redirect.startswith("https://"):
-            self.send_html(400, "redirect_uri invalido")
-            return
         code = secrets.token_urlsafe(24)
-        CODES[code] = {"agent": agent, "client_id": form.get("client_id", ""),
-                       "redirect_uri": redirect,
-                       "challenge": form.get("code_challenge", ""),
-                       "scope": form.get("scope", ""),
-                       "exp": time.time() + 600}
+        with _CODES_LOCK:
+            for old in [c for c, e in CODES.items()
+                        if e["exp"] < time.time()]:
+                CODES.pop(old, None)
+            CODES[code] = {"agent": agent, "client_id": client_id,
+                           "redirect_uri": redirect,
+                           "challenge": form["code_challenge"],
+                           "scope": form.get("scope", ""),
+                           "exp": time.time() + 600}
         audit(agent, "authorize", 302,
-              (form.get("client_id", "")[:24] + " scope=" +
-               (form.get("scope", "") or "-"))[:120])
+              (client_id[:24] + " scope=" + (form.get("scope", "") or "-"))[:120])
         sep = "&" if "?" in redirect else "?"
         location = redirect + sep + urlencode(
             {"code": code, "state": form.get("state", ""),
@@ -460,20 +801,25 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
         self.send_response(302)
         self.send_header("Location", location)
         self.send_header("Content-Length", "0")
+        self._security_headers()
         self.end_headers()
 
-    def issue_tokens(self, agent, scope=""):
+    def issue_tokens(self, agent, client_id, scope=""):
         refresh = load_json(REFRESH_FILE, {})
         rt = secrets.token_urlsafe(32)
-        refresh[hashlib.sha256(rt.encode()).hexdigest()] = agent
+        # Vinculo cliente<->refresh (registros antigos eram so o agente;
+        # continuam aceitos na leitura para nao quebrar conexoes vivas).
+        refresh[hashlib.sha256(rt.encode()).hexdigest()] = {
+            "agent": agent, "client_id": client_id,
+            "created": int(time.time())}
         save_json(REFRESH_FILE, refresh)
         return {"access_token": TOKENS[agent], "token_type": "Bearer",
                 "expires_in": 3600, "refresh_token": rt,
                 "scope": scope or "mcp"}
 
     def client_auth(self, form):
-        """(client_id, ok): cliente pre-registrado exige segredo correto
-        (client_secret_post ou client_secret_basic); DCR/PKCE segue 'none'."""
+        """(client_id, ok): cliente com segredo exige o segredo correto
+        (client_secret_post ou client_secret_basic)."""
         client_id = form.get("client_id", "")
         secret = form.get("client_secret", "")
         header = self.headers.get("Authorization", "")
@@ -484,53 +830,81 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
                 client_id, secret = cid, sec
             except Exception:
                 return client_id, False
-        if client_id in PRE_REGISTERED_CLIENTS:
+        known = KNOWN_CLIENTS.get(client_id)
+        if known and known.get("secret"):
             return client_id, bool(secret) and hmac.compare_digest(
                 secret, TOKENS[CLIENT_SECRET_KEY])
         return client_id, True
 
     def handle_token(self):
-        raw = self.read_raw() or b""
+        raw = self.read_raw()
+        if raw is None:
+            self.send_json(413, {"error": "payload_too_large"})
+            return
         form = {k: v[0] for k, v in parse_qs(raw.decode()).items()}
         grant = form.get("grant_type", "")
         client_id, client_ok = self.client_auth(form)
         if not client_ok:
-            audit(PRE_REGISTERED_CLIENTS.get(client_id, "oauth"),
+            audit(KNOWN_CLIENTS.get(client_id, {}).get("agent", "oauth"),
                   "token", 401, "invalid_client")
             self.send_json(401, {"error": "invalid_client"},
                            {"WWW-Authenticate": 'Basic realm="mcf-bridge"'})
             return
         if grant == "authorization_code":
-            entry = CODES.pop(form.get("code", ""), None)
+            with _CODES_LOCK:
+                entry = CODES.pop(form.get("code", ""), None)
             if not entry or entry["exp"] < time.time():
+                audit("oauth", "token", 400, "invalid_grant (code)")
                 self.send_json(400, {"error": "invalid_grant"})
                 return
-            if entry.get("client_id") in PRE_REGISTERED_CLIENTS and \
-                    client_id != entry["client_id"]:
+            if client_id != entry["client_id"]:
+                # Inclui omitir o client_id de cliente com segredo.
                 audit(entry["agent"], "token", 401,
-                      "pre-registered client auth required")
+                      "client_id nao confere com o codigo")
                 self.send_json(401, {"error": "invalid_client"})
                 return
-            if entry["challenge"]:
-                digest = hashlib.sha256(
-                    form.get("code_verifier", "").encode()).digest()
-                calc = base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
-                if not hmac.compare_digest(calc, entry["challenge"]):
-                    self.send_json(400, {"error": "invalid_grant",
-                                         "error_description": "PKCE"})
-                    return
+            if form.get("redirect_uri") and \
+                    form["redirect_uri"] != entry["redirect_uri"]:
+                audit(entry["agent"], "token", 400,
+                      "redirect_uri nao confere com o codigo")
+                self.send_json(400, {"error": "invalid_grant",
+                                     "error_description": "redirect_uri"})
+                return
+            digest = hashlib.sha256(
+                form.get("code_verifier", "").encode()).digest()
+            calc = base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
+            if not hmac.compare_digest(calc, entry["challenge"]):
+                audit(entry["agent"], "token", 400, "PKCE invalido")
+                self.send_json(400, {"error": "invalid_grant",
+                                     "error_description": "PKCE"})
+                return
             audit(entry["agent"], "token", 200, "authorization_code")
-            self.send_json(200, self.issue_tokens(entry["agent"],
-                                                  entry.get("scope", "")))
+            self.send_json(200, self.issue_tokens(
+                entry["agent"], entry["client_id"], entry.get("scope", "")))
         elif grant == "refresh_token":
             refresh = load_json(REFRESH_FILE, {})
-            key = hashlib.sha256(form.get("refresh_token", "").encode()).hexdigest()
-            agent = refresh.get(key)
+            key = hashlib.sha256(
+                form.get("refresh_token", "").encode()).hexdigest()
+            record = refresh.get(key)
+            if isinstance(record, str):  # legado pre-0.3.0: so o agente
+                agent, bound_client = record, None
+            elif isinstance(record, dict):
+                agent = record.get("agent")
+                bound_client = record.get("client_id")
+            else:
+                agent, bound_client = None, None
             if agent not in AGENTS:
+                audit("oauth", "token", 400, "invalid_grant (refresh)")
                 self.send_json(400, {"error": "invalid_grant"})
                 return
+            if bound_client and client_id != bound_client:
+                audit(agent, "token", 401,
+                      "refresh vinculado a outro cliente")
+                self.send_json(401, {"error": "invalid_client"})
+                return
             audit(agent, "token", 200, "refresh_token")
-            self.send_json(200, self.issue_tokens(agent))
+            self.send_json(200, self.issue_tokens(
+                agent, bound_client or client_id))
         else:
             self.send_json(400, {"error": "unsupported_grant_type"})
 
@@ -574,6 +948,7 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         try:
             self.wfile.write(b": conectado\n\n"); self.wfile.flush()
@@ -586,16 +961,20 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
     def handle_mcp(self):
         agent = self.bearer_agent()
         if not agent:
-            audit("unknown", "mcp", 401, self.headers.get("User-Agent", "")[:120])
-            self.send_json(401, {"jsonrpc": "2.0", "id": None, "error": {
-                "code": -32001, "message": "unauthorized"}},
-                {"WWW-Authenticate":
-                 'Bearer resource_metadata="%s/.well-known/oauth-protected-resource"'
-                 % PUBLIC_URL})
+            self.unauthorized_mcp("mcp")
+            return
+        if rate_limited("mcp:" + agent, 600):
+            audit(agent, "mcp", 429)
+            self.send_json(429, {"jsonrpc": "2.0", "id": None, "error": {
+                "code": -32000, "message": "rate limited"}})
             return
         raw = self.read_raw()
+        if raw is None:
+            self.send_json(413, {"jsonrpc": "2.0", "id": None, "error": {
+                "code": -32600, "message": "payload too large"}})
+            return
         try:
-            req = json.loads((raw or b"").decode())
+            req = json.loads(raw.decode())
         except Exception:
             self.send_json(400, {"jsonrpc": "2.0", "id": None, "error": {
                 "code": -32700, "message": "parse error"}})
@@ -612,6 +991,7 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
         def result(obj):
             self.send_json(200, {"jsonrpc": "2.0", "id": rid, "result": obj})
 
+        allowed = agent_scopes(agent)
         if method == "initialize":
             audit(agent, "initialize", 200,
                   str((params.get("clientInfo") or {}).get("name", ""))[:80])
@@ -625,16 +1005,30 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
             result({})
         elif method == "tools/list":
             audit(agent, "tools/list", 200)
-            result({"tools": TOOLS})
+            tools = TOOLS if allowed is None else [
+                t for t in TOOLS if t["name"] in allowed]
+            result({"tools": tools})
         elif method == "tools/call":
             name = params.get("name", "")
             fn = TOOL_FNS.get(name)
             if fn is None:
+                audit(agent, "tools/call", 404, "unknown tool: " + name)
                 result({"content": [{"type": "text",
                                      "text": "unknown tool: " + name}],
                         "isError": True})
                 return
-            text, is_error = fn(agent, params.get("arguments") or {})
+            if allowed is not None and name not in allowed:
+                audit(agent, "tools/call", 403,
+                      "fora do escopo do agente: " + name)
+                result({"content": [{"type": "text",
+                                     "text": "tool not in agent scope: "
+                                     + name}], "isError": True})
+                return
+            try:
+                text, is_error = fn(agent, params.get("arguments") or {})
+            except Exception as exc:  # excecao auditada, nao vaza stack
+                audit(agent, name, 500, "%s: %s" % (type(exc).__name__, exc))
+                text, is_error = "internal error in %s" % name, True
             result({"content": [{"type": "text", "text": text}],
                     "isError": is_error})
         else:
@@ -643,7 +1037,7 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
 
 
 def main():
-    server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    server = Server(("127.0.0.1", PORT), Handler)
     print("=" * 64)
     print(" MCF Computer Bridge v%s em http://127.0.0.1:%d%s/mcp"
           % (VERSION, PORT, PREFIX))

@@ -115,12 +115,13 @@ try:
     check("authorize redirect com code+state", bool(code) and "state=xyz" in loc)
     s, b, _ = call("POST", "/oauth/token",
                    {"grant_type": "authorization_code", "code": code,
-                    "code_verifier": verifier}, form=True)
+                    "code_verifier": verifier, "client_id": cid,
+                    "redirect_uri": "https://client.example/cb"}, form=True)
     tok = json.loads(b)
     check("token = token do agente", tok.get("access_token") == tokens["chatgpt"]
           and bool(tok.get("refresh_token")))
     s, b, _ = call("POST", "/oauth/token",
-                   {"grant_type": "refresh_token",
+                   {"grant_type": "refresh_token", "client_id": cid,
                     "refresh_token": tok["refresh_token"]}, form=True)
     check("refresh", json.loads(b).get("access_token") == tokens["chatgpt"])
     # Regressao Gemini (#657 2026-12-19): Google parava apos o token.
@@ -167,7 +168,7 @@ try:
         data = urllib.parse.urlencode({
             "agent": "gemini", "token": tokens["gemini"],
             "client_id": client_id,
-            "redirect_uri": "https://client.example/cb", "state": "g",
+            "redirect_uri": "https://oauth-redirect.googleusercontent.com/r/teste", "state": "g",
             "code_challenge": challenge,
             "code_challenge_method": "S256", "scope": "mcp"}).encode()
         req = urllib.request.Request(BASE + "/oauth/authorize", data=data)
@@ -182,14 +183,16 @@ try:
     s, b, _ = call("POST", "/oauth/token",
                    {"grant_type": "authorization_code", "code": code,
                     "code_verifier": verifier, "client_id": "mcf-gemini",
-                    "client_secret": "errado"}, form=True)
+                    "client_secret": "errado",
+                    "redirect_uri": "https://oauth-redirect.googleusercontent.com/r/teste"}, form=True)
     check("client_secret errado 401", s == 401
           and "invalid_client" in b)
     code = authorize_code("mcf-gemini")
     s, b, _ = call("POST", "/oauth/token",
                    {"grant_type": "authorization_code", "code": code,
                     "code_verifier": verifier, "client_id": "mcf-gemini",
-                    "client_secret": tokens["mcf-gemini_client_secret"]},
+                    "client_secret": tokens["mcf-gemini_client_secret"],
+                    "redirect_uri": "https://oauth-redirect.googleusercontent.com/r/teste"},
                    form=True)
     check("client_secret_post 200", s == 200
           and json.loads(b).get("access_token") == tokens["gemini"])
@@ -198,7 +201,8 @@ try:
         tokens["mcf-gemini_client_secret"]).encode()).decode()
     data = urllib.parse.urlencode({
         "grant_type": "authorization_code", "code": code,
-        "code_verifier": verifier}).encode()
+        "code_verifier": verifier,
+        "redirect_uri": "https://oauth-redirect.googleusercontent.com/r/teste"}).encode()
     req = urllib.request.Request(BASE + "/oauth/token", data=data, headers={
         "Content-Type": "application/x-www-form-urlencoded",
         "Authorization": "Basic " + basic})
@@ -208,13 +212,134 @@ try:
     code = authorize_code("mcf-gemini")
     s, b, _ = call("POST", "/oauth/token",
                    {"grant_type": "authorization_code", "code": code,
-                    "code_verifier": verifier}, form=True)
+                    "code_verifier": verifier, "client_id": cid,
+                    "redirect_uri": "https://client.example/cb"}, form=True)
     check("pre-registrado sem segredo 401", s == 401)
+
+    # --- Etapa A (#657 fase 2): seguranca P0/P1 ---
+    def authorize_raw(fields):
+        data = urllib.parse.urlencode(fields).encode()
+        req = urllib.request.Request(BASE + "/oauth/authorize", data=data)
+        try:
+            with opener.open(req, timeout=10) as r:
+                return r.status, r.read().decode(), ""
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode(), e.headers.get("Location", "")
+    base_auth = {"agent": "gemini", "token": tokens["gemini"],
+                 "client_id": "mcf-gemini", "state": "s",
+                 "code_challenge": challenge,
+                 "code_challenge_method": "S256", "scope": "mcp",
+                 "redirect_uri": "https://oauth-redirect.googleusercontent.com/r/teste"}
+    s, b, loc = authorize_raw(dict(base_auth, client_id="desconhecido"))
+    check("authorize cliente desconhecido 400", s == 400 and not loc)
+    s, b, loc = authorize_raw(dict(base_auth,
+        redirect_uri="https://evil.example/cb"))
+    check("authorize redirect fora da allowlist 400", s == 400 and not loc)
+    s, b, loc = authorize_raw(dict(base_auth, code_challenge="",
+                                   code_challenge_method=""))
+    check("authorize sem PKCE S256 400", s == 400)
+    s, b, loc = authorize_raw(dict(base_auth, agent="claude",
+                                   token=tokens["claude"]))
+    check("authorize agente nao vinculado ao cliente recusado",
+          "so autoriza" in b and not loc)
+    s, b, h = call("GET", "/oauth/authorize?client_id=mcf-gemini"
+                   "&redirect_uri=https://oauth-redirect.googleusercontent.com/r/x"
+                   "&code_challenge=" + challenge +
+                   "&code_challenge_method=S256&scope=mcp")
+    check("consentimento mostra cliente/destino/escopo + CSP",
+          "mcf-gemini" in b and "oauth-redirect.googleusercontent.com" in b
+          and "Content-Security-Policy" in str(h)
+          and "no-store" in str(h))
+    s, b, _ = call("POST", "/oauth/register",
+                   {"client_name": "x", "redirect_uris": ["http://evil.example/cb"]})
+    check("DCR redirect http nao-localhost recusado", s == 400)
+    s, b, _ = call("POST", "/oauth/register", {"client_name": "x"})
+    check("DCR sem redirect_uris recusado", s == 400)
+    # redirect_uri divergente no token
+    code = authorize_code("mcf-gemini")
+    s, b, _ = call("POST", "/oauth/token",
+                   {"grant_type": "authorization_code", "code": code,
+                    "code_verifier": verifier, "client_id": "mcf-gemini",
+                    "client_secret": tokens["mcf-gemini_client_secret"],
+                    "redirect_uri": "https://oauth-redirect.googleusercontent.com/r/outro"},
+                   form=True)
+    check("token redirect_uri divergente 400", s == 400)
+    # refresh vinculado ao cliente
+    code = authorize_code("mcf-gemini")
+    s, b, _ = call("POST", "/oauth/token",
+                   {"grant_type": "authorization_code", "code": code,
+                    "code_verifier": verifier, "client_id": "mcf-gemini",
+                    "client_secret": tokens["mcf-gemini_client_secret"],
+                    "redirect_uri": "https://oauth-redirect.googleusercontent.com/r/teste"},
+                   form=True)
+    rt = json.loads(b)["refresh_token"]
+    s, b, _ = call("POST", "/oauth/token",
+                   {"grant_type": "refresh_token", "refresh_token": rt},
+                   form=True)
+    check("refresh sem client_id/segredo 401", s == 401)
+    s, b, _ = call("POST", "/oauth/token",
+                   {"grant_type": "refresh_token", "refresh_token": rt,
+                    "client_id": "mcf-gemini",
+                    "client_secret": tokens["mcf-gemini_client_secret"]},
+                   form=True)
+    check("refresh vinculado ok", s == 200
+          and json.loads(b).get("access_token") == tokens["gemini"])
+    # host do relay exato: subdominio parecido nao vira issuer
+    req = urllib.request.Request(
+        BASE + "/.well-known/oauth-authorization-server",
+        headers={"X-MCF-Public-Host": "mcf-computer-bridge-evil.vercel.app"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        disc = json.loads(r.read())
+    check("X-MCF-Public-Host exato (parecido recusado)",
+          disc["issuer"] == "https://example.ts.net/mcf-bridge")
+    # denylist: .ssh e arquivo interno, mesmo dentro da raiz
+    (tmp / ".ssh").mkdir(exist_ok=True)
+    (tmp / ".ssh" / "id_rsa").write_text("segredo")
+    for path in (".ssh/id_rsa", "mcp_oauth_clients.json",
+                 "mcp_oauth_refresh.json"):
+        s, b, _ = call("POST", "/mcp", rpc("tools/call",
+                       {"name": "read_file", "arguments": {"path": path}}),
+                       tokens["claude"])
+        check("read_file denylist " + path,
+              json.loads(b)["result"]["isError"])
+    s, b, _ = call("POST", "/mcp", rpc("tools/call",
+                   {"name": "write_file", "arguments": {
+                       "path": "AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/x.bat",
+                       "content": "x"}}), tokens["claude"])
+    check("write_file Startup denylist", json.loads(b)["result"]["isError"])
+    s, b, _ = call("POST", "/mcp", rpc("tools/call",
+                   {"name": "read_file", "arguments": {"path": "../fora.txt"}}),
+                   tokens["claude"])
+    check("read_file fora da raiz recusado", json.loads(b)["result"]["isError"])
+    # health minimo + headers
+    s, b, h = call("GET", "/health")
+    check("health minimo sem device", "device" not in json.loads(b)
+          and "no-store" in str(h))
+    # escopo por agente (mecanismo): claude so read_file
+    (tmp / "mcp_scopes.json").write_text(json.dumps(
+        {"claude": ["read_file", "list_files"]}))
+    s, b, _ = call("POST", "/mcp", rpc("tools/call",
+                   {"name": "exec", "arguments": {"command": "hostname"}}),
+                   tokens["claude"])
+    check("escopo do agente bloqueia exec",
+          json.loads(b)["result"]["isError"]
+          and "scope" in json.loads(b)["result"]["content"][0]["text"])
+    s, b, _ = call("POST", "/mcp", rpc("tools/list"), tokens["claude"])
+    check("tools/list filtrado pelo escopo",
+          [t["name"] for t in json.loads(b)["result"]["tools"]]
+          == ["list_files", "read_file"])
+    (tmp / "mcp_scopes.json").unlink()
+    # redacao de segredo colado em comando (auditoria)
+    s, b, _ = call("POST", "/mcp", rpc("tools/call",
+                   {"name": "exec", "arguments": {
+                       "command": "echo token=abc123segredo"}}),
+                   tokens["claude"])
     audit = (tmp / "mcp_audit.jsonl").read_text()
     check("auditoria por agente sem segredo",
           '"agent": "gemini"' in audit and tokens["gemini"] not in audit
           and tokens["mcf-gemini_client_secret"] not in audit
-          and "mcp_get_sse" in audit)
+          and "mcp_get_sse" in audit
+          and "abc123segredo" not in audit)
 finally:
     proc.terminate()
     try: proc.wait(timeout=5)
