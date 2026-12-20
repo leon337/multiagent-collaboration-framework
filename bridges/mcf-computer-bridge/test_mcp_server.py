@@ -68,7 +68,9 @@ try:
           and json.loads(b)["result"]["capabilities"] == {"tools": {}})
     s, b, _ = call("POST", "/mcp", rpc("tools/list"), tokens["chatgpt"])
     names = [t["name"] for t in json.loads(b)["result"]["tools"]]
-    check("tools/list", names == ["exec", "list_files", "read_file", "write_file"])
+    check("tools/list", names == ["exec", "list_files", "read_file",
+          "write_file", "edit_block", "search", "read_multiple_files",
+          "get_file_info", "move_file", "create_directory", "get_config"])
     s, b, _ = call("POST", "/mcp", rpc("tools/call",
                    {"name": "exec", "arguments": {"command": "hostname"}}),
                    tokens["gemini"])
@@ -334,6 +336,101 @@ try:
                    {"name": "exec", "arguments": {
                        "command": "echo token=abc123segredo"}}),
                    tokens["claude"])
+
+    # --- Etapa B (#657 fase 2): ferramentas stateless ---
+    def tool(name, arguments, token=None):
+        s, b, _ = call("POST", "/mcp", rpc("tools/call",
+                       {"name": name, "arguments": arguments}),
+                       token or tokens["claude"])
+        r = json.loads(b)["result"]
+        return r["isError"], r["content"][0]["text"]
+    err, txt = tool("create_directory", {"path": "proj/sub"})
+    check("create_directory", not err)
+    err, txt = tool("write_file", {"path": "proj/a.txt",
+                    "content": "linha1\nagulha aqui\nlinha3\nagulha de novo\n"})
+    check("write_file etapa B", not err)
+    err, txt = tool("write_file", {"path": "proj/a.txt",
+                    "content": "linha5\n", "append": True})
+    check("write_file append", not err
+          and (tmp / "proj/a.txt").read_text().endswith("linha5\n"))
+    err, txt = tool("read_file", {"path": "proj/a.txt", "offset": 2, "limit": 2})
+    page = json.loads(txt)
+    check("read_file paginado", not err and page["start_line"] == 2
+          and page["total_lines"] == 5 and "agulha aqui" in page["content"])
+    err, txt = tool("read_file", {"path": "proj/a.txt", "tail": 1})
+    check("read_file tail", json.loads(txt)["content"] == "linha5")
+    err, txt = tool("edit_block", {"path": "proj/a.txt",
+                    "old_text": "agulha", "new_text": "palha"})
+    check("edit_block match multiplo recusado", err
+          and json.loads(txt)["found"] == 2)
+    err, txt = tool("edit_block", {"path": "proj/a.txt",
+                    "old_text": "agulha aqui", "new_text": "palha aqui"})
+    check("edit_block unico + diff", not err
+          and json.loads(txt)["replacements"] == 1
+          and "-agulha aqui" in json.loads(txt)["diff"]
+          and "palha aqui" in (tmp / "proj/a.txt").read_text())
+    (tmp / "proj/crlf.txt").write_bytes(b"um\r\ndois\r\n")
+    err, txt = tool("edit_block", {"path": "proj/crlf.txt",
+                    "old_text": "um\ndois", "new_text": "um\ntres"})
+    check("edit_block preserva CRLF", not err
+          and (tmp / "proj/crlf.txt").read_bytes() == b"um\r\ntres\r\n")
+    err, txt = tool("edit_block", {"path": ".ssh/id_rsa",
+                    "old_text": "segredo", "new_text": "x"})
+    check("edit_block denylist", err)
+    (tmp / "proj/b.py").write_text("agulha no python\n")
+    (tmp / "proj/node_modules").mkdir(exist_ok=True)
+    (tmp / "proj/node_modules/c.txt").write_text("agulha podada\n")
+    err, txt = tool("search", {"query": "agulha", "path": "proj"})
+    hits = json.loads(txt)["results"]
+    check("search conteudo com poda node_modules", not err
+          and any(h["path"].endswith("b.py") for h in hits)
+          and not any("node_modules" in h["path"] for h in hits))
+    err, txt = tool("search", {"query": "agulha", "path": "proj",
+                    "glob": "*.py"})
+    check("search glob", all(h["path"].endswith(".py")
+          for h in json.loads(txt)["results"]))
+    err, txt = tool("search", {"query": "a.txt", "path": "proj",
+                    "mode": "name"})
+    check("search por nome", any(h.get("match") == "name"
+          for h in json.loads(txt)["results"]))
+    err, txt = tool("search", {"query": "agulha", "path": "proj",
+                    "limit": 1, "offset": 0})
+    first = json.loads(txt)
+    err, txt = tool("search", {"query": "agulha", "path": "proj",
+                    "limit": 1, "offset": 1})
+    second = json.loads(txt)
+    check("search paginacao", first["has_more"]
+          and first["results"] != second["results"])
+    err, txt = tool("search", {"query": "segredo", "path": ".ssh"})
+    check("search denylist recusado", err)
+    err, txt = tool("search", {"query": "x", "path": "../"})
+    check("search fora da raiz recusado", err)
+    err, txt = tool("read_multiple_files",
+                    {"paths": ["proj/a.txt", "proj/b.py", "nao-existe.txt",
+                               "mcp_tokens.json"]})
+    files = json.loads(txt)["files"]
+    check("read_multiple_files com erro por arquivo", not err
+          and "content" in files[0] and "error" in files[2]
+          and "error" in files[3])
+    err, txt = tool("list_files", {"path": "proj", "depth": 2})
+    names2 = [e["path"] for e in json.loads(txt)["entries"]]
+    check("list_files recursivo depth=2", any("sub" in n for n in names2)
+          and any(n.endswith("a.txt") for n in names2))
+    err, txt = tool("get_file_info", {"path": "proj/a.txt"})
+    check("get_file_info", not err and json.loads(txt)["size"] > 0)
+    err, txt = tool("move_file", {"source": "proj/b.py",
+                    "destination": "proj/sub/b.py"})
+    check("move_file", not err and (tmp / "proj/sub/b.py").exists())
+    err, txt = tool("move_file", {"source": "proj/a.txt",
+                    "destination": "proj/crlf.txt"})
+    check("move_file sem overwrite recusado", err)
+    err, txt = tool("move_file", {"source": "proj/a.txt",
+                    "destination": "../fora.txt"})
+    check("move_file fora da raiz recusado", err)
+    err, txt = tool("get_config", {})
+    cfg = json.loads(txt)
+    check("get_config leitura", not err and cfg["version"]
+          and "edit_block" in cfg["tools"] and "token" not in txt.lower())
     audit = (tmp / "mcp_audit.jsonl").read_text()
     check("auditoria por agente sem segredo",
           '"agent": "gemini"' in audit and tokens["gemini"] not in audit

@@ -40,7 +40,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlparse
 
-VERSION = "0.2.3"
+VERSION = "0.2.4"
 SERVICE = "mcf-computer-bridge"
 PREFIX = "/mcf-bridge"
 PORT = int(os.environ.get("MCF_BRIDGE_PORT", "8842"))
@@ -334,15 +334,22 @@ TOOLS = [
            "timeout": {"type": "integer", "description": "Segundos, max 300 (opcional)"}},
           ["command"], False),
     _tool("list_files",
-          "Lista um diretorio dentro do perfil do usuario (C:\\Users\\leo).",
-          {"path": {"type": "string", "description": "Caminho absoluto ou relativo ao perfil"}},
+          "Lista um diretorio dentro do perfil (C:\\Users\\leo). depth>1 recursivo com teto.",
+          {"path": {"type": "string", "description": "Caminho absoluto ou relativo ao perfil"},
+           "depth": {"type": "integer", "description": "1-5 (default 1)"},
+           "max_entries": {"type": "integer", "description": "Teto de entradas (default 500, max 2000)"}},
           ["path"], True),
     _tool("read_file",
-          "Le um arquivo de texto dentro do perfil do usuario (max 1 MB).",
-          {"path": {"type": "string"}}, ["path"], True),
+          "Le arquivo de texto do perfil. Sem offset/limit/tail: texto puro (max 1 MB). Com paginacao: JSON com linhas.",
+          {"path": {"type": "string"},
+           "offset": {"type": "integer", "description": "Linha inicial 1-based (opcional)"},
+           "limit": {"type": "integer", "description": "Max linhas (opcional)"},
+           "tail": {"type": "integer", "description": "Ultimas N linhas (opcional)"}},
+          ["path"], True),
     _tool("write_file",
-          "Escreve um arquivo de texto dentro do perfil do usuario (cria diretorios).",
-          {"path": {"type": "string"}, "content": {"type": "string"}},
+          "Escreve arquivo de texto do perfil (cria diretorios, escrita atomica). append=true anexa.",
+          {"path": {"type": "string"}, "content": {"type": "string"},
+           "append": {"type": "boolean"}},
           ["path", "content"], False),
 ]
 
@@ -400,15 +407,59 @@ def tool_exec(agent, args):
                        "stderr": err[:MAX_OUTPUT]}, ensure_ascii=False), rc != 0
 
 
+def _int_arg(args, name, default, lo, hi):
+    try:
+        return min(max(int(args.get(name, default)), lo), hi)
+    except (TypeError, ValueError):
+        return default
+
+
+def _entry_info(path, base=None):
+    try:
+        st = path.stat()
+        return {"name": path.name,
+                "path": str(path.relative_to(base)) if base else str(path),
+                "dir": path.is_dir(),
+                "size": st.st_size if path.is_file() else None,
+                "modified": int(st.st_mtime)}
+    except OSError:
+        return {"name": path.name, "dir": path.is_dir(), "size": None}
+
+
 def tool_list(agent, args):
     target, err = resolve_allowed(args.get("path", "."), agent, "list_files")
     if err or not target.is_dir():
         return err or "not a directory inside allowlist", True
-    entries = [{"name": c.name, "dir": c.is_dir(),
-                "size": c.stat().st_size if c.is_file() else None}
-               for c in sorted(target.iterdir(), key=lambda p: p.name.lower())]
-    audit(agent, "list_files", 200, str(target))
-    return json.dumps({"path": str(target), "entries": entries},
+    depth = _int_arg(args, "depth", 1, 1, 5)
+    max_entries = _int_arg(args, "max_entries", 500, 1, 2000)
+    entries, truncated = [], False
+
+    def walk(directory, level):
+        nonlocal truncated
+        try:
+            children = sorted(directory.iterdir(),
+                              key=lambda p: p.name.lower())
+        except OSError:
+            return
+        for child in children:
+            if len(entries) >= max_entries:
+                truncated = True
+                return
+            resolved = child.resolve()
+            if resolved != ALLOW_ROOT and ALLOW_ROOT not in resolved.parents:
+                continue  # junction/symlink para fora: nao lista nem segue
+            if denied_reason(resolved):
+                continue
+            entries.append(_entry_info(child, target))
+            if level < depth and child.is_dir() and \
+                    child.name not in PRUNE_DIRS:
+                walk(child, level + 1)
+
+    walk(target, 1)
+    audit(agent, "list_files", 200,
+          "%s depth=%d (%d entradas)" % (target, depth, len(entries)))
+    return json.dumps({"path": str(target), "depth": depth,
+                       "entries": entries, "truncated": truncated},
                       ensure_ascii=False), False
 
 
@@ -416,10 +467,35 @@ def tool_read(agent, args):
     target, err = resolve_allowed(args.get("path", ""), agent, "read_file")
     if err or not target.is_file():
         return err or "not a file inside allowlist", True
-    with target.open("rb") as fh:  # teto real: nao le o arquivo inteiro
-        data = fh.read(MAX_READ)
-    audit(agent, "read_file", 200, "%s (%d bytes)" % (target, len(data)))
-    return data.decode("utf-8", "replace"), False
+    paginated = any(k in args for k in ("offset", "limit", "tail"))
+    if not paginated:
+        with target.open("rb") as fh:  # teto real: nao le o arquivo inteiro
+            data = fh.read(MAX_READ)
+        audit(agent, "read_file", 200, "%s (%d bytes)" % (target, len(data)))
+        return data.decode("utf-8", "replace"), False
+    size = target.stat().st_size
+    if size > 10 * 1024 * 1024:
+        return "file too large for line pagination (>10 MB)", True
+    lines = target.read_bytes().decode("utf-8", "replace").splitlines()
+    total = len(lines)
+    if args.get("tail") is not None:
+        count = _int_arg(args, "tail", 100, 1, 5000)
+        start = max(0, total - count)
+        selected = lines[start:]
+    else:
+        start = _int_arg(args, "offset", 1, 1, 10 ** 9) - 1
+        limit = _int_arg(args, "limit", 500, 1, 5000)
+        selected = lines[start:start + limit]
+    content = "\n".join(selected)
+    truncated = len(content) > MAX_READ
+    audit(agent, "read_file", 200,
+          "%s linhas %d-%d de %d" % (target, start + 1,
+                                     start + len(selected), total))
+    return json.dumps({"path": str(target), "content": content[:MAX_READ],
+                       "start_line": start + 1,
+                       "end_line": start + len(selected),
+                       "total_lines": total, "truncated": truncated},
+                      ensure_ascii=False), False
 
 
 def tool_write(agent, args):
@@ -431,13 +507,266 @@ def tool_write(agent, args):
     if len(data) > MAX_WRITE:
         audit(agent, "write_file", 413, str(target))
         return "content exceeds %d bytes" % MAX_WRITE, True
-    atomic_write_bytes(target, data)
-    audit(agent, "write_file", 200, "%s (%d chars)" % (target, len(content)))
-    return json.dumps({"path": str(target), "bytes": len(data)}), False
+    if args.get("append"):
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("ab") as fh:
+            fh.write(data)
+        mode = "append"
+    else:
+        atomic_write_bytes(target, data)
+        mode = "write"
+    audit(agent, "write_file", 200,
+          "%s %s (%d chars)" % (target, mode, len(content)))
+    return json.dumps({"path": str(target), "bytes": len(data),
+                       "mode": mode}), False
 
+
+PRUNE_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv",
+              ".mcf-backup", ".mcf-trash", "AppData"}
+
+
+def tool_edit_block(agent, args):
+    """Substituicao exata (sem fuzzy): exige N ocorrencias declaradas."""
+    target, err = resolve_allowed(args.get("path", ""), agent, "edit_block")
+    old, new = args.get("old_text"), args.get("new_text")
+    if err or not target.is_file():
+        return err or "not a file inside allowlist", True
+    if not isinstance(old, str) or not old or not isinstance(new, str):
+        return "old_text (non-empty) and new_text required", True
+    expected = _int_arg(args, "expected_replacements", 1, 1, 1000)
+    raw = target.read_bytes()
+    if len(raw) > 10 * 1024 * 1024:
+        return "file too large to edit (>10 MB)", True
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return "file is not valid UTF-8", True
+    crlf = "\r\n" in text
+    old_m, new_m = old, new
+    if crlf:  # preserva CRLF: casa e escreve no estilo do arquivo
+        old_m = old.replace("\r\n", "\n").replace("\n", "\r\n")
+        new_m = new.replace("\r\n", "\n").replace("\n", "\r\n")
+    found = text.count(old_m)
+    if found != expected:
+        audit(agent, "edit_block", 409,
+              "%s ocorrencias=%d esperado=%d" % (target, found, expected))
+        return json.dumps({"error": "occurrence_mismatch", "found": found,
+                           "expected": expected}), True
+    updated = text.replace(old_m, new_m)
+    atomic_write_bytes(target, updated.encode("utf-8"))
+    diff = "\n".join(difflib.unified_diff(
+        text.splitlines(), updated.splitlines(),
+        fromfile=str(target), tofile=str(target), lineterm=""))
+    audit(agent, "edit_block", 200,
+          "%s substituicoes=%d" % (target, found))
+    return json.dumps({"path": str(target), "replacements": found,
+                       "diff": diff[:MAX_OUTPUT]}, ensure_ascii=False), False
+
+
+def tool_search(agent, args):
+    """Busca de conteudo e/ou nome, Python puro com poda e paginacao."""
+    query = args.get("query", "")
+    if not isinstance(query, str) or not query:
+        return "query required", True
+    root, err = resolve_allowed(args.get("path", "."), agent, "search")
+    if err or not root.exists():
+        return err or "path not found inside allowlist", True
+    mode = args.get("mode", "content")
+    if mode not in ("content", "name", "both"):
+        return "mode must be content|name|both", True
+    glob = str(args.get("glob", "*"))[:200]
+    offset = _int_arg(args, "offset", 0, 0, 10 ** 9)
+    limit = _int_arg(args, "limit", 50, 1, 200)
+    case_sensitive = bool(args.get("case_sensitive"))
+    if args.get("regex"):
+        try:
+            rx = re.compile(query, 0 if case_sensitive else re.IGNORECASE)
+        except re.error as exc:
+            return "invalid regex: %s" % exc, True
+    else:
+        rx = re.compile(re.escape(query),
+                        0 if case_sensitive else re.IGNORECASE)
+    hits, scanned, capped = [], 0, False
+    collect_cap = offset + limit + 1  # +1 detecta se ha proxima pagina
+
+    def consider(path):
+        nonlocal scanned, capped
+        if len(hits) >= collect_cap:
+            capped = True
+            return
+        if mode in ("name", "both") and rx.search(path.name):
+            hits.append({"path": str(path), "match": "name"})
+            if mode == "name":
+                return
+        if mode == "name" or not path.is_file():
+            return
+        if not fnmatch.fnmatch(path.name, glob):
+            return
+        try:
+            if path.stat().st_size > 2 * 1024 * 1024:
+                return
+            with path.open("rb") as fh:
+                data = fh.read(2 * 1024 * 1024)
+        except OSError:
+            return
+        if b"\x00" in data[:8192]:
+            return  # binario
+        scanned += 1
+        for i, line in enumerate(
+                data.decode("utf-8", "replace").splitlines(), 1):
+            if rx.search(line[:4096]):
+                hits.append({"path": str(path), "line": i,
+                             "text": line.strip()[:300]})
+                if len(hits) >= collect_cap:
+                    capped = True
+                    return
+
+    if root.is_file():
+        consider(root)
+    else:
+        for dirpath, dirnames, filenames in os.walk(root):
+            resolved = Path(dirpath).resolve()
+            if resolved != ALLOW_ROOT and ALLOW_ROOT not in resolved.parents:
+                dirnames[:] = []  # junction para fora da raiz: poda
+                continue
+            if denied_reason(resolved):
+                dirnames[:] = []
+                continue
+            dirnames[:] = [d for d in dirnames if d not in PRUNE_DIRS]
+            for name in filenames:
+                if len(hits) >= collect_cap:
+                    capped = True
+                    break
+                path = Path(dirpath) / name
+                if denied_reason(path.resolve()):
+                    continue
+                consider(path)
+            if capped:
+                break
+    page = hits[offset:offset + limit]
+    audit(agent, "search", 200,
+          "q=%r modo=%s hits=%d arquivos=%d" % (query[:80], mode,
+                                                len(page), scanned))
+    return json.dumps({"query": query, "mode": mode, "results": page,
+                       "offset": offset, "limit": limit,
+                       "has_more": len(hits) > offset + limit,
+                       "files_scanned": scanned},
+                      ensure_ascii=False), False
+
+
+def tool_read_multiple(agent, args):
+    paths = args.get("paths")
+    if not isinstance(paths, list) or not paths or len(paths) > 20:
+        return "paths: list of 1-20 paths required", True
+    results = []
+    for raw in paths:
+        target, err = resolve_allowed(raw, agent, "read_multiple_files")
+        if err or not target.is_file():
+            results.append({"path": str(raw), "error": err or "not a file"})
+            continue
+        with target.open("rb") as fh:
+            data = fh.read(256 * 1024)
+        results.append({"path": str(target),
+                        "content": data.decode("utf-8", "replace"),
+                        "truncated": target.stat().st_size > len(data)})
+    audit(agent, "read_multiple_files", 200, "%d arquivos" % len(paths))
+    return json.dumps({"files": results}, ensure_ascii=False), False
+
+
+def tool_file_info(agent, args):
+    target, err = resolve_allowed(args.get("path", ""), agent, "get_file_info")
+    if err or not target.exists():
+        return err or "path not found inside allowlist", True
+    info = _entry_info(target)
+    info["path"] = str(target)
+    audit(agent, "get_file_info", 200, str(target))
+    return json.dumps(info, ensure_ascii=False), False
+
+
+def tool_move(agent, args):
+    src, err = resolve_allowed(args.get("source", ""), agent, "move_file")
+    if err or not src.exists():
+        return err or "source not found inside allowlist", True
+    dst, err = resolve_allowed(args.get("destination", ""), agent, "move_file")
+    if err:
+        return err, True
+    if dst.exists() and not args.get("overwrite"):
+        audit(agent, "move_file", 409, "%s -> %s (existe)" % (src, dst))
+        return "destination exists (use overwrite=true)", True
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    os.replace(src, dst)
+    audit(agent, "move_file", 200, "%s -> %s" % (src, dst))
+    return json.dumps({"source": str(src), "destination": str(dst)}), False
+
+
+def tool_create_dir(agent, args):
+    target, err = resolve_allowed(args.get("path", ""), agent,
+                                  "create_directory")
+    if err:
+        return err, True
+    target.mkdir(parents=True, exist_ok=True)
+    audit(agent, "create_directory", 200, str(target))
+    return json.dumps({"path": str(target), "created": True}), False
+
+
+def tool_get_config(agent, args):
+    allowed = agent_scopes(agent)
+    audit(agent, "get_config", 200)
+    return json.dumps({
+        "service": SERVICE, "version": VERSION,
+        "device": socket.gethostname(), "allow_root": str(ALLOW_ROOT),
+        "tools": [t["name"] for t in TOOLS
+                  if allowed is None or t["name"] in allowed],
+        "limits": {"max_read_bytes": MAX_READ, "max_write_bytes": MAX_WRITE,
+                   "max_output_chars": MAX_OUTPUT,
+                   "exec_timeout_max_s": 300},
+        "agents": AGENTS,
+    }, ensure_ascii=False), False
+
+
+TOOLS += [
+    _tool("edit_block",
+          "Substituicao exata de texto (sem fuzzy): exige expected_replacements ocorrencias (default 1), retorna diff, escrita atomica, preserva CRLF.",
+          {"path": {"type": "string"}, "old_text": {"type": "string"},
+           "new_text": {"type": "string"},
+           "expected_replacements": {"type": "integer"}},
+          ["path", "old_text", "new_text"], False),
+    _tool("search",
+          "Busca conteudo e/ou nome de arquivo sob um caminho do perfil, com poda (.git/node_modules/AppData), glob, regex opcional e paginacao offset/limit.",
+          {"query": {"type": "string"},
+           "path": {"type": "string", "description": "Raiz da busca (default perfil)"},
+           "mode": {"type": "string", "enum": ["content", "name", "both"]},
+           "glob": {"type": "string"}, "regex": {"type": "boolean"},
+           "case_sensitive": {"type": "boolean"},
+           "offset": {"type": "integer"}, "limit": {"type": "integer"}},
+          ["query"], True),
+    _tool("read_multiple_files",
+          "Le ate 20 arquivos de texto de uma vez (256 KB cada), erro por arquivo sem derrubar os demais.",
+          {"paths": {"type": "array", "items": {"type": "string"}}},
+          ["paths"], True),
+    _tool("get_file_info",
+          "Metadados de arquivo/diretorio do perfil (tamanho, modificado, tipo).",
+          {"path": {"type": "string"}}, ["path"], True),
+    _tool("move_file",
+          "Move/renomeia dentro do perfil. Nao sobrescreve sem overwrite=true.",
+          {"source": {"type": "string"}, "destination": {"type": "string"},
+           "overwrite": {"type": "boolean"}},
+          ["source", "destination"], False),
+    _tool("create_directory",
+          "Cria diretorio (e pais) dentro do perfil.",
+          {"path": {"type": "string"}}, ["path"], False),
+    _tool("get_config",
+          "Configuracao de leitura da bridge: versao, raiz permitida, limites e ferramentas do agente.",
+          {}, [], True),
+]
 
 TOOL_FNS = {"exec": tool_exec, "list_files": tool_list,
-            "read_file": tool_read, "write_file": tool_write}
+            "read_file": tool_read, "write_file": tool_write,
+            "edit_block": tool_edit_block, "search": tool_search,
+            "read_multiple_files": tool_read_multiple,
+            "get_file_info": tool_file_info, "move_file": tool_move,
+            "create_directory": tool_create_dir,
+            "get_config": tool_get_config}
 
 
 class Server(ThreadingHTTPServer):
