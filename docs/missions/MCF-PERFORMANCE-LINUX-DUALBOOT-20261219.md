@@ -246,3 +246,13 @@ Saídas brutas preservadas no leo-N43SM em `/tmp/inv659/` (du-ext4, du-home, du-
 ### Pendente ao SSD voltar
 
 Refazer inventário completo somente leitura: uso por diretório, candidatos a backup vs. regenerável, manifesto com sha256, segredos separados só por caminho (sem ler conteúdo), estimativa vs. quota leonpcsn (5 TiB, ~16,5 GB usados), estratégia de empacotamento e lista para aprovação de Leandro antes de qualquer upload em massa. Sem upload, sem apagar, sem formatar nesta etapa.
+
+## Atualização 2026-12-19 23:06 — inventário bloqueado por queda do SSD
+
+Após o reboot, o `sdb` (238,5G) voltou e o inventário somente leitura foi retomado: partições desmontadas do automount do desktop e remontadas explicitamente `ro` (opções verificadas via `findmnt`: sdb5 ext4 ro, sdb3/sdb4 NTFS ro sem escrita de journal, sdb1 vfat ro). `df` medido: sdb5 132,8/145,2 GB (97%), sdb3 98,8/106,7 GB (93%), sdb1 33,0/100,7 MB (33%), sdb4 473,1/566,2 MB (84%).
+
+**Durante a varredura o SSD desapareceu de novo do sistema** (`lsblk` sem sdb; unmount retornou "Error looking up object for device"). Kernel (`journalctl -k` 23:06:11): `ata5.00: failed command: READ MULTIPLE`, `status: { DRDY ERR }`, `error: { ABRT }`, `configured for PIO2`, repetido. Ou seja: não foi só o eject anterior — há erro ATA/dispositivo sob leitura (cabo SATA/energia, porta ou o próprio SSD são hipóteses a verificar fisicamente).
+
+Consequência: os números parciais desta rodada (candidato 1,87 GB/40.311 arquivos, regenerável 3,32 GB, segredos 12,3 MB/1.155 itens só por caminho, 58.485 erros de leitura, manifesto sha256 parcial em `/tmp/inv659/` no leo) **não valem como inventário** e não sustentam aprovação de backup. Nenhum upload em massa, nada apagado, nada formatado.
+
+Próximo passo (decisão/ação de Leandro): com o PC desligado, verificar/reencaixar cabo SATA de dados e energia do SSD 256 (trocar cabo/porta se possível); ao religar, Atlas confere presença estável + SMART somente leitura antes de refazer o inventário completo. Formatação segue R2, só após backup verificado — e backup só após o disco parar de cair.
