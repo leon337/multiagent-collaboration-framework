@@ -219,3 +219,30 @@ Login/consentimento são de Leandro; o Atlas pode conduzir o restante no computa
 - Quota leonpcsn: limite 5 TiB, uso total 16.539.016.706 bytes, Drive 2.648.584.842, lixeira 0.
 - Prova: pasta MCF-659-backup-256GB (1xPB7EFbuUQayViA-PVfo3AJlhYGEvfxB), upload mcf659-prova-drive-leonpcsn.txt (13W9Ny6jQLwfdRnxLci8OG238Rzb8cNmr), verify md5 match f235b8eb70fdc66fb691e3ddfcc51bce, download sha256 idêntico 1396b12116ca2025cad42fadd3e59768e599da63e2154a14c62ec4102b634060.
 - Próximo: inventário 256GB + backup verificado. Formatação R2. Repo próprio do conector = gate Leandro.
+
+## Inventário 256GB — PAUSADO por desconexão do SSD (2026-12-19 ~22:50 -03)
+
+Leandro relatou que desmontou o SSD sem querer. Verificação somente leitura via atlas-bridge: `lsblk` mostra só `sda` (Samsung 119,2G) e `sdc` 20M — o `sdb` de 256GB sumiu do sistema (desconexão em nível de dispositivo, não só umount). Nenhuma montagem sdb ativa. Inventário pausado; nenhuma tentativa de montar ou rescan agressivo. Retomar só quando o SSD voltar (Leandro reconecta/reinicia conforme orientação).
+
+### O que foi medido antes da desconexão (montagens somente leitura)
+
+Montagens `ro` via udisksctl (NTFS via fuseblk ro, sem escrita de journal): sdb5 ext4, sdb3 NTFS, sdb1 vfat EFI, sdb4 NTFS recovery — todas desmontadas pela desconexão.
+
+Uso por partição (`df`, antes da queda):
+
+| Partição | Tamanho | Usado | Livre | Uso |
+|---|---|---|---|---|
+| sdb5 ext4 (Linux dual boot) | 136G | 124G | 4,7G | 97% |
+| sdb3 NTFS (Windows) | 100G | 92G | 7,4G | 93% |
+| sdb1 vfat (EFI) | 96M | 32M | 65M | 33% |
+| sdb4 NTFS (recovery) | 540M | 452M | 89M | 84% |
+
+Topo do ext4 (`du -x -d1`, concluído): total legível 104,8 GB — `home` 73,8 GB, `usr` 15,9 GB, `var` 7,2 GB, `opt` 3,4 GB, `boot` 0,12 GB, `etc` 0,03 GB; swapfiles 2× 2,1 GB na raiz. 185 diretórios sem permissão de leitura (ex.: `/root`, perfis em `/opt/sentinelx-cloud-core/.config`) — total real maior que o legível.
+
+Parcial (medição interrompida pela desconexão, NÃO usar como manifesto): `home/leo` legível 57,4 GB com `.config` 13,6 GB, `.local` 7,7 GB, `.cache` 6,9 GB, `agent-sandbox` 3,8 GB, `Aplicativos` 3,4 GB, `.vscode` 2,5 GB, `mcf-workspaces` 2,1 GB, `.nvm` 2,0 GB, `.codex` 1,6 GB, `mcf-deploys` 1,2 GB, `Projetos` 1,1 GB, `Documentos` 0,84 GB, `Downloads` 0,50 GB. NTFS parcial: `Users` 20,5 GB, `Program Files` 9,6 GB, `Program Files (x86)` 2,4 GB, `ProgramData` 2,1 GB, `NVIDIA` 1,1 GB; raiz com `hiberfil.sys` 6,8 GB, `pagefile.sys` 3,1 GB, `swapfile.sys` 16 MB (regeneráveis). Erros de E/S durante os `du` de home/NTFS confirmam a queda no meio da medição — números parciais serão refeitos.
+
+Saídas brutas preservadas no leo-N43SM em `/tmp/inv659/` (du-ext4, du-home, du-ntfs + logs de erro).
+
+### Pendente ao SSD voltar
+
+Refazer inventário completo somente leitura: uso por diretório, candidatos a backup vs. regenerável, manifesto com sha256, segredos separados só por caminho (sem ler conteúdo), estimativa vs. quota leonpcsn (5 TiB, ~16,5 GB usados), estratégia de empacotamento e lista para aprovação de Leandro antes de qualquer upload em massa. Sem upload, sem apagar, sem formatar nesta etapa.
