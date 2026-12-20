@@ -5,6 +5,9 @@
 **Origem:** Leandro, 2026-12-19 22:03 America/Sao_Paulo (voz) — Linux percebido muito mais lento que o Windows, suspeita de GPU não utilizada; dual boot entra direto no Windows sem menu de escolha. Aprovou o registro.
 **Sessão responsável:** a registrar — uma sessão paralela dedicada por missão, sem misturar com a missão bridge #657.
 
+## Mapa dual boot confirmado
+**Mapa dual boot confirmado por Leandro (2026-12-19 22:05 -03):** os dois SSDs estão instalados ao mesmo tempo — Linux/Ubuntu no Samsung MZ7TY128HDHP-000L1 (P1, 128GB) e Windows no SWR256G-201II (P4, 256GB). Isso corrige a interpretação anterior de troca física de SSD: não há troca; a BIOS apenas chama o Windows Boot Manager (P4) primeiro, por isso entra direto no Windows sem menu. A frase seguinte de Leandro foi cortada ("E esse aí no caso temos...") e não foi completada/inventada.
+
 ## Evidências de partida
 - Auditoria GPU 2026-12-15 (somente leitura): Radeon RX 580 2048SP 8GB, Mesa 25.2.8 saudável; Electron/Braves com aceleração de hardware real, GPU ~1% (carga MCF é DOM/texto/screenshot/nuvem); video encode software, sem VAAPI decode exposto; Whisper CPU-only, A/B Vulkan isolado pendente. Nunca forçar Vulkan em navegador/cockpit; não reverter --disable-gpu do Chart Live (400–1500% CPU). RAM é o recurso apertado.
 - Gargalos: 16GB RAM, swap cheio, disco Linux 99% / ~2,1GB livres (2026-12-18), muitos navegadores/painéis; #647 (teto RAM/PSS) referenciado, não duplicado. Sanitização #618 tem HUMAN_GATE: apenas referenciar, não executar/alterar.
