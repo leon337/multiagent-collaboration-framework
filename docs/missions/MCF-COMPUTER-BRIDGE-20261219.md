@@ -173,3 +173,27 @@ issue #657; resumo:
 - **Plano:** registro → inventário/desenho → segurança + oráculo →
   implementação por etapa com testes → deploy Windows → prova 3 clientes
   ou gate exato. A cada entrega, link verificável de issue/PR/commit.
+
+## Repositório próprio do projeto (regra do Leandro, 2026-12-19 21:46)
+
+**Regra nova:** projeto tem repositório próprio, como o Gemini Browser
+Connector; o MCF guarda missão/snapshot referenciando o repo do projeto
+com links. Aplicada nesta missão:
+
+- Repo próprio criado: **https://github.com/leon337/mcf-computer-bridge**
+  (privado, sem licença — mesmo padrão do
+  `leon337/gemini-browser-connector`), criado e publicado como
+  `atlas-mcf[bot]` (instalação com `repository_creation: write`,
+  seleção "all"; nenhum passo do Leandro necessário).
+- Migração com histórico preservado via `git subtree split` de
+  `bridges/mcf-computer-bridge/` desta branch: 6 commits 0.1.0→0.2.2
+  (head do código `5739942`) + commit de docs `00a595c` (README fonte
+  única, CHANGELOG próprio, `.gitignore` barrando
+  `mcp_tokens.json`/auditoria/segredos — nenhum segredo no repo;
+  suíte 31/31 reverificada antes do push).
+- **Decisão sobre `bridges/mcf-computer-bridge/` neste PR #658:** pelo
+  padrão do Browser Connector o código vive só no repo do projeto e o
+  MCF só referencia; mas a fase 2 está em execução nesta branch, então
+  o código **fica por ora como referência** e a remoção do PR #658 é
+  etapa posterior, após a fase 2 pousar no repo novo — nada apagado
+  sem registro.
