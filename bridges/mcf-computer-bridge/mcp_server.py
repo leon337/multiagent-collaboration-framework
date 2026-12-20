@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlparse
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 SERVICE = "mcf-computer-bridge"
 PREFIX = "/mcf-bridge"
 PORT = int(os.environ.get("MCF_BRIDGE_PORT", "8842"))
@@ -145,21 +145,29 @@ TOOLS = [
          "command": {"type": "string"},
          "cwd": {"type": "string", "description": "Diretorio de trabalho dentro do perfil (opcional)"},
          "timeout": {"type": "integer", "description": "Segundos, max 300 (opcional)"}},
-         "required": ["command"]}},
+         "required": ["command"]},
+     "annotations": {"title": "Executar comando", "readOnlyHint": False,
+                     "destructiveHint": True, "openWorldHint": False}},
     {"name": "list_files",
      "description": "Lista um diretorio dentro do perfil do usuario (C:\\Users\\leo).",
      "inputSchema": {"type": "object", "properties": {
          "path": {"type": "string", "description": "Caminho absoluto ou relativo ao perfil"}},
-         "required": ["path"]}},
+         "required": ["path"]},
+     "annotations": {"title": "Listar arquivos", "readOnlyHint": True,
+                     "destructiveHint": False, "openWorldHint": False}},
     {"name": "read_file",
      "description": "Le um arquivo de texto dentro do perfil do usuario (max 1 MB).",
      "inputSchema": {"type": "object", "properties": {
-         "path": {"type": "string"}}, "required": ["path"]}},
+         "path": {"type": "string"}}, "required": ["path"]},
+     "annotations": {"title": "Ler arquivo", "readOnlyHint": True,
+                     "destructiveHint": False, "openWorldHint": False}},
     {"name": "write_file",
      "description": "Escreve um arquivo de texto dentro do perfil do usuario (cria diretorios).",
      "inputSchema": {"type": "object", "properties": {
          "path": {"type": "string"}, "content": {"type": "string"}},
-         "required": ["path", "content"]}},
+         "required": ["path", "content"]},
+     "annotations": {"title": "Escrever arquivo", "readOnlyHint": False,
+                     "destructiveHint": True, "openWorldHint": False}},
 ]
 
 
@@ -295,7 +303,8 @@ class Handler(BaseHTTPRequestHandler):
                                  "device": socket.gethostname()})
         elif path in ("/.well-known/oauth-authorization-server",
                       "/.well-known/oauth-protected-resource",
-                      "/.well-known/oauth-protected-resource/mcp"):
+                      "/.well-known/oauth-protected-resource/mcp",
+                      "/.well-known/openid-configuration"):
             self.send_json(200, {
                 "issuer": PUBLIC_URL,
                 "authorization_endpoint": PUBLIC_URL + "/oauth/authorize",
@@ -309,12 +318,14 @@ class Handler(BaseHTTPRequestHandler):
                 "resource": PUBLIC_URL + "/mcp",
                 "authorization_servers": [PUBLIC_URL],
                 "bearer_methods_supported": ["header"],
+                "subject_types_supported": ["public"],
+                "id_token_signing_alg_values_supported": ["none"],
+                "claims_supported": ["sub"],
             })
         elif path == "/oauth/authorize":
             self.authorize_form()
         elif path == "/mcp":
-            self.send_json(405, {"error": "method not allowed; POST JSON-RPC"},
-                           {"Allow": "POST"})
+            self.handle_mcp_get()
         else:
             self.send_json(404, {"error": "not found"})
 
@@ -336,13 +347,15 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
 <input type="hidden" name="state" value="%s">
 <input type="hidden" name="code_challenge" value="%s">
 <input type="hidden" name="code_challenge_method" value="%s">
+<input type="hidden" name="scope" value="%s">
 <p><label>Agente<br><select name="agent">%s</select></label></p>
 <p><label>Token do agente<br>
 <input type="password" name="token" size="48" autocomplete="off"></label></p>
 <p><button type="submit">Autorizar</button></p></form></body></html>""" % (
             html.escape(socket.gethostname()), err, PREFIX,
             get("client_id"), get("redirect_uri"), get("state"),
-            get("code_challenge"), get("code_challenge_method"), options))
+            get("code_challenge"), get("code_challenge_method"),
+            get("scope"), options))
 
     # -- POST ------------------------------------------------------------
     def do_POST(self):
@@ -377,7 +390,9 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
                              "redirect_uris": clients[client_id]["redirect_uris"],
                              "grant_types": ["authorization_code", "refresh_token"],
                              "response_types": ["code"],
-                             "token_endpoint_auth_method": "none"})
+                             "token_endpoint_auth_method": "none",
+                             "scope": str(body.get("scope", "mcp"))[:120],
+                             "client_id_issued_at": int(time.time())})
 
     def handle_authorize(self):
         raw = self.read_raw() or b""
@@ -402,8 +417,11 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
         CODES[code] = {"agent": agent, "client_id": form.get("client_id", ""),
                        "redirect_uri": redirect,
                        "challenge": form.get("code_challenge", ""),
+                       "scope": form.get("scope", ""),
                        "exp": time.time() + 600}
-        audit(agent, "authorize", 302, form.get("client_id", "")[:24])
+        audit(agent, "authorize", 302,
+              (form.get("client_id", "")[:24] + " scope=" +
+               (form.get("scope", "") or "-"))[:120])
         sep = "&" if "?" in redirect else "?"
         location = redirect + sep + urlencode(
             {"code": code, "state": form.get("state", "")})
@@ -412,13 +430,14 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
         self.send_header("Content-Length", "0")
         self.end_headers()
 
-    def issue_tokens(self, agent):
+    def issue_tokens(self, agent, scope=""):
         refresh = load_json(REFRESH_FILE, {})
         rt = secrets.token_urlsafe(32)
         refresh[hashlib.sha256(rt.encode()).hexdigest()] = agent
         save_json(REFRESH_FILE, refresh)
         return {"access_token": TOKENS[agent], "token_type": "Bearer",
-                "expires_in": 31536000, "refresh_token": rt, "scope": "mcp"}
+                "expires_in": 3600, "refresh_token": rt,
+                "scope": scope or "mcp"}
 
     def handle_token(self):
         raw = self.read_raw() or b""
@@ -438,7 +457,8 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
                                          "error_description": "PKCE"})
                     return
             audit(entry["agent"], "token", 200, "authorization_code")
-            self.send_json(200, self.issue_tokens(entry["agent"]))
+            self.send_json(200, self.issue_tokens(entry["agent"],
+                                                  entry.get("scope", "")))
         elif grant == "refresh_token":
             refresh = load_json(REFRESH_FILE, {})
             key = hashlib.sha256(form.get("refresh_token", "").encode()).hexdigest()
@@ -450,6 +470,37 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
             self.send_json(200, self.issue_tokens(agent))
         else:
             self.send_json(400, {"error": "unsupported_grant_type"})
+
+    def handle_mcp_get(self):
+        # Streamable HTTP: GET abre stream SSE opcional. Cliente do Google
+        # pode sondar GET apos o token; 405 aqui derrubava a conexao do
+        # Gemini (prova #657 2026-12-19) sem nunca chamar initialize.
+        agent = self.bearer_agent()
+        if not agent:
+            audit("unknown", "mcp_get", 401,
+                  self.headers.get("User-Agent", "")[:120])
+            self.send_json(401, {"jsonrpc": "2.0", "id": None, "error": {
+                "code": -32001, "message": "unauthorized"}},
+                {"WWW-Authenticate":
+                 'Bearer resource_metadata="%s/.well-known/oauth-protected-resource"'
+                 % PUBLIC_URL})
+            return
+        audit(agent, "mcp_get_sse", 200,
+              self.headers.get("User-Agent", "")[:120])
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Connection", "keep-alive")
+        self.end_headers()
+        try:
+            self.wfile.write(b": mcf-computer-bridge connected\n\n")
+            self.wfile.flush()
+            while True:
+                time.sleep(15)
+                self.wfile.write(b": ping\n\n")
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
 
     def handle_mcp(self):
         agent = self.bearer_agent()
@@ -483,8 +534,11 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
         if method == "initialize":
             audit(agent, "initialize", 200,
                   str((params.get("clientInfo") or {}).get("name", ""))[:80])
-            result({"protocolVersion": params.get("protocolVersion", "2025-03-26"),
-                    "capabilities": {"tools": {}},
+            result({"protocolVersion": (params.get("protocolVersion")
+                        if params.get("protocolVersion") in
+                        ("2024-11-05", "2025-03-26", "2025-06-18",
+                         "2025-11-25") else "2025-06-18"),
+                    "capabilities": {"tools": {"listChanged": False}},
                     "serverInfo": {"name": SERVICE, "version": VERSION},
                     "instructions": "Bridge MCP do computador do Leandro "
                     "(%s). Ferramentas: exec, list_files, read_file, "

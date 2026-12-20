@@ -1,6 +1,6 @@
 # MCF Computer Bridge — bridge própria MCP para Gemini, ChatGPT e Claude (#657)
 
-**Estado em 2026-12-19 ~18:10 -03:** MVP implementado e provado localmente no Windows; prova pelos três agentes pendente (configuração nas interfaces web é do Atlas pai via navegador).
+**Estado em 2026-12-19 ~21:20 -03:** Claude (1/3) e ChatGPT (2/3) provados pela bridge própria; Gemini falhou na conexão pós-OAuth e a correção 0.2.0 foi implantada no Windows, aguardando nova colagem do token pelo Leandro.
 
 ## Origem e ordem do Leandro
 Voz, 2026-12-19 ~17:54: criar bridge própria para os três modelos acessarem direto o computador, sem Remote Desktop Commander (pago/freemium com cota). **Primeiro fazer funcionar e provar o acesso nos três; depois revisar segurança a fundo.** Oráculo Kaggle registrado como etapa pós-prova (Leandro questionou a consulta sem Linux e mandou provar primeiro). Mínimo inegociável no MVP: token próprio revogável por agente, auditoria, kill switch visível, nenhum segredo em chat/log/GitHub.
@@ -17,8 +17,8 @@ Voz, 2026-12-19 ~17:54: criar bridge própria para os três modelos acessarem di
 
 ## Aceite (issue #657)
 - [x] MVP local provado com evidência.
-- [ ] Claude: hostname/whoami + listagem pela bridge própria.
-- [ ] ChatGPT: idem.
+- [x] Claude: provado 2026-12-19 (hostname DESKTOP-35K3NOM, whoami desktop-35k3nom\leo, list_files).
+- [x] ChatGPT: provado 2026-12-19 (OAuth manual, idem).
 - [ ] Gemini: idem; se recusar domínio `ts.net` (precedente #611), relay Vercel é a etapa seguinte.
 - [ ] Revisão de segurança pós-prova + oráculo Kaggle.
 
@@ -27,3 +27,10 @@ Fechar a janela da bridge MCP, apagar o atalho de autostart, remover mounts `/mc
 
 ## Código
 Versionado neste PR em `bridges/mcf-computer-bridge/` (mesmos arquivos implantados no Windows).
+
+## Falha do Gemini e correção 0.2.0 (2026-12-19 ~21:09-21:20 -03)
+- Sintoma: app personalizado criado no Gemini via descoberta+DCR/PKCE, consentimento autorizado, auditoria registrou `authorize gemini 302` (21:09:39) e `token 200` (21:09:44), mas o Gemini mostrou "Não foi possível se conectar a este servidor", o app não constou em Apps personalizados e **nenhum `initialize` do Google chegou** à bridge. Claude (Bearer) e ChatGPT (OAuth manual) funcionavam na mesma bridge.
+- Reprodução local do fluxo Google (DCR → authorize com token gemini lido no Windows sem imprimir → troca de código → initialize/notifications/initialized/tools/list/ping via Funnel) passou inteira na 0.1.0; único comportamento fora do esperado por um cliente Streamable HTTP estrito era `GET /mcp` → **405** (sem auth e sem stream SSE), além de `/.well-known/openid-configuration` → 404, `expires_in` de 1 ano, escopo do token fixo e ferramentas sem `annotations` (o Google exige hints por ferramenta).
+- Correção mínima 0.2.0: `GET /mcp` autenticado abre stream SSE (heartbeat, auditado; sem token → 401 + WWW-Authenticate), discovery também em `openid-configuration`, `expires_in=3600`, escopo ecoado do authorize, DCR com `scope`/`client_id_issued_at`, negociação de `protocolVersion` (2024-11-05…2025-11-25) e `annotations` (readOnly/destructive/openWorld) nas 4 ferramentas.
+- Evidência: suíte **21/21** (5 testes de regressão novos do caso Gemini); deploy no Windows (backup `mcp_server.py.bak-0.1.0-20261219`, só processo 8842 reiniciado, REST 8841 e tokens preservados, janela visível/kill switch e autostart intactos); health público via Funnel `version 0.2.0`; reprodução completa pós-deploy: DCR 201, authorize 302, token 200 (`expires_in 3600`), initialize 200, initialized 202, tools/list 200 com annotations, ping 200, `GET /mcp` SSE 200 `text/event-stream`.
+- Pendente: Leandro colar o token gemini de novo no Gemini para fechar a prova 3/3; se ainda falhar, a auditoria agora registra `mcp_get`/`mcp_get_sse` e o escopo do authorize para o próximo diagnóstico.

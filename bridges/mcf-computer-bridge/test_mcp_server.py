@@ -119,6 +119,25 @@ try:
                    {"grant_type": "refresh_token",
                     "refresh_token": tok["refresh_token"]}, form=True)
     check("refresh", json.loads(b).get("access_token") == tokens["chatgpt"])
+    # Regressao Gemini (#657 2026-12-19): Google parava apos o token.
+    s, b, _ = call("GET", "/.well-known/openid-configuration")
+    check("openid-configuration", s == 200 and "registration_endpoint" in b)
+    s, b, _ = call("POST", "/mcp", rpc("tools/list"), tokens["gemini"])
+    tools = json.loads(b)["result"]["tools"]
+    check("tools annotations", all("annotations" in t and
+          "readOnlyHint" in t["annotations"] for t in tools))
+    check("token expires_in curto + scope", tok.get("expires_in") == 3600
+          and tok.get("scope") == "mcp")
+    s, b, h = call("GET", "/mcp")
+    check("GET /mcp sem token 401", s == 401 and "resource_metadata" in str(h))
+    req = urllib.request.Request(BASE + "/mcp", method="GET", headers={
+        "Authorization": "Bearer " + tokens["gemini"],
+        "Accept": "text/event-stream"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        first = r.readline().decode()
+        check("GET /mcp SSE 200", r.status == 200
+              and "text/event-stream" in r.headers.get("Content-Type", "")
+              and "connected" in first)
     audit = (tmp / "mcp_audit.jsonl").read_text()
     check("auditoria por agente sem segredo",
           '"agent": "gemini"' in audit and tokens["gemini"] not in audit)
