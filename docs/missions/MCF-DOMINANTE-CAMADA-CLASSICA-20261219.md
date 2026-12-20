@@ -2,7 +2,7 @@
 
 - **Issue:** https://github.com/leon337/multiagent-collaboration-framework/issues/661
 - **Bastão:** Leandro, 2026-12-19 23:31 -03 — "Corrige a camada clássica agora (recomendado)"
-- **Estado:** EM EXECUÇÃO (onboarding concluído antes de codar)
+- **Estado:** IMPLEMENTADO E PROVADO (aguardando revisão R1 independente; merge = gate R2)
 - **Risco:** R1 (branch/PR + revisão independente); restart local do `agente-dominante.service`
 
 ## Objetivo
@@ -33,15 +33,23 @@ P1 se couber sem risco: log estruturado por requisição.
 DSH/9router, redesenho UI, persona/memórias, camada Live.
 
 ## Aceite
-- [ ] E2E real texto não-vazio
-- [ ] Fallback provado (modelo morto na frente, em teste)
-- [ ] Erro honesto provado
-- [ ] Live saudável pós-restart
-- [ ] Testes automáticos + regressão verdes
-- [ ] Rollback documentado/testável
+- [x] E2E real texto não-vazio
+- [x] Fallback provado (modelo morto na frente, em teste)
+- [x] Erro honesto provado
+- [x] Live saudável pós-restart
+- [x] Testes automáticos + regressão verdes
+- [x] Rollback documentado/testável
 
 ## Rollback
 Backup datado pré-edição de `app.py`/settings; restaurar + `systemctl --user restart agente-dominante.service`. Pasta do agente versionada localmente se não for repo git; sem repo público sem gate.
 
 ## Registro de execução
 - 2026-12-19 23:31: onboarding (issue #661 + este snapshot + CHANGELOG); oráculo Kaggle e probe de catálogo disparados em paralelo.
+
+## Resultado (2026-12-19 noite)
+- **Oráculo Kaggle:** GPT 6.3 Astra (`gpt-6.3-astra`), task `agente-dominante-nvidia-fallback-oraculo-20261219` v1, custo total US$0,48 (execução US$0,44 + validação US$0,04). Desenho adotado com correções da revisão crítica (404/400 de modelo = próximo da cadeia, não fatal; sucesso nunca descartado por deadline; read timeout não estrangula geração em streaming).
+- **Catálogo revalidado ao vivo:** 33 modelos; padrão novo `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` + `enable_thinking=false` (0,70–0,99s, TTFT 0,60s). Cadeia: nano-omni → lightning-30b-a3b → qwen4-35b-a3b → laguna-xs-2.1 → super-vl-120b-a12b → inkling-2-mini.
+- **Código** (`~/Aplicativos/Agente-Dominante/app.py`, commit local `50e29fa`, pasta não era repo git — versionada localmente sem remote, `.gitignore` exclui segredos/DB/backups): MODELS nova, `NO_THINKING` em chat+diagnóstico, `model_chain()`, circuit breaker 410=24h/404=1h/429=60s, first-token 10s, max_tokens 1400, `attempts[]` em done/error, erro honesto com tentativas, log JSON por tentativa (P1 entregue). Settings `model` migrado de `openai/gpt-oss-20b` (morto) p/ nano-omni, com backup do DB.
+- **Provas:** testes da cadeia 6/6 (`tools/test_classic_chain.py`); fallback forçado em teste: `gpt-oss-20b` 410 em 0,64s → nano-omni 200 em 0,74s, texto "Recife", `fallback=true`; erro honesto: 2×410 listados com tempos; **E2E real** pós-restart: resposta não-vazia em 2,17s pelo modelo padrão; regressão `test_reliability_suite` e `test_character_engine` verdes; `/health` ok; **Live intacta**: `/api/live/status` ready, gemini-3.8-live.
+- **Rollback:** `cp app.py.bak-20261219-661 app.py` (+ `her.sqlite3.bak-20261219-661` se quiser o settings antigo) e `systemctl --user restart agente-dominante.service`.
+- Nota: as provas via TestClient gravaram 2 mensagens de teste no histórico real (pergunta da capital + "oi" sem resposta).
