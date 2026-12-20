@@ -238,3 +238,4 @@ Antes de 2026-08-14, a documentação registrava corretamente a stable como não
 - decisões: `docs/decisions/`;
 - releases: `docs/releases/` + GitHub Releases;
 - PRFs: `artifacts/phases/`.
+- 2026-12-19 23:06: inventário do SSD 256GB (missão #659) bloqueado — dispositivo caiu durante leitura somente leitura com erro ATA (READ MULTIPLE/ABRT, PIO2); números parciais invalidados, nenhum upload/formatação; aguardando verificação física de cabo/energia por Leandro.
