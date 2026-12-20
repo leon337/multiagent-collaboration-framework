@@ -3,6 +3,7 @@
 Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live, tags/releases e PRFs prevalecem para detalhes operacionais. Estados antigos como `BLOCKED`, `NOT_PUBLISHED` e `NOT_APPROVED` descrevem o momento histórico correspondente quando aparecem em artifacts anteriores.
 
 ## [Não lançado] — 2026-12-19
+- Missão #661 criada e em execução: corrigir camada clássica do Agente Dominante (bastão de Leandro 2026-12-19 23:31) — auditoria mediu 4 modelos NVIDIA 410 Gone, 1 timeout >22s e 1 resposta vazia por orçamento de raciocínio; escopo P0 = revalidar catálogo, remover 410, fallback em cadeia com timeout curto e circuit breaker, erro honesto com tentativas, orçamento de reasoning; Live intocada; snapshot `docs/missions/MCF-DOMINANTE-CAMADA-CLASSICA-20261219.md`.
 - Missão #627, registro final das missões #10–#17 do MCF Browser Connector (repo privado do conector): 0.21.0 implantada e provada Chrome+Brave — multi-navegador, rename/ícone, frames/cards/screenshot, desenho de prints, estresse do painel com foco do dono prioritário e arrasto verificado, tutorial com vídeo/capítulos/marcação, painel multiagente com destinos de envio, skills versionadas do Gemini do painel fiscalizadas pelo servidor; evidências versionadas `prova-011`…`prova-017`, PR #18 empilhado sobre a frente 2 (PR #3, merge na main segue gate separado), CI com 177 testes Python + 25 smokes JS; snapshot `docs/missions/MCF-GEMINI-BROWSER-CONNECTOR-MELHORIAS-20261217.md` atualizado; isolamento/ACL por aba e ícone aguardam decisão de Leandro.
 
 ## [Não lançado] — 2026-12-18
