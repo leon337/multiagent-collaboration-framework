@@ -197,3 +197,78 @@ com links. Aplicada nesta missão:
   o código **fica por ora como referência** e a remoção do PR #658 é
   etapa posterior, após a fase 2 pousar no repo novo — nada apagado
   sem registro.
+
+## Fase 2 — implementação (2026-12-19 noite, bridge 0.3.1)
+
+**16 ferramentas** (era 4; RDC 0.3.4 = 25, sem cota aqui): `exec`,
+`list_files` (recursivo depth+metadados), `read_file`
+(offset/limit/tail), `write_file` (append, atômica), `edit_block`
+(match exato único, diff, CRLF), `search` (conteúdo/nome, poda,
+paginação, orçamento), `read_multiple_files`, `get_file_info`,
+`move_file`, `create_directory`, `get_config`,
+`start_process`/`read_process_output` (cursor)/`send_input`/
+`kill_process` (só árvore da própria sessão)/`list_sessions`
+(dono por agente fail-closed, máx 4/agente, TTL ocioso 30 min,
+pipes sem ConPTY). Não copiado do RDC: `set_config_value`,
+PDF/Excel/DOCX, usage/feedback/prompts, `list_processes`/kill de PID
+arbitrário. Screenshot não implementado: bridge fora da sessão
+gráfica do Chrome (SendKeys não chegou, histórico); desenho fica
+para decisão com prova.
+
+**Commits por etapa** (branch `feat/657-mcf-computer-bridge`, PR #658
+sem merge; espelhados no repo próprio
+https://github.com/leon337/mcf-computer-bridge):
+- A segurança 0.2.3: https://github.com/leon337/multiagent-collaboration-framework/commit/96fde24e5e787e3cd445a14182561c47162784b9 (espelho b8231cc)
+- B stateless 0.2.4: https://github.com/leon337/multiagent-collaboration-framework/commit/6af1d41d94677d75dfb11bee4ad03112d76b09ea (espelho 4c7b964)
+- C sessões 0.3.0: https://github.com/leon337/multiagent-collaboration-framework/commit/48b673b5ad9d09ca94bc2ae5fe5975d88842a275 (espelho f7fb018)
+- Fix search 0.3.1: https://github.com/leon337/multiagent-collaboration-framework/commit/0a42d61a6bf8a51248fbf85f0a7fa849ab51cb6e (espelho 2e126a0)
+
+**Segurança corrigida (P0/P1, sem quebrar os 3 clientes):** cliente
+OAuth conhecido obrigatório (`mcf-gemini` com segredo, `mcf-chatgpt`
+manual provado, DCR vigente); `redirect_uri` estrito por cliente
+(Gemini: `oauth-redirect.googleusercontent.com/r/` e `/a/`; ChatGPT:
+prefixo de domínio oficial `chatgpt.com/`/`chat.openai.com/` — valor
+exato não registrado na prova, incerteza assumida); consentimento
+mostra cliente/destino/escopo; PKCE S256 obrigatório; vínculo
+cliente↔agente↔código↔refresh (refresh legado aceito); redirect
+conferido no token quando enviado; `X-MCF-Public-Host` host exato;
+relay com allowlist de caminhos/teto/timeout (**commitado, deploy
+pendente de prova E2E**); rate limit; DCR com teto/expiração/
+validação de redirects; escopo por agente imposto (mecanismo,
+default total); denylist canônica (`.ssh`, Startup, pasta da bridge,
+`mcp_*`, perfis de navegador) por caminho resolvido; leitura/escrita
+com teto real e escrita atômica; headers no-store/CSP/
+X-Frame-Options; health mínimo; auditoria de negações com redação de
+segredo e rotação; JSON atômico com lock; ACL reafirmada no start;
+exec UTF-8 com kill de árvore no timeout; teto de threads e
+Content-Length validado.
+
+**Gates R2 pendentes (Leandro):** access token curto separado +
+refresh com rotação/expiração (exige reconexão nos 3 clientes);
+tirar `exec` de algum agente via escopo; DCR aberto vs só
+pré-registrados; usuário Windows dedicado (fronteira real — hoje
+`exec` como `leo` anula a denylist de arquivo); merge do PR #658;
+deploy do relay endurecido; prova das ferramentas novas nos 3
+clientes (pode pedir permissão nova por ferramenta no
+Gemini/ChatGPT/Claude).
+
+**Oráculo Kaggle: BLOQUEADO** (auth só no Linux, fora do ar; evidência
+e task pronta em `mcf-computer-bridge-oraculo-20261219/`). Revisão
+independente usada no desenho; nenhuma consulta inventada.
+
+**Testes:** suíte 82/82 na VM e 82/82 no Windows (pasta temporária,
+antes do deploy). Deploy Windows 0.3.0: backup
+`mcp_server.py.bak-0.2.2-20261219`, hash do arquivo idêntico ao repo,
+restart só do MCP 8842 pelo launcher visível, health local/Funnel/
+relay `0.3.0`, 401 sem token via relay e Funnel, REST 8841 intacto
+(mesmo PID), tokens intocados.
+
+**Erro/lição (registro explícito):** na prova MCP local, `search` na
+raiz do perfil sem orçamento de tempo saturou o Windows — bridges
+8841/8842 e Funnel sem resposta a partir de ~21:52 -03. Correção
+0.3.1 (deadline 20 s, teto de arquivos, anti-loop de junction)
+commitada e espelhada; **deploy da 0.3.1 pendente do Windows voltar**
+(fechar a janela do MCP/kill switch e relançar
+`Iniciar-MCF-Bridge.ps1`, ou reboot com autostart). Regra que fica:
+busca na raiz sempre com orçamento; prova local nunca varre o perfil
+inteiro sem teto.
