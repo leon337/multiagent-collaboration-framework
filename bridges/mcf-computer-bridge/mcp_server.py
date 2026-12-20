@@ -8,8 +8,11 @@ bind 127.0.0.1:8842, exposicao publica somente via Tailscale Funnel
 
 Auth: token proprio revogavel por agente (mcp_tokens.json, gerado no
 primeiro start, nunca impresso). Claude usa header Bearer estatico;
-ChatGPT/Gemini usam OAuth 2.1 (DCR + PKCE) cuja tela de consentimento
-pede o token do agente escolhido. Auditoria em mcp_audit.jsonl sem
+ChatGPT usa OAuth 2.1 (DCR + PKCE); Gemini usa cliente pre-registrado
+"mcf-gemini" com client_secret (campos ID + chave secreta nas
+Configuracoes avancadas do Gemini - nunca deixar vazios, regra do
+Leandro 2026-12-19) alem do DCR. A tela de consentimento pede o token
+do agente escolhido. Auditoria em mcp_audit.jsonl sem
 segredos e sem conteudo de arquivos.
 """
 import base64
@@ -27,7 +30,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlparse
 
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 SERVICE = "mcf-computer-bridge"
 PREFIX = "/mcf-bridge"
 PORT = int(os.environ.get("MCF_BRIDGE_PORT", "8842"))
@@ -41,6 +44,10 @@ CLIENTS_FILE = BASE_DIR / "mcp_oauth_clients.json"
 REFRESH_FILE = BASE_DIR / "mcp_oauth_refresh.json"
 AUDIT_FILE = BASE_DIR / "mcp_audit.jsonl"
 AGENTS = ["claude", "chatgpt", "gemini"]
+# Cliente OAuth pre-registrado do Gemini: ID fixo + segredo gerado e
+# guardado so no mcp_tokens.json local (nunca impresso/commitado).
+PRE_REGISTERED_CLIENTS = {"mcf-gemini": "gemini"}
+CLIENT_SECRET_KEY = "mcf-gemini_client_secret"
 MAX_BODY = 6 * 1024 * 1024
 MAX_READ = 1024 * 1024
 MAX_OUTPUT = 200_000
@@ -99,6 +106,9 @@ def load_tokens():
         if not tokens.get(agent):
             tokens[agent] = secrets.token_urlsafe(32)
             changed = True
+    if not tokens.get(CLIENT_SECRET_KEY):
+        tokens[CLIENT_SECRET_KEY] = secrets.token_urlsafe(32)
+        changed = True
     if changed:
         save_json(TOKENS_FILE, tokens)
         print("Tokens por agente gerados/atualizados em %s (valores nao impressos)." % TOKENS_FILE)
@@ -283,7 +293,8 @@ class Handler(BaseHTTPRequestHandler):
         return self.rfile.read(length) if length else b""
 
     def agent_for_token(self, token):
-        for agent, expected in TOKENS.items():
+        for agent in AGENTS:
+            expected = TOKENS[agent]
             if token and hmac.compare_digest(token, expected):
                 return agent
         return None
@@ -313,7 +324,7 @@ class Handler(BaseHTTPRequestHandler):
                 "response_types_supported": ["code"],
                 "grant_types_supported": ["authorization_code", "refresh_token"],
                 "code_challenge_methods_supported": ["S256"],
-                "token_endpoint_auth_methods_supported": ["none"],
+                "token_endpoint_auth_methods_supported": ["none", "client_secret_post", "client_secret_basic"],
                 "scopes_supported": ["mcp"],
                 "resource": PUBLIC_URL + "/mcp",
                 "authorization_servers": [PUBLIC_URL],
@@ -439,14 +450,45 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
                 "expires_in": 3600, "refresh_token": rt,
                 "scope": scope or "mcp"}
 
+    def client_auth(self, form):
+        """(client_id, ok): cliente pre-registrado exige segredo correto
+        (client_secret_post ou client_secret_basic); DCR/PKCE segue 'none'."""
+        client_id = form.get("client_id", "")
+        secret = form.get("client_secret", "")
+        header = self.headers.get("Authorization", "")
+        if header.startswith("Basic "):
+            try:
+                decoded = base64.b64decode(header[6:]).decode()
+                cid, _, sec = decoded.partition(":")
+                client_id, secret = cid, sec
+            except Exception:
+                return client_id, False
+        if client_id in PRE_REGISTERED_CLIENTS:
+            return client_id, bool(secret) and hmac.compare_digest(
+                secret, TOKENS[CLIENT_SECRET_KEY])
+        return client_id, True
+
     def handle_token(self):
         raw = self.read_raw() or b""
         form = {k: v[0] for k, v in parse_qs(raw.decode()).items()}
         grant = form.get("grant_type", "")
+        client_id, client_ok = self.client_auth(form)
+        if not client_ok:
+            audit(PRE_REGISTERED_CLIENTS.get(client_id, "oauth"),
+                  "token", 401, "invalid_client")
+            self.send_json(401, {"error": "invalid_client"},
+                           {"WWW-Authenticate": 'Basic realm="mcf-bridge"'})
+            return
         if grant == "authorization_code":
             entry = CODES.pop(form.get("code", ""), None)
             if not entry or entry["exp"] < time.time():
                 self.send_json(400, {"error": "invalid_grant"})
+                return
+            if entry.get("client_id") in PRE_REGISTERED_CLIENTS and \
+                    client_id != entry["client_id"]:
+                audit(entry["agent"], "token", 401,
+                      "pre-registered client auth required")
+                self.send_json(401, {"error": "invalid_client"})
                 return
             if entry["challenge"]:
                 digest = hashlib.sha256(
@@ -472,9 +514,10 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
             self.send_json(400, {"error": "unsupported_grant_type"})
 
     def handle_mcp_get(self):
-        # Streamable HTTP: GET abre stream SSE opcional. Cliente do Google
-        # pode sondar GET apos o token; 405 aqui derrubava a conexao do
-        # Gemini (prova #657 2026-12-19) sem nunca chamar initialize.
+        # Streamable HTTP: stream SSE no GET e opcional. O cliente do
+        # Google abria o SSE apos o token e nunca mandava initialize
+        # (prova #657 2026-12-19, 0.2.0); 405 autenticado faz o cliente
+        # seguir para o initialize via POST.
         agent = self.bearer_agent()
         if not agent:
             audit("unknown", "mcp_get", 401,
@@ -485,22 +528,11 @@ token dele (guardado so no Windows, em mcp_tokens.json).</p>%s
                  'Bearer resource_metadata="%s/.well-known/oauth-protected-resource"'
                  % PUBLIC_URL})
             return
-        audit(agent, "mcp_get_sse", 200,
+        audit(agent, "mcp_get_405", 405,
               self.headers.get("User-Agent", "")[:120])
-        self.send_response(200)
-        self.send_header("Content-Type", "text/event-stream")
-        self.send_header("Cache-Control", "no-cache")
-        self.send_header("Connection", "keep-alive")
-        self.end_headers()
-        try:
-            self.wfile.write(b": mcf-computer-bridge connected\n\n")
-            self.wfile.flush()
-            while True:
-                time.sleep(15)
-                self.wfile.write(b": ping\n\n")
-                self.wfile.flush()
-        except (BrokenPipeError, ConnectionResetError, OSError):
-            pass
+        self.send_json(405, {"jsonrpc": "2.0", "id": None, "error": {
+            "code": -32000,
+            "message": "GET not supported; use POST"}}, {"Allow": "POST"})
 
     def handle_mcp(self):
         agent = self.bearer_agent()

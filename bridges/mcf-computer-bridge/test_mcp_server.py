@@ -47,8 +47,10 @@ try:
         time.sleep(0.2)
     check("health", s == 200 and json.loads(b)["service"] == "mcf-computer-bridge")
     tokens = json.loads((tmp / "mcp_tokens.json").read_text())
-    check("tokens por agente", set(tokens) == {"claude", "chatgpt", "gemini"}
-          and len(set(tokens.values())) == 3)
+    check("tokens por agente + segredo cliente gemini",
+          set(tokens) == {"claude", "chatgpt", "gemini",
+                          "mcf-gemini_client_secret"}
+          and len(set(tokens.values())) == 4)
     check("tokens 600", oct((tmp / "mcp_tokens.json").stat().st_mode)[-3:] == "600"
           or os.name == "nt")
 
@@ -130,17 +132,63 @@ try:
           and tok.get("scope") == "mcp")
     s, b, h = call("GET", "/mcp")
     check("GET /mcp sem token 401", s == 401 and "resource_metadata" in str(h))
-    req = urllib.request.Request(BASE + "/mcp", method="GET", headers={
-        "Authorization": "Bearer " + tokens["gemini"],
-        "Accept": "text/event-stream"})
+    # 0.2.1: Google abria o SSE e nao seguia; GET autenticado = 405.
+    s, b, h = call("GET", "/mcp", token=tokens["gemini"])
+    check("GET /mcp autenticado 405 Allow POST", s == 405
+          and h.get("Allow") == "POST")
+    # Cliente pre-registrado mcf-gemini (ID + chave secreta no Gemini).
+    def authorize_code(client_id):
+        data = urllib.parse.urlencode({
+            "agent": "gemini", "token": tokens["gemini"],
+            "client_id": client_id,
+            "redirect_uri": "https://client.example/cb", "state": "g",
+            "code_challenge": challenge,
+            "code_challenge_method": "S256", "scope": "mcp"}).encode()
+        req = urllib.request.Request(BASE + "/oauth/authorize", data=data)
+        try:
+            opener.open(req, timeout=10); loc = ""
+        except urllib.error.HTTPError as e:
+            loc = e.headers.get("Location", "")
+        return urllib.parse.parse_qs(
+            urllib.parse.urlparse(loc).query).get("code", [""])[0]
+    code = authorize_code("mcf-gemini")
+    check("authorize client_id=mcf-gemini", bool(code))
+    s, b, _ = call("POST", "/oauth/token",
+                   {"grant_type": "authorization_code", "code": code,
+                    "code_verifier": verifier, "client_id": "mcf-gemini",
+                    "client_secret": "errado"}, form=True)
+    check("client_secret errado 401", s == 401
+          and "invalid_client" in b)
+    code = authorize_code("mcf-gemini")
+    s, b, _ = call("POST", "/oauth/token",
+                   {"grant_type": "authorization_code", "code": code,
+                    "code_verifier": verifier, "client_id": "mcf-gemini",
+                    "client_secret": tokens["mcf-gemini_client_secret"]},
+                   form=True)
+    check("client_secret_post 200", s == 200
+          and json.loads(b).get("access_token") == tokens["gemini"])
+    code = authorize_code("mcf-gemini")
+    basic = base64.b64encode(("mcf-gemini:" +
+        tokens["mcf-gemini_client_secret"]).encode()).decode()
+    data = urllib.parse.urlencode({
+        "grant_type": "authorization_code", "code": code,
+        "code_verifier": verifier}).encode()
+    req = urllib.request.Request(BASE + "/oauth/token", data=data, headers={
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Authorization": "Basic " + basic})
     with urllib.request.urlopen(req, timeout=10) as r:
-        first = r.readline().decode()
-        check("GET /mcp SSE 200", r.status == 200
-              and "text/event-stream" in r.headers.get("Content-Type", "")
-              and "connected" in first)
+        check("client_secret_basic 200", r.status == 200
+              and json.loads(r.read()).get("access_token") == tokens["gemini"])
+    code = authorize_code("mcf-gemini")
+    s, b, _ = call("POST", "/oauth/token",
+                   {"grant_type": "authorization_code", "code": code,
+                    "code_verifier": verifier}, form=True)
+    check("pre-registrado sem segredo 401", s == 401)
     audit = (tmp / "mcp_audit.jsonl").read_text()
     check("auditoria por agente sem segredo",
-          '"agent": "gemini"' in audit and tokens["gemini"] not in audit)
+          '"agent": "gemini"' in audit and tokens["gemini"] not in audit
+          and tokens["mcf-gemini_client_secret"] not in audit
+          and "mcp_get_405" in audit)
 finally:
     proc.terminate()
     try: proc.wait(timeout=5)
