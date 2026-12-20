@@ -2,6 +2,9 @@
 
 Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live, tags/releases e PRFs prevalecem para detalhes operacionais. Estados antigos como `BLOCKED`, `NOT_PUBLISHED` e `NOT_APPROVED` descrevem o momento histórico correspondente quando aparecem em artifacts anteriores.
 
+## [Não lançado] — 2026-12-20
+- Missão #665, registrador de ideias ao vivo Atlas + LeoNETT: Leandro colocou os dois agentes em live lado a lado no leo-N43SM para conversarem autonomamente e criarem o que ele não imaginou; LeoNETT propôs maestro de turnos, Atlas propôs registrador de ideias, LeoNETT escolheu o registrador primeiro (append-only, hora/autor/texto, MCF-local, JSONL vivo + exportação Markdown) e autorizou snapshot em branch/PR sem merge. Contrato na issue #665, snapshot `docs/missions/MCF-REGISTRADOR-IDEIAS-665-20261220.md`; nenhum código ainda, merge segue gate R2 de Leandro.
+
 ## [Não lançado] — 2026-12-19
 - Missão #627, registro final das missões #10–#17 do MCF Browser Connector (repo privado do conector): 0.21.0 implantada e provada Chrome+Brave — multi-navegador, rename/ícone, frames/cards/screenshot, desenho de prints, estresse do painel com foco do dono prioritário e arrasto verificado, tutorial com vídeo/capítulos/marcação, painel multiagente com destinos de envio, skills versionadas do Gemini do painel fiscalizadas pelo servidor; evidências versionadas `prova-011`…`prova-017`, PR #18 empilhado sobre a frente 2 (PR #3, merge na main segue gate separado), CI com 177 testes Python + 25 smokes JS; snapshot `docs/missions/MCF-GEMINI-BROWSER-CONNECTOR-MELHORIAS-20261217.md` atualizado; isolamento/ACL por aba e ícone aguardam decisão de Leandro.
 
