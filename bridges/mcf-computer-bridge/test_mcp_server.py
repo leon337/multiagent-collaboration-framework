@@ -70,7 +70,9 @@ try:
     names = [t["name"] for t in json.loads(b)["result"]["tools"]]
     check("tools/list", names == ["exec", "list_files", "read_file",
           "write_file", "edit_block", "search", "read_multiple_files",
-          "get_file_info", "move_file", "create_directory", "get_config"])
+          "get_file_info", "move_file", "create_directory", "get_config",
+          "start_process", "read_process_output", "send_input",
+          "kill_process", "list_sessions"])
     s, b, _ = call("POST", "/mcp", rpc("tools/call",
                    {"name": "exec", "arguments": {"command": "hostname"}}),
                    tokens["gemini"])
@@ -431,6 +433,59 @@ try:
     cfg = json.loads(txt)
     check("get_config leitura", not err and cfg["version"]
           and "edit_block" in cfg["tools"] and "token" not in txt.lower())
+
+    # --- Etapa C (#657 fase 2): sessoes interativas ---
+    (tmp / "proj/echo.py").write_text(
+        "import sys, time\n"
+        "print('pronto', flush=True)\n"
+        "linha = sys.stdin.readline()\n"
+        "print('eco:' + linha.strip().upper(), flush=True)\n"
+        "time.sleep(30)\n")
+    prefix = "& " if os.name == "nt" else ""
+    cmd = '%s"%s" -u proj/echo.py' % (prefix, sys.executable)
+    err, txt = tool("start_process", {"command": cmd})
+    sess = json.loads(txt)["session_id"] if not err else ""
+    check("start_process", not err and bool(sess), txt)
+    out, cursor = "", 0
+    for _ in range(20):
+        err, txt = tool("read_process_output",
+                        {"session_id": sess, "cursor": cursor,
+                         "wait_ms": 500})
+        data = json.loads(txt)
+        out += data["output"]; cursor = data["cursor"]
+        if "pronto" in out:
+            break
+    check("read_process_output cursor incremental", "pronto" in out)
+    err, txt = tool("read_process_output", {"session_id": sess,
+                    "cursor": cursor}, token=tokens["gemini"])
+    check("sessao de outro agente recusada (fail-closed)", err)
+    err, txt = tool("kill_process", {"session_id": sess},
+                    token=tokens["gemini"])
+    check("kill de sessao alheia recusado", err)
+    err, txt = tool("send_input", {"session_id": sess, "input": "ola\n"})
+    check("send_input", not err)
+    out2 = ""
+    for _ in range(20):
+        err, txt = tool("read_process_output",
+                        {"session_id": sess, "cursor": cursor,
+                         "wait_ms": 500})
+        data = json.loads(txt)
+        out2 += data["output"]; cursor = data["cursor"]
+        if "eco:OLA" in out2:
+            break
+    check("send_input eco na saida", "eco:OLA" in out2, out2)
+    err, txt = tool("list_sessions", {})
+    check("list_sessions so as proprias",
+          any(s["session_id"] == sess
+              for s in json.loads(txt)["sessions"]))
+    err, txt = tool("list_sessions", {}, token=tokens["gemini"])
+    check("list_sessions outro agente vazio",
+          json.loads(txt)["sessions"] == [])
+    err, txt = tool("kill_process", {"session_id": sess})
+    check("kill_process propria sessao", not err
+          and json.loads(txt)["state"] == "exited")
+    err, txt = tool("start_process", {"command": "shutdown /s"})
+    check("start_process destrutivo bloqueado", err)
     audit = (tmp / "mcp_audit.jsonl").read_text()
     check("auditoria por agente sem segredo",
           '"agent": "gemini"' in audit and tokens["gemini"] not in audit

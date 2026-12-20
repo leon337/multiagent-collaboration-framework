@@ -40,7 +40,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlparse
 
-VERSION = "0.2.4"
+VERSION = "0.3.0"
 SERVICE = "mcf-computer-bridge"
 PREFIX = "/mcf-bridge"
 PORT = int(os.environ.get("MCF_BRIDGE_PORT", "8842"))
@@ -760,13 +760,247 @@ TOOLS += [
           {}, [], True),
 ]
 
+
+# -- Sessoes interativas (etapa C) --------------------------------------
+# Pipes, sem ConPTY (zero-dep): build/teste/REPL linha a linha e
+# servidores funcionam; TUI que exige TTY fica para decisao futura.
+# Dono = agente criador (fail-closed); ring buffer com cursor absoluto;
+# TTL de ociosidade 30 min; kill so da propria sessao (arvore inteira).
+MAX_SESSIONS_PER_AGENT = 4
+SESSION_RING = 2 * 1024 * 1024
+SESSION_IDLE_TTL = 30 * 60
+SESSIONS = {}
+_SESSIONS_LOCK = threading.Lock()
+
+
+class Session:
+    def __init__(self, agent, proc, command):
+        self.id = secrets.token_hex(6)
+        self.agent, self.proc = agent, proc
+        self.command = command[:200]
+        self.created = time.time()
+        self.last_activity = time.time()
+        self.buf = bytearray()
+        self.base = 0  # offset absoluto de buf[0]
+        self.cond = threading.Condition()
+        for stream, tag in ((proc.stdout, b""), (proc.stderr, b"[stderr] ")):
+            threading.Thread(target=self._pump, args=(stream, tag),
+                             daemon=True).start()
+
+    def _pump(self, stream, tag):
+        try:
+            while True:
+                chunk = os.read(stream.fileno(), 4096)
+                if not chunk:
+                    break
+                with self.cond:
+                    if tag:
+                        chunk = tag + chunk.replace(b"\n", b"\n" + tag)
+                    self.buf += chunk
+                    overflow = len(self.buf) - SESSION_RING
+                    if overflow > 0:
+                        del self.buf[:overflow]
+                        self.base += overflow
+                    self.last_activity = time.time()
+                    self.cond.notify_all()
+        except OSError:
+            pass
+        with self.cond:
+            self.cond.notify_all()
+
+    def state(self):
+        rc = self.proc.poll()
+        return "running" if rc is None else "exited"
+
+    def read(self, cursor, wait_ms):
+        deadline = time.time() + wait_ms / 1000.0
+        with self.cond:
+            while True:
+                end = self.base + len(self.buf)
+                if cursor is None:
+                    cursor = self.base
+                if cursor < self.base:
+                    return None, self.base, "cursor_expired"
+                if cursor < end or self.proc.poll() is not None or \
+                        time.time() >= deadline:
+                    chunk = bytes(self.buf[cursor - self.base:])
+                    self.last_activity = time.time()
+                    return chunk.decode("utf-8", "replace"), end, self.state()
+                self.cond.wait(max(0.05, deadline - time.time()))
+
+
+def _own_session(agent, session_id, action):
+    with _SESSIONS_LOCK:
+        session = SESSIONS.get(str(session_id or ""))
+    if session is None or session.agent != agent:
+        audit(agent, action, 404, "sessao inexistente ou de outro agente")
+        return None
+    return session
+
+
+def _reap_sessions():
+    while True:
+        time.sleep(60)
+        now = time.time()
+        with _SESSIONS_LOCK:
+            stale = [s for s in SESSIONS.values()
+                     if s.proc.poll() is None
+                     and now - s.last_activity > SESSION_IDLE_TTL]
+            done = [sid for sid, s in SESSIONS.items()
+                    if s.proc.poll() is not None
+                    and now - s.last_activity > SESSION_IDLE_TTL]
+            for sid in done:
+                SESSIONS.pop(sid, None)
+        for s in stale:
+            audit(s.agent, "session_ttl_kill", 200, s.id)
+            _kill_tree(s.proc.pid)
+
+
+threading.Thread(target=_reap_sessions, daemon=True).start()
+
+
+def tool_start_process(agent, args):
+    command = args.get("command", "")
+    if not isinstance(command, str) or not command.strip():
+        return "command required", True
+    reason = blocked_reason(command)
+    if reason:
+        audit(agent, "start_process", 403, "blocked: " + reason)
+        return "blocked pattern: " + reason, True
+    cwd = ALLOW_ROOT
+    if args.get("cwd"):
+        cwd, err = resolve_allowed(args["cwd"], agent, "start_process")
+        if err or not cwd.is_dir():
+            return err or "cwd outside allowlist", True
+    with _SESSIONS_LOCK:
+        mine = [s for s in SESSIONS.values()
+                if s.agent == agent and s.proc.poll() is None]
+        if len(mine) >= MAX_SESSIONS_PER_AGENT:
+            audit(agent, "start_process", 429, "teto de sessoes")
+            return "session limit (%d per agent)" % MAX_SESSIONS_PER_AGENT, True
+    argv = (["powershell.exe", "-NoProfile", "-NonInteractive",
+             "-ExecutionPolicy", "Bypass", "-Command", command]
+            if IS_WINDOWS else ["/bin/sh", "-c", command])
+    env = dict(os.environ, PYTHONUTF8="1", PYTHONUNBUFFERED="1")
+    proc = subprocess.Popen(argv, cwd=str(cwd), env=env,
+                            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE,
+                            start_new_session=not IS_WINDOWS)
+    session = Session(agent, proc, command)
+    with _SESSIONS_LOCK:
+        SESSIONS[session.id] = session
+    audit(agent, "start_process", 200,
+          "%s pid=%d :: %s" % (session.id, proc.pid, command))
+    return json.dumps({"session_id": session.id, "pid": proc.pid,
+                       "state": "running"}), False
+
+
+def tool_read_output(agent, args):
+    session = _own_session(agent, args.get("session_id"),
+                           "read_process_output")
+    if session is None:
+        return "session not found", True
+    cursor = args.get("cursor")
+    if cursor is not None:
+        try:
+            cursor = int(cursor)
+        except (TypeError, ValueError):
+            return "cursor must be an integer", True
+    wait_ms = _int_arg(args, "wait_ms", 0, 0, 30000)
+    text, new_cursor, state = session.read(cursor, wait_ms)
+    if state == "cursor_expired":
+        audit(agent, "read_process_output", 409, session.id)
+        return json.dumps({"error": "cursor_expired",
+                           "oldest_cursor": new_cursor}), True
+    audit(agent, "read_process_output", 200,
+          "%s cursor=%d estado=%s" % (session.id, new_cursor, state))
+    return json.dumps({"session_id": session.id, "output": text,
+                       "cursor": new_cursor, "state": state,
+                       "returncode": session.proc.poll()},
+                      ensure_ascii=False), False
+
+
+def tool_send_input(agent, args):
+    session = _own_session(agent, args.get("session_id"), "send_input")
+    if session is None:
+        return "session not found", True
+    text = args.get("input")
+    if not isinstance(text, str) or len(text) > 64 * 1024:
+        return "input (string, max 64 KB) required", True
+    if session.proc.poll() is not None:
+        return "session already exited", True
+    try:
+        session.proc.stdin.write(text.encode("utf-8"))
+        session.proc.stdin.flush()
+    except OSError as exc:
+        return "stdin closed: %s" % exc, True
+    session.last_activity = time.time()
+    audit(agent, "send_input", 200,
+          "%s (%d chars)" % (session.id, len(text)))
+    return json.dumps({"session_id": session.id, "sent": len(text)}), False
+
+
+def tool_kill_process(agent, args):
+    session = _own_session(agent, args.get("session_id"), "kill_process")
+    if session is None:
+        return "session not found", True
+    if session.proc.poll() is None:
+        _kill_tree(session.proc.pid)  # so a arvore da propria sessao
+        try:
+            session.proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            pass
+    audit(agent, "kill_process", 200,
+          "%s rc=%s" % (session.id, session.proc.poll()))
+    return json.dumps({"session_id": session.id, "state": session.state(),
+                       "returncode": session.proc.poll()}), False
+
+
+def tool_list_sessions(agent, args):
+    with _SESSIONS_LOCK:
+        mine = [s for s in SESSIONS.values() if s.agent == agent]
+    audit(agent, "list_sessions", 200, "%d sessoes" % len(mine))
+    return json.dumps({"sessions": [
+        {"session_id": s.id, "pid": s.proc.pid, "state": s.state(),
+         "returncode": s.proc.poll(), "command": s.command,
+         "created": int(s.created)} for s in mine]},
+        ensure_ascii=False), False
+
+
+TOOLS += [
+    _tool("start_process",
+          "Inicia processo interativo (PowerShell) em sessao propria do agente; leia a saida com read_process_output e envie entrada com send_input. Max 4 sessoes/agente, TTL ocioso 30 min.",
+          {"command": {"type": "string"}, "cwd": {"type": "string"}},
+          ["command"], False),
+    _tool("read_process_output",
+          "Le saida incremental da sessao a partir do cursor (0 = inicio). wait_ms espera saida nova.",
+          {"session_id": {"type": "string"},
+           "cursor": {"type": "integer"}, "wait_ms": {"type": "integer"}},
+          ["session_id"], True),
+    _tool("send_input",
+          "Envia texto ao stdin da sessao (inclua \\n para linha completa).",
+          {"session_id": {"type": "string"}, "input": {"type": "string"}},
+          ["session_id", "input"], False),
+    _tool("kill_process",
+          "Mata a arvore de processos da propria sessao. Nao mata PID arbitrario.",
+          {"session_id": {"type": "string"}}, ["session_id"], False),
+    _tool("list_sessions",
+          "Lista as sessoes interativas do proprio agente.",
+          {}, [], True),
+]
+
 TOOL_FNS = {"exec": tool_exec, "list_files": tool_list,
             "read_file": tool_read, "write_file": tool_write,
             "edit_block": tool_edit_block, "search": tool_search,
             "read_multiple_files": tool_read_multiple,
             "get_file_info": tool_file_info, "move_file": tool_move,
             "create_directory": tool_create_dir,
-            "get_config": tool_get_config}
+            "get_config": tool_get_config,
+            "start_process": tool_start_process,
+            "read_process_output": tool_read_output,
+            "send_input": tool_send_input,
+            "kill_process": tool_kill_process,
+            "list_sessions": tool_list_sessions}
 
 
 class Server(ThreadingHTTPServer):
