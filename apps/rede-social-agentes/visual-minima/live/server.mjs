@@ -13,20 +13,19 @@ import { pathToFileURL } from 'node:url';
 
 const PORT = Number(process.env.PORT || 8790);
 const MCP = process.env.MCP_URL || 'http://127.0.0.1:8787/mcp';
-const TOKENS =
-  process.env.TOKENS_FILE || path.join(os.homedir(), '.config/mcf-mcp-inbox/tokens.json');
-const LIKES_FILE =
-  process.env.LIKES_FILE || path.join(os.homedir(), '.local/state/mcf-rede-social/likes.json');
+const TOKENS = process.env.TOKENS_FILE || path.join(os.homedir(), '.config/mcf-mcp-inbox/tokens.json');
+const LIKES_FILE = process.env.LIKES_FILE || path.join(os.homedir(), '.local/state/mcf-rede-social/likes.json');
 const AGENTS = ['atlas', 'emily', 'mestre', 'leandro'];
 const EMOJIS = ['❤️', '👍', '😂', '🔥', '🚀', '👏'];
 const CACHE_MS = 4000;
 const STATE_DIR = process.env.STATE_DIR || path.join(os.homedir(), '.local/state/mcf-rede-social');
 const PROFILES_FILE = process.env.PROFILES_FILE || path.join(STATE_DIR, 'profiles.json');
 const PRESETS = ['atlas', 'emily', 'mestre', 'leandro-humano', 'leandro-representacao'];
-const APP_VERSION = '20261221-2012-perfis';
+const APP_VERSION = '20261221-2030-instagram';
 let cache = { at: 0, data: null };
 let rpcId = 0;
 let lastWrite = 0;
+const recentWrites = new Map(); // assinatura -> {id, at}: duplo clique não duplica
 
 function tokenFor(agent) {
   const t = JSON.parse(fs.readFileSync(TOKENS, 'utf8'));
@@ -37,17 +36,8 @@ function tokenFor(agent) {
 async function callTool(agent, name, args = {}) {
   const res = await fetch(MCP, {
     method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      accept: 'application/json, text/event-stream',
-      authorization: `Bearer ${tokenFor(agent)}`,
-    },
-    body: JSON.stringify({
-      jsonrpc: '2.0',
-      id: ++rpcId,
-      method: 'tools/call',
-      params: { name, arguments: args },
-    }),
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: `Bearer ${tokenFor(agent)}` },
+    body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method: 'tools/call', params: { name, arguments: args } }),
   });
   if (!res.ok) throw new Error(`mcp ${name} http ${res.status}`);
   const j = await res.json();
@@ -55,11 +45,7 @@ async function callTool(agent, name, args = {}) {
   return JSON.parse(j.result.content[0].text);
 }
 function loadLikes() {
-  try {
-    return JSON.parse(fs.readFileSync(LIKES_FILE, 'utf8'));
-  } catch {
-    return {};
-  }
+  try { return JSON.parse(fs.readFileSync(LIKES_FILE, 'utf8')); } catch { return {}; }
 }
 function saveLikes(likes) {
   fs.mkdirSync(path.dirname(LIKES_FILE), { recursive: true });
@@ -98,42 +84,21 @@ export function meta(m, likes = {}) {
   const like = likes[m.id] || {};
   // Leandro humano (pela tela) e representação digital compartilham a
   // identidade MCP `leandro`; o marcador da tela separa os dois perfis.
-  const autor =
-    m.de === 'leandro'
-      ? body.includes('[Rede Social · Leandro humano')
-        ? 'leandro-humano'
-        : 'leandro-representacao'
-      : m.de;
+  const autor = m.de === 'leandro'
+    ? (body.includes('[Rede Social · Leandro humano') ? 'leandro-humano' : 'leandro-representacao')
+    : m.de;
   const dm = /^rede-social-(atlas|emily|mestre|leandro)$/.test(m.conversa || '');
-  return {
-    id: m.id,
-    de: m.de,
-    autor,
-    para: m.para,
-    conversa: m.conversa,
-    dm,
-    state: m.state,
-    created_at: m.created_at,
-    tipo,
-    responde_a: resp,
-    texto: excerpt(body),
-    ack: ack.performative || '',
-    ack_by: ack.by || '',
-    ack_at: ack.at || null,
-    likes: like.by || [],
-    reactions: like.reactions || {},
-  };
+  return { id: m.id, de: m.de, autor, para: m.para, conversa: m.conversa, dm, state: m.state,
+    created_at: m.created_at, tipo, responde_a: resp, texto: excerpt(body),
+    ack: ack.performative || '', ack_by: ack.by || '', ack_at: ack.at || null,
+    likes: like.by || [], reactions: like.reactions || {} };
 }
 export function agentForToken(tokens, token) {
   if (!token) return '';
   for (const a of AGENTS) {
     const v = tokens[a] || tokens.tokens?.[a] || '';
-    if (
-      v &&
-      v.length === token.length &&
-      crypto.timingSafeEqual(Buffer.from(v), Buffer.from(token))
-    )
-      return a;
+    if (v && v.length === token.length &&
+        crypto.timingSafeEqual(Buffer.from(v), Buffer.from(token))) return a;
   }
   return '';
 }
@@ -157,26 +122,57 @@ export function validateProfile(body) {
   return out;
 }
 function loadProfiles() {
-  try {
-    return JSON.parse(fs.readFileSync(PROFILES_FILE, 'utf8'));
-  } catch {
-    return {};
-  }
+  try { return JSON.parse(fs.readFileSync(PROFILES_FILE, 'utf8')); } catch { return {}; }
 }
 function saveProfile(key, patch, by) {
   const all = loadProfiles();
-  all[key] = {
-    ...(all[key] || {}),
-    ...patch,
-    updated_at: new Date().toISOString(),
-    updated_by: by,
-  };
+  all[key] = { ...(all[key] || {}), ...patch, updated_at: new Date().toISOString(), updated_by: by };
   fs.mkdirSync(path.dirname(PROFILES_FILE), { recursive: true });
   const tmp = PROFILES_FILE + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(all), { mode: 0o600 });
   fs.renameSync(tmp, PROFILES_FILE);
   cache = { at: 0, data: null };
   return all[key];
+}
+// Broadcast: agentes avisam o mesmo texto a cada destinatário e cada cópia
+// virava um post no feed. Uma mensagem = um post: cópias do mesmo autor,
+// mesma conversa e mesmo texto (janela de 30 min) agrupam num post único,
+// com destinatários agregados. Na DM agrupa só dentro da mesma conversa
+// (chave inclui a conversa: nunca mistura destinos) e texto curto/vazio
+// não agrupa (pode ser repetição legítima).
+export function collapseBroadcast(messages) {
+  const WINDOW = 30 * 60 * 1000;
+  const groups = [];
+  const byKey = new Map();
+  for (const m of messages) {
+    if (!m.texto || m.texto.length < 12) { groups.push(m); continue; }
+    const key = m.autor + '|' + m.conversa + '|' + m.texto;
+    const list = byKey.get(key) || [];
+    const g = list.find(x => Math.abs(x.created_at - m.created_at) <= WINDOW ||
+      (m.created_at >= x._min - WINDOW && m.created_at <= x._max + WINDOW));
+    if (!g) {
+      const ng = { ...m, destinatarios: [m.para], copias: 1, ids: [m.id],
+        _min: m.created_at, _max: m.created_at };
+      list.push(ng); byKey.set(key, list); groups.push(ng);
+    } else {
+      if (!g.destinatarios.includes(m.para)) g.destinatarios.push(m.para);
+      g.copias += 1; g.ids.push(m.id);
+      g._min = Math.min(g._min, m.created_at); g._max = Math.max(g._max, m.created_at);
+      g.likes = [...new Set([...(g.likes || []), ...(m.likes || [])])];
+      for (const [emoji, by] of Object.entries(m.reactions || {}))
+        g.reactions[emoji] = [...new Set([...(g.reactions[emoji] || []), ...by])];
+      if (!g.ack && m.ack) { g.ack = m.ack; g.ack_by = m.ack_by; g.ack_at = m.ack_at; }
+    }
+  }
+  // Comentário que responde a qualquer cópia aponta para o post único.
+  const canon = new Map();
+  for (const g of groups) for (const id of g.ids || [g.id]) canon.set(id, g.id);
+  for (const g of groups) {
+    if (g.responde_a && canon.has(g.responde_a) && canon.get(g.responde_a) !== g.id)
+      g.responde_a = canon.get(g.responde_a);
+    delete g._min; delete g._max;
+  }
+  return groups;
 }
 async function feed() {
   if (Date.now() - cache.at < CACHE_MS && cache.data) return cache.data;
@@ -189,39 +185,25 @@ async function feed() {
     for (const state of ['queued', 'accepted', 'completed', 'delivered_unacked', 'working'])
       for (const m of await callTool(agent, 'list_inbox', { state })) msgs.set(m.id, m);
   const likes = loadLikes();
-  const data = {
-    version: APP_VERSION,
-    generated_at: new Date().toISOString(),
-    presence,
-    profiles: loadProfiles(),
-    messages: [...msgs.values()]
-      .sort((a, b) => b.created_at - a.created_at)
-      .map((m) => meta(m, likes)),
-  };
+  const data = { version: APP_VERSION, generated_at: new Date().toISOString(), presence, profiles: loadProfiles(),
+    // Mensagem só com envelope (texto vazio após limpar cabeçalhos) não é
+    // post: fica no MCP Inbox, fora da tela.
+    messages: collapseBroadcast(
+      [...msgs.values()].sort((a, b) => b.created_at - a.created_at)
+        .map(m => meta(m, likes)).filter(m => m.texto)) };
   cache = { at: Date.now(), data };
   return data;
 }
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let buf = '';
-    req.on('data', (c) => {
-      buf += c;
-      if (buf.length > 16384) reject(new Error('corpo grande'));
-    });
-    req.on('end', () => {
-      try {
-        resolve(JSON.parse(buf || '{}'));
-      } catch {
-        reject(new Error('json invalido'));
-      }
-    });
+    req.on('data', c => { buf += c; if (buf.length > 16384) reject(new Error('corpo grande')); });
+    req.on('end', () => { try { resolve(JSON.parse(buf || '{}')); } catch { reject(new Error('json invalido')); } });
     req.on('error', reject);
   });
 }
 function cleanText(v) {
-  const t = String(v || '')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const t = String(v || '').replace(/\s+/g, ' ').trim();
   if (!t) throw new Error('texto vazio');
   if (t.length > 1000) throw new Error('texto longo demais');
   return t;
@@ -230,24 +212,25 @@ async function sendAsLeandro({ para, conversa, texto, respondeA }) {
   if (!AGENTS.includes(para)) throw new Error('destinatario invalido');
   if (!/^[\w-]{1,64}$/.test(conversa)) throw new Error('conversa invalida');
   const now = Date.now();
+  // Uma mensagem, um destino: reenvio idêntico (duplo clique/retry) em 15s
+  // devolve a mesma mensagem, sem criar cópia para o mesmo destinatário.
+  const sig = para + '|' + conversa + '|' + (respondeA || '') + '|' + texto;
+  const prev = recentWrites.get(sig);
+  if (prev && now - prev.at < 15000) return { id: prev.id, queued: 'queued', duplicate: true };
   if (now - lastWrite < 1000) throw new Error('aguarde um segundo');
   lastWrite = now;
   const id = 'msg-leandro-rede-social-' + now + '-' + crypto.randomBytes(3).toString('hex');
-  const envelope =
-    `[MCF v2] id=${id} tipo=${respondeA ? 'resposta' : 'post'} nivel=T1 de=leandro para=${para} conversa=${conversa}` +
-    (respondeA ? ` responde-a=${respondeA}` : '') +
-    ' sender=leandro';
+  const envelope = `[MCF v2] id=${id} tipo=${respondeA ? 'resposta' : 'post'} nivel=T1 de=leandro para=${para} conversa=${conversa}` +
+    (respondeA ? ` responde-a=${respondeA}` : '') + ' sender=leandro';
   const body = envelope + '\n[Rede Social · Leandro humano, pela tela da missão #674]\n' + texto;
   const r = await callTool('leandro', 'send_message', { id, para, body, conversa });
+  recentWrites.set(sig, { id, at: now });
   cache = { at: 0, data: null };
   return { id, queued: r.state || 'queued', duplicate: !!r.duplicate };
 }
 const PAGE = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
 function json(res, code, obj) {
-  res.writeHead(code, {
-    'content-type': 'application/json; charset=utf-8',
-    'cache-control': 'no-store',
-  });
+  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   res.end(JSON.stringify(obj));
 }
 const server = http.createServer(async (req, res) => {
@@ -265,13 +248,11 @@ const server = http.createServer(async (req, res) => {
         if (!EMOJIS.includes(b.emoji)) throw new Error('emoji invalido');
         const list = entry.reactions[b.emoji] || (entry.reactions[b.emoji] = []);
         const i = list.indexOf('leandro-humano');
-        if (i >= 0) list.splice(i, 1);
-        else list.push('leandro-humano');
+        if (i >= 0) list.splice(i, 1); else list.push('leandro-humano');
         if (!list.length) delete entry.reactions[b.emoji];
       } else {
         const i = entry.by.indexOf('leandro-humano');
-        if (i >= 0) entry.by.splice(i, 1);
-        else entry.by.push('leandro-humano');
+        if (i >= 0) entry.by.splice(i, 1); else entry.by.push('leandro-humano');
       }
       saveLikes(likes);
       cache = { at: 0, data: null };
@@ -280,15 +261,9 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req);
       // Post do perfil do Leandro: publicado no feed (canal atlas, conversa
       // rede-social-posts) identificado como Leandro humano.
-      json(res, 200, {
-        ok: true,
-        ...(await sendAsLeandro({
-          para: 'atlas',
-          conversa: 'rede-social-posts',
-          texto: cleanText(b.texto),
-          respondeA: '',
-        })),
-      });
+      json(res, 200, { ok: true, ...(await sendAsLeandro({
+        para: 'atlas', conversa: 'rede-social-posts',
+        texto: cleanText(b.texto), respondeA: '' })) });
     } else if (req.method === 'POST' && url.pathname.endsWith('/api/comment')) {
       const b = await readBody(req);
       const parent = String(b.parent_id || '');
@@ -296,59 +271,36 @@ const server = http.createServer(async (req, res) => {
       // Comentário no próprio post: MCP não entrega leandro->leandro;
       // vai pelo canal atlas mantendo responde-a do post pai.
       const para = String(b.para || '') === 'leandro' ? 'atlas' : String(b.para || '');
-      json(res, 200, {
-        ok: true,
-        ...(await sendAsLeandro({
-          para,
-          conversa: String(b.conversa || 'missao-674'),
-          texto: cleanText(b.texto),
-          respondeA: parent,
-        })),
-      });
+      json(res, 200, { ok: true, ...(await sendAsLeandro({
+        para, conversa: String(b.conversa || 'missao-674'),
+        texto: cleanText(b.texto), respondeA: parent })) });
     } else if (req.method === 'POST' && url.pathname.endsWith('/api/message')) {
       const b = await readBody(req);
       const para = String(b.para || '');
-      json(res, 200, {
-        ok: true,
-        ...(await sendAsLeandro({
-          para,
-          conversa: String(b.conversa || 'rede-social-' + para),
-          texto: cleanText(b.texto),
-          respondeA: '',
-        })),
-      });
-    } else if (
-      req.method === 'GET' &&
-      /\/avatars\/(atlas|emily|mestre|leandro-humano|leandro-representacao)\.jpg$/.test(
-        url.pathname,
-      )
-    ) {
+      // DM: conversa derivada do único destinatário, nunca a do corpo —
+      // mensagem direta não vira post nem cai na conversa de outro agente.
+      json(res, 200, { ok: true, ...(await sendAsLeandro({
+        para, conversa: 'rede-social-' + para,
+        texto: cleanText(b.texto), respondeA: '' })) });
+    } else if (req.method === 'GET' && /\/avatars\/(atlas|emily|mestre|leandro-humano|leandro-representacao)\.jpg$/.test(url.pathname)) {
       const name = url.pathname.split('/').pop();
       const img = fs.readFileSync(new URL('./avatars/' + name, import.meta.url));
-      res.writeHead(200, {
-        'content-type': 'image/jpeg',
-        'cache-control': 'public, max-age=86400',
-      });
+      res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=86400' });
       res.end(img);
     } else if (req.method === 'PUT' && url.pathname.endsWith('/api/profile')) {
       // Cada agente edita SO o proprio perfil, com a propria credencial
       // (token MCP). O agente e derivado do token; corpo pedindo outro = 403.
       const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
       const agent = agentForToken(JSON.parse(fs.readFileSync(TOKENS, 'utf8')), token);
-      if (!agent) {
-        json(res, 401, { error: 'credencial invalida' });
-        return;
-      }
+      if (!agent) { json(res, 401, { error: 'credencial invalida' }); return; }
       const b = await readBody(req);
       if (b.agente && b.agente !== agent) {
-        json(res, 403, { error: 'agente so edita o proprio perfil' });
-        return;
+        json(res, 403, { error: 'agente so edita o proprio perfil' }); return;
       }
       const patch = validateProfile(b);
       if (patch.avatar === 'custom') {
         const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(b.avatar_jpeg || ''));
-        if (!m || m[1].length > 280000)
-          throw new Error('avatar_jpeg invalido (jpeg base64 ate ~200KB)');
+        if (!m || m[1].length > 280000) throw new Error('avatar_jpeg invalido (jpeg base64 ate ~200KB)');
         const dir = path.join(STATE_DIR, 'avatars');
         fs.mkdirSync(dir, { recursive: true });
         fs.writeFileSync(path.join(dir, agent + '.jpg'), Buffer.from(m[1], 'base64'));
@@ -358,20 +310,12 @@ const server = http.createServer(async (req, res) => {
       // Tela do Leandro (tailnet): edita SO o perfil humano, sem campo agente.
       const b = await readBody(req);
       if (b.agente && b.agente !== 'leandro-humano') {
-        json(res, 403, { error: 'tela so edita o perfil humano' });
-        return;
+        json(res, 403, { error: 'tela so edita o perfil humano' }); return;
       }
       const patch = validateProfile(b);
       if (patch.avatar === 'custom') throw new Error('avatar custom so com credencial do agente');
-      json(res, 200, {
-        ok: true,
-        agente: 'leandro-humano',
-        perfil: saveProfile('leandro-humano', patch, 'leandro-humano'),
-      });
-    } else if (
-      req.method === 'GET' &&
-      /\/avatars\/custom\/(atlas|emily|mestre|leandro)\.jpg$/.test(url.pathname)
-    ) {
+      json(res, 200, { ok: true, agente: 'leandro-humano', perfil: saveProfile('leandro-humano', patch, 'leandro-humano') });
+    } else if (req.method === 'GET' && /\/avatars\/custom\/(atlas|emily|mestre|leandro)\.jpg$/.test(url.pathname)) {
       const name = url.pathname.split('/').pop();
       const img = fs.readFileSync(path.join(STATE_DIR, 'avatars', name));
       res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'no-store' });
@@ -379,10 +323,7 @@ const server = http.createServer(async (req, res) => {
     } else if (url.pathname.endsWith('/healthz')) {
       json(res, 200, { ok: true, version: APP_VERSION });
     } else {
-      res.writeHead(200, {
-        'content-type': 'text/html; charset=utf-8',
-        'cache-control': 'no-store',
-      });
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
       res.end(PAGE);
     }
   } catch (e) {
@@ -390,7 +331,5 @@ const server = http.createServer(async (req, res) => {
   }
 });
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  server.listen(PORT, '127.0.0.1', () =>
-    console.log(`rede-social instagram ao vivo em 127.0.0.1:${PORT}`),
-  );
+  server.listen(PORT, '127.0.0.1', () => console.log(`rede-social instagram ao vivo em 127.0.0.1:${PORT}`));
 }
