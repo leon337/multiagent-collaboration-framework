@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import process from 'node:process';
+import console from 'node:console';
 import { pathToFileURL } from 'node:url';
 
 const PORT = Number(process.env.PORT || 8790);
