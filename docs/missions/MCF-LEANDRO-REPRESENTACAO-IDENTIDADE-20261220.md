@@ -29,4 +29,11 @@ divergente ou ordem de Leandro. Gates: R1 branch+revisor; merge/restart/enforce 
 - Oráculo Kaggle: não consultado nesta rodada (sem CLI/credencial Kaggle na VM do Atlas).
 
 ## Registro de conclusões
-- 2026-12-20 23:37 — onboarding: issue #668 criada como atlas-mcf[bot]; este snapshot registrado.
+- 2026-12-20 23:37 — onboarding: issue #668 criada como atlas-mcf[bot]; este snapshot registrado (PR draft #669).
+- 2026-12-20 23:45 — implementação isolada concluída: worktree `mcf-cockpit-leandro-identidade-wt`, branch `feat/leandro-identidade-verificavel-668`, commit local `706d40e` (3 arquivos, +203/−6), árvore principal intocada, sem restart/merge/push.
+  - Manifesto: `sourceRepository: leon337/mcf-dual-browser-cockpit` (contrato vive neste repo; fonte única, MCF referencia), `liveDigestRequired: true`, `contractDigest 2c70c0da…6d63`, `paneBinding.status: pending_panel`.
+  - Código: manifesto carregado no registro de identidades; `verifyLiveContractDigest` fail-closed (`contract_digest_mismatch`); `bindRepresentationPane` só por profileId real, label nunca vincula.
+  - Testes: novos 6/6 + regressão agent-identity 9/9 = 15/15; vizinhos 8/8. Prova executável do digest ao vivo e do binding pending com painéis reais.
+  - Binding: nenhum painel real da representação (6 ativos medidos) → pendência declarada; próximo passo é painel real com perfil isolado autorizado por Leandro, respeitando MAX_PANES=16/RAM.
+  - Revisão Emily: solicitada pelo painel, mensagem presente, ack/veredito pendentes (fila dela; sem reenvio cego). Detalhe no comentário da issue #668.
+  - Próximo gate R2 de Leandro: push/PR + merge do branch do cockpit, restart para valer no vivo, decisão sobre painel real.
