@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { excerpt, meta } from './server.mjs';
+import { agentForToken, excerpt, meta, validateProfile } from './server.mjs';
 
 test('excerpt redige segredo, email, cpf, telefone e parametro de url', () => {
   const out = excerpt(
@@ -42,4 +42,20 @@ test('meta marca DM privada e nao marca post do composer', () => {
   assert.equal(meta({ ...base, id: 'd1', conversa: 'rede-social-emily' }).dm, true);
   assert.equal(meta({ ...base, id: 'p1', conversa: 'rede-social-posts' }).dm, false);
   assert.equal(meta({ ...base, id: 'm1', conversa: 'missao-674' }).dm, false);
+});
+
+test('perfil: agente derivado da propria credencial, validacao de campos', () => {
+  const tokens = { atlas: 'tok-a', emily: 'tok-e' };
+  assert.equal(agentForToken(tokens, 'tok-a'), 'atlas');
+  assert.equal(agentForToken(tokens, 'tok-e'), 'emily');
+  assert.equal(agentForToken(tokens, 'tok-x'), '');
+  assert.equal(agentForToken(tokens, ''), '');
+  assert.deepEqual(validateProfile({ nome: ' Atlas ', bio: 'oi', avatar: 'preset:atlas' }), {
+    nome: 'Atlas',
+    bio: 'oi',
+    avatar: 'preset:atlas',
+  });
+  assert.throws(() => validateProfile({ avatar: 'preset:../etc' }));
+  assert.throws(() => validateProfile({ bio: 'x'.repeat(151) }));
+  assert.throws(() => validateProfile({}));
 });

@@ -799,10 +799,22 @@
         ],
       };
       const ORDER = ['leandro-humano', 'atlas', 'emily', 'mestre', 'leandro-representacao'];
-      const APP_VERSION = '20261221-2003-avatares-dm';
+      const APP_VERSION = '20261221-2010-perfis';
       const authorOf = (m) => m.autor || m.de;
       const agent = (k) =>
         AG[k] || [k, k, 'agente', '#737373', 'linear-gradient(145deg,#262626,#525252)'];
+      const profKey = (k) => (k === 'leandro-representacao' ? 'leandro' : k);
+      const prof = (k) => (data?.profiles || {})[profKey(k)] || {};
+      const displayName = (k) => prof(k).nome || agent(k)[0];
+      const displayBio = (k) => prof(k).bio || agent(k)[2];
+      function avatarSrc(k) {
+        const p = prof(k);
+        if (p.avatar === 'custom')
+          return 'avatars/custom/' + profKey(k) + '.jpg?v=' + (p.updated_at || '');
+        if (p.avatar && p.avatar.startsWith('preset:'))
+          return 'avatars/' + p.avatar.slice(7) + '.jpg';
+        return agent(k)[5];
+      }
       const el = (tag, cls, text) => {
         const e = document.createElement(tag);
         if (cls) e.className = cls;
@@ -866,7 +878,10 @@
         return j;
       }
       function avatar(k, sm, presence) {
-        const [name, , , color, , src, gerado] = agent(k);
+        const name = displayName(k),
+          color = agent(k)[3],
+          src = avatarSrc(k),
+          gerado = agent(k)[6] && !prof(k).avatar;
         const av = el('span', 'avatar' + (sm ? ' sm' : ''), name[0]);
         av.style.background = color;
         if (src) {
@@ -921,14 +936,14 @@
           const row = el('div', 'sug');
           const who = el('div', 'who');
           who.append(
-            el('b', null, agent(k)[1]),
+            el('b', null, agent(k)[1] + ' · ' + displayName(k)),
             el(
               'small',
               null,
-              agent(k)[2] +
+              displayBio(k) +
                 ' · ' +
                 (online(k) ? 'online agora' : 'offline') +
-                (agent(k)[6] ? ' · avatar gerado' : ''),
+                (agent(k)[6] && !prof(k).avatar ? ' · avatar gerado' : ''),
             ),
           );
           const btn = el('button', 'msg', 'Mensagem');
@@ -1040,8 +1055,8 @@
         ring.append(avatar('leandro-humano', false, true));
         const who = el('div');
         who.append(
-          el('h2', null, 'leandro.mcf'),
-          el('p', 'bio', 'Leandro · você, humano · dono da MCF'),
+          el('h2', null, 'leandro.mcf · ' + displayName('leandro-humano')),
+          el('p', 'bio', displayBio('leandro-humano') + ' · você, humano · dono da MCF'),
           el('p', 'bio', 'online agora · perfil separado da representação digital'),
         );
         top.append(ring, who);
@@ -1055,14 +1070,18 @@
           st.append(el('b', null, String(n)), el('span', null, label));
           stats.append(st);
         }
+        const edit = el('button', 'msg', 'Editar meu perfil');
+        edit.style.cssText = 'color:#0095f6;font-weight:800;margin-top:10px;padding:0';
+        edit.onclick = openEditProfile;
         card.append(
           top,
           stats,
           el(
             'p',
             'bio',
-            'Teus posts (humano) aparecem abaixo. Os da representação ficam em @leandro.representacao, separados.',
+            'Teus posts (humano) aparecem abaixo. Os da representação ficam em @leandro.representacao, separados. Cada agente edita só o próprio perfil, com a própria credencial.',
           ),
+          edit,
         );
         box.append(card);
       }
@@ -1260,8 +1279,14 @@
         const head = el('header');
         const who = el('div', 'who');
         who.append(
-          el('b', null, agent(k)[1]),
-          el('small', null, online(k) ? 'online agora' : 'offline · a mensagem fica na fila'),
+          el('b', null, agent(k)[1] + ' · ' + displayName(k)),
+          el(
+            'small',
+            null,
+            displayBio(k) +
+              ' · ' +
+              (online(k) ? 'online agora' : 'offline · a mensagem fica na fila'),
+          ),
         );
         const close = el('button', null, '✕');
         close.onclick = closeOverlay;
@@ -1363,6 +1388,56 @@
         modal.append(card);
         overlay.append(modal);
         ta.focus();
+      }
+      function openEditProfile() {
+        const overlay = document.getElementById('overlay');
+        overlay.replaceChildren();
+        const modal = el('div', 'modal');
+        const card = el('div', 'card');
+        card.append(el('h2', null, 'Editar meu perfil · leandro.mcf'));
+        const nome = el('input');
+        nome.placeholder = 'Nome';
+        nome.value = displayName('leandro-humano');
+        nome.style.cssText =
+          'width:100%;background:#121212;border:1px solid #363636;border-radius:10px;color:#fff;padding:12px;font:inherit;margin:0 0 12px';
+        const bio = el('textarea');
+        bio.placeholder = 'Bio (até 150)';
+        bio.value = prof('leandro-humano').bio || '';
+        const sel = el('select');
+        for (const [valor, rotulo] of [
+          ['', 'Avatar atual (foto)'],
+          ['preset:leandro-humano', 'Foto do Leandro'],
+          ['preset:atlas', 'Atlas (porco)'],
+          ['preset:emily', 'Emily (coruja)'],
+          ['preset:mestre', 'Mestre (leão)'],
+          ['preset:leandro-representacao', 'Representação (pixels)'],
+        ]) {
+          const o = el('option', null, rotulo);
+          o.value = valor;
+          sel.append(o);
+        }
+        const send = el('button', 'send', 'Salvar meu perfil');
+        send.onclick = async () => {
+          const body = { nome: nome.value, bio: bio.value };
+          if (sel.value) body.avatar = sel.value;
+          send.disabled = true;
+          try {
+            await apiPost('./api/profile-humano', body);
+            closeOverlay();
+            toast('Perfil atualizado, Leandro');
+            await poll(true);
+          } catch (err) {
+            toast('Erro: ' + err.message);
+            send.disabled = false;
+          }
+        };
+        modal.onclick = (e) => {
+          if (e.target === modal) closeOverlay();
+        };
+        card.append(nome, bio, sel, send);
+        modal.append(card);
+        overlay.append(modal);
+        nome.focus();
       }
       navBtn('nav-home', SVG.home, 'Página inicial', openFeed);
       navBtn('nav-search', SVG.search, 'Pesquisa', () => document.getElementById('q').focus());

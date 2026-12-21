@@ -20,7 +20,10 @@ const LIKES_FILE =
 const AGENTS = ['atlas', 'emily', 'mestre', 'leandro'];
 const EMOJIS = ['❤️', '👍', '😂', '🔥', '🚀', '👏'];
 const CACHE_MS = 4000;
-const APP_VERSION = '20261221-2003-avatares-dm';
+const STATE_DIR = process.env.STATE_DIR || path.join(os.homedir(), '.local/state/mcf-rede-social');
+const PROFILES_FILE = process.env.PROFILES_FILE || path.join(STATE_DIR, 'profiles.json');
+const PRESETS = ['atlas', 'emily', 'mestre', 'leandro-humano', 'leandro-representacao'];
+const APP_VERSION = '20261221-2010-perfis';
 let cache = { at: 0, data: null };
 let rpcId = 0;
 let lastWrite = 0;
@@ -121,6 +124,60 @@ export function meta(m, likes = {}) {
     reactions: like.reactions || {},
   };
 }
+export function agentForToken(tokens, token) {
+  if (!token) return '';
+  for (const a of AGENTS) {
+    const v = tokens[a] || tokens.tokens?.[a] || '';
+    if (
+      v &&
+      v.length === token.length &&
+      crypto.timingSafeEqual(Buffer.from(v), Buffer.from(token))
+    )
+      return a;
+  }
+  return '';
+}
+export function validateProfile(body) {
+  const out = {};
+  if (body.nome !== undefined) {
+    out.nome = String(body.nome).replace(/\s+/g, ' ').trim();
+    if (!out.nome || out.nome.length > 40) throw new Error('nome invalido (1-40)');
+  }
+  if (body.bio !== undefined) {
+    out.bio = String(body.bio).replace(/\s+/g, ' ').trim();
+    if (out.bio.length > 150) throw new Error('bio longa demais (max 150)');
+  }
+  if (body.avatar !== undefined) {
+    const a = String(body.avatar);
+    if (a === 'custom' || a === '') out.avatar = a;
+    else if (a.startsWith('preset:') && PRESETS.includes(a.slice(7))) out.avatar = a;
+    else throw new Error('avatar invalido');
+  }
+  if (!Object.keys(out).length) throw new Error('nada para atualizar');
+  return out;
+}
+function loadProfiles() {
+  try {
+    return JSON.parse(fs.readFileSync(PROFILES_FILE, 'utf8'));
+  } catch {
+    return {};
+  }
+}
+function saveProfile(key, patch, by) {
+  const all = loadProfiles();
+  all[key] = {
+    ...(all[key] || {}),
+    ...patch,
+    updated_at: new Date().toISOString(),
+    updated_by: by,
+  };
+  fs.mkdirSync(path.dirname(PROFILES_FILE), { recursive: true });
+  const tmp = PROFILES_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(all), { mode: 0o600 });
+  fs.renameSync(tmp, PROFILES_FILE);
+  cache = { at: 0, data: null };
+  return all[key];
+}
 async function feed() {
   if (Date.now() - cache.at < CACHE_MS && cache.data) return cache.data;
   const presence = await callTool('atlas', 'heartbeat', {});
@@ -136,6 +193,7 @@ async function feed() {
     version: APP_VERSION,
     generated_at: new Date().toISOString(),
     presence,
+    profiles: loadProfiles(),
     messages: [...msgs.values()]
       .sort((a, b) => b.created_at - a.created_at)
       .map((m) => meta(m, likes)),
@@ -271,6 +329,52 @@ const server = http.createServer(async (req, res) => {
         'content-type': 'image/jpeg',
         'cache-control': 'public, max-age=86400',
       });
+      res.end(img);
+    } else if (req.method === 'PUT' && url.pathname.endsWith('/api/profile')) {
+      // Cada agente edita SO o proprio perfil, com a propria credencial
+      // (token MCP). O agente e derivado do token; corpo pedindo outro = 403.
+      const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+      const agent = agentForToken(JSON.parse(fs.readFileSync(TOKENS, 'utf8')), token);
+      if (!agent) {
+        json(res, 401, { error: 'credencial invalida' });
+        return;
+      }
+      const b = await readBody(req);
+      if (b.agente && b.agente !== agent) {
+        json(res, 403, { error: 'agente so edita o proprio perfil' });
+        return;
+      }
+      const patch = validateProfile(b);
+      if (patch.avatar === 'custom') {
+        const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(b.avatar_jpeg || ''));
+        if (!m || m[1].length > 280000)
+          throw new Error('avatar_jpeg invalido (jpeg base64 ate ~200KB)');
+        const dir = path.join(STATE_DIR, 'avatars');
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, agent + '.jpg'), Buffer.from(m[1], 'base64'));
+      }
+      json(res, 200, { ok: true, agente: agent, perfil: saveProfile(agent, patch, agent) });
+    } else if (req.method === 'POST' && url.pathname.endsWith('/api/profile-humano')) {
+      // Tela do Leandro (tailnet): edita SO o perfil humano, sem campo agente.
+      const b = await readBody(req);
+      if (b.agente && b.agente !== 'leandro-humano') {
+        json(res, 403, { error: 'tela so edita o perfil humano' });
+        return;
+      }
+      const patch = validateProfile(b);
+      if (patch.avatar === 'custom') throw new Error('avatar custom so com credencial do agente');
+      json(res, 200, {
+        ok: true,
+        agente: 'leandro-humano',
+        perfil: saveProfile('leandro-humano', patch, 'leandro-humano'),
+      });
+    } else if (
+      req.method === 'GET' &&
+      /\/avatars\/custom\/(atlas|emily|mestre|leandro)\.jpg$/.test(url.pathname)
+    ) {
+      const name = url.pathname.split('/').pop();
+      const img = fs.readFileSync(path.join(STATE_DIR, 'avatars', name));
+      res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'no-store' });
       res.end(img);
     } else if (url.pathname.endsWith('/healthz')) {
       json(res, 200, { ok: true, version: APP_VERSION });
