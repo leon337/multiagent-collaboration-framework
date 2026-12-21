@@ -14,6 +14,7 @@ const LIKES_FILE = process.env.LIKES_FILE || path.join(os.homedir(), '.local/sta
 const AGENTS = ['atlas', 'emily', 'mestre', 'leandro'];
 const EMOJIS = ['❤️', '👍', '😂', '🔥', '🚀', '👏'];
 const CACHE_MS = 4000;
+const APP_VERSION = '20261221-1945-humano';
 let cache = { at: 0, data: null };
 let rpcId = 0;
 let lastWrite = 0;
@@ -61,7 +62,12 @@ function meta(m, likes) {
   const resp = /responde-a=([\w-]+)/.exec(body)?.[1] || '';
   const ack = m.ack || {};
   const like = likes[m.id] || {};
-  return { id: m.id, de: m.de, para: m.para, conversa: m.conversa, state: m.state,
+  // Leandro humano (pela tela) e representação digital compartilham a
+  // identidade MCP `leandro`; o marcador da tela separa os dois perfis.
+  const autor = m.de === 'leandro'
+    ? (body.includes('[Rede Social · Leandro humano') ? 'leandro-humano' : 'leandro-representacao')
+    : m.de;
+  return { id: m.id, de: m.de, autor, para: m.para, conversa: m.conversa, state: m.state,
     created_at: m.created_at, tipo, responde_a: resp, texto: excerpt(body),
     ack: ack.performative || '', ack_by: ack.by || '', ack_at: ack.at || null,
     likes: like.by || [], reactions: like.reactions || {} };
@@ -77,7 +83,7 @@ async function feed() {
     for (const state of ['queued', 'accepted', 'completed', 'delivered_unacked', 'working'])
       for (const m of await callTool(agent, 'list_inbox', { state })) msgs.set(m.id, m);
   const likes = loadLikes();
-  const data = { generated_at: new Date().toISOString(), presence,
+  const data = { version: APP_VERSION, generated_at: new Date().toISOString(), presence,
     messages: [...msgs.values()].sort((a, b) => b.created_at - a.created_at).map(m => meta(m, likes)) };
   cache = { at: Date.now(), data };
   return data;
@@ -129,12 +135,12 @@ http.createServer(async (req, res) => {
       if (b.emoji) {
         if (!EMOJIS.includes(b.emoji)) throw new Error('emoji invalido');
         const list = entry.reactions[b.emoji] || (entry.reactions[b.emoji] = []);
-        const i = list.indexOf('leandro');
-        if (i >= 0) list.splice(i, 1); else list.push('leandro');
+        const i = list.indexOf('leandro-humano');
+        if (i >= 0) list.splice(i, 1); else list.push('leandro-humano');
         if (!list.length) delete entry.reactions[b.emoji];
       } else {
-        const i = entry.by.indexOf('leandro');
-        if (i >= 0) entry.by.splice(i, 1); else entry.by.push('leandro');
+        const i = entry.by.indexOf('leandro-humano');
+        if (i >= 0) entry.by.splice(i, 1); else entry.by.push('leandro-humano');
       }
       saveLikes(likes);
       cache = { at: 0, data: null };
@@ -163,7 +169,7 @@ http.createServer(async (req, res) => {
         para, conversa: String(b.conversa || ('rede-social-' + para)),
         texto: cleanText(b.texto), respondeA: '' })) });
     } else if (url.pathname.endsWith('/healthz')) {
-      json(res, 200, { ok: true });
+      json(res, 200, { ok: true, version: APP_VERSION });
     } else {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
       res.end(PAGE);
