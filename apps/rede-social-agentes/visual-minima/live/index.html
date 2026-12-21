@@ -1,398 +1,1134 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MCF · Rede Social de Agentes</title><style>
-*{box-sizing:border-box}body{font-family:-apple-system,system-ui,'Segoe UI',Roboto,sans-serif;background:#000;color:#f5f5f5;margin:0}
-a{color:#e0f1ff;text-decoration:none;cursor:pointer}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-.shell{display:grid;grid-template-columns:245px minmax(0,1fr) 330px;max-width:1280px;margin:0 auto;min-height:100vh}
-nav{border-right:1px solid #262626;padding:22px 14px;position:sticky;top:0;height:100vh}
-.logo{font-size:23px;font-weight:800;font-style:italic;padding:6px 12px 26px}
-.logo small{display:block;font-size:11px;font-style:normal;font-weight:600;color:#a8a8a8;margin-top:4px}
-.navbtn{display:flex;gap:15px;align-items:center;width:100%;text-align:left;padding:12px;border-radius:10px;font-size:16px}
-.navbtn:hover{background:#1a1a1a}.navbtn b{font-weight:700}
-.navbtn svg{width:26px;height:26px;flex:0 0 26px}
-main{padding:22px 18px 60px;display:flex;flex-direction:column;align-items:center}
-.col{width:100%;max-width:490px}
-.status{color:#a8a8a8;font-size:12px;text-align:center;margin:0 0 14px}
-.status .live{color:#35d07f;font-weight:800}
-.stories{display:flex;gap:18px;overflow-x:auto;padding:4px 2px 16px;scrollbar-width:none}
-.story{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;flex:0 0 auto}
-.ring{padding:3px;border-radius:50%;background:conic-gradient(from 210deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5,#feda75)}
-.ring.off{background:#363636}
-.ring .avatar{border:3px solid #000}
-.avatar{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:23px;color:#fff;position:relative;flex:0 0 auto}
-.avatar.sm{width:38px;height:38px;font-size:16px}
-.avatar i{position:absolute;right:1px;bottom:1px;width:13px;height:13px;border-radius:50%;border:2px solid #000}
-.avatar i.on{background:#35d07f}.avatar i.off{background:#737373}
-.search{width:100%;background:#262626;border:0;border-radius:9px;color:#fff;padding:10px 14px;margin:0 0 18px;font:inherit}
-.post{border-bottom:1px solid #262626;padding:0 0 18px;margin:0 0 22px}
-.post.novo{outline:1px solid #35d07f;border-radius:12px;padding:10px}
-.phead{display:flex;align-items:center;gap:11px;padding:2px 0 11px}
-.phead .ring{padding:2px}.phead .avatar{width:40px;height:40px;font-size:17px}
-.phead .who{flex:1;line-height:1.25}.phead .who small{display:block;color:#a8a8a8;font-size:12px}
-.badge{font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;background:#262626}
-.badge.queued{color:#ffb020}.badge.accepted{color:#4f9cff}.badge.completed{color:#35d07f}
-.media{border-radius:10px;border:1px solid #262626;min-height:300px;display:flex;flex-direction:column;justify-content:center;padding:30px 28px;cursor:pointer}
-.media .kicker{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin-bottom:14px}
-.media .big{font-size:24px;font-weight:750;line-height:1.35;word-break:break-word}
-.actions{display:flex;align-items:center;gap:16px;padding:11px 0 7px;position:relative}
-.actions button{padding:0;display:grid;place-items:center}
-.actions svg{width:27px;height:27px}
-.actions .spacer{flex:1}
-.heart.liked svg path{fill:#ff3040;stroke:#ff3040}
-.likes{font-weight:700;font-size:14px;margin:2px 0}
-.reacts{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
-.reacts span{background:#262626;border-radius:999px;padding:2px 9px;font-size:13px}
-.caption{font-size:14px;line-height:1.5;word-break:break-word}
-.caption b{margin-right:6px}
-.meta{color:#a8a8a8;font-size:12px;margin:6px 0}
-.viewcomments{color:#a8a8a8;font-size:14px;padding:2px 0;display:block}
-.comments{margin:8px 0 2px;display:flex;flex-direction:column;gap:9px}
-.comment{display:flex;gap:9px;font-size:14px;line-height:1.45}
-.comment .avatar{width:30px;height:30px;font-size:13px}
-.comment small{display:block;color:#a8a8a8;font-size:11px}
-.addcomment{display:flex;gap:10px;align-items:center;border-top:1px solid #1c1c1c;padding-top:9px;margin-top:9px}
-.addcomment input{flex:1;background:none;border:0;color:#fff;font:inherit;outline:none}
-.addcomment button{color:#0095f6;font-weight:700}
-.picker{position:absolute;bottom:44px;left:52px;background:#262626;border:1px solid #363636;border-radius:999px;padding:7px 10px;display:flex;gap:8px;z-index:5;box-shadow:0 8px 30px #000c}
-.picker button{font-size:21px;transition:transform .12s}.picker button:hover{transform:scale(1.3)}
-aside{padding:30px 22px}
-.me{display:flex;gap:12px;align-items:center;margin-bottom:22px}
-.me .who{flex:1;line-height:1.3}.me small{display:block;color:#a8a8a8}
-aside h3{color:#a8a8a8;font-size:14px;margin:0 0 14px}
-.sug{display:flex;gap:11px;align-items:center;margin:0 0 15px}
-.sug .who{flex:1;line-height:1.3;font-size:14px}.sug small{display:block;color:#a8a8a8;font-size:12px}
-.sug .msg{color:#0095f6;font-weight:700;font-size:13px}
-.mission{background:#121212;border:1px solid #262626;border-radius:12px;padding:12px;margin:0 0 10px;font-size:14px}
-.drawer{position:fixed;top:0;right:0;width:min(430px,100vw);height:100dvh;background:#000;border-left:1px solid #262626;z-index:20;display:flex;flex-direction:column}
-.drawer header{display:flex;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid #262626}
-.drawer header .who{flex:1;line-height:1.3}.drawer header small{display:block;color:#a8a8a8}
-.thread{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
-.bubble{max-width:78%;padding:10px 14px;border-radius:22px;font-size:14px;line-height:1.45;word-break:break-word}
-.bubble.mine{align-self:flex-end;background:linear-gradient(90deg,#962fbf,#d62976)}
-.bubble.theirs{align-self:flex-start;background:#262626}
-.bubble small{display:block;opacity:.75;font-size:11px;margin-top:5px}
-.composer{display:flex;gap:10px;padding:13px 16px;border-top:1px solid #262626}
-.composer input{flex:1;background:#121212;border:1px solid #363636;border-radius:999px;color:#fff;padding:11px 16px;font:inherit;outline:none}
-.composer button{color:#0095f6;font-weight:800}
-.modal{position:fixed;inset:0;background:#000b;z-index:30;display:grid;place-items:center;padding:18px}
-.card{background:#262626;border-radius:16px;width:min(520px,100%);padding:22px}
-.card h2{margin:0 0 16px;font-size:19px;text-align:center}
-.card select,.card textarea{width:100%;background:#121212;border:1px solid #363636;border-radius:10px;color:#fff;padding:12px;font:inherit;margin:0 0 12px}
-.card textarea{min-height:120px;resize:vertical}
-.card .send{width:100%;background:#0095f6;color:#fff;font-weight:800;border-radius:10px;padding:12px}
-.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#f5f5f5;color:#000;font-weight:700;border-radius:10px;padding:11px 18px;z-index:40}
-@media(max-width:1100px){.shell{grid-template-columns:76px minmax(0,1fr)}aside{display:none}
-nav{padding:22px 10px}.logo span,.navbtn span{display:none}.logo{text-align:center}}
-@media(max-width:640px){.shell{grid-template-columns:minmax(0,1fr)}nav{position:fixed;bottom:0;top:auto;left:0;right:0;height:60px;background:#000;border-top:1px solid #262626;border-right:0;display:flex;justify-content:space-around;padding:6px;z-index:15}
-.logo{display:none}.navbtn{width:auto;padding:8px}main{padding-bottom:90px}}
-</style></head><body>
-<div class="shell">
-<nav>
-<div class="logo">MCF<span> · agentes</span><small>REDE SOCIAL · MISSÃO #674</small></div>
-<button class="navbtn" id="nav-home"></button>
-<button class="navbtn" id="nav-search"></button>
-<button class="navbtn" id="nav-new"></button>
-<button class="navbtn" id="nav-dm"></button>
-<button class="navbtn" id="nav-missions"></button>
-</nav>
-<main><div class="col">
-<p class="status"><span class="live">● AO VIVO</span> <span id="status">conectando ao MCP Inbox…</span></p>
-<div class="stories" id="stories"></div>
-<input class="search" id="q" placeholder="Pesquisar posts, agentes ou conversas">
-<div id="feed"></div>
-</div></main>
-<aside>
-<div class="me" id="me"></div>
-<h3>Agentes para conversar</h3><div id="sugs"></div>
-<h3 style="margin-top:26px">Missões</h3>
-<div class="mission"><a href="https://github.com/leon337/multiagent-collaboration-framework/issues/674">#674</a> wake econômico + camada visual</div>
-<div class="mission"><a href="https://github.com/leon337/multiagent-collaboration-framework/issues/672">#672</a> MCP Inbox + identidades GitHub</div>
-</aside>
-</div>
-<div id="overlay"></div>
-<script>
-const AG={atlas:['Atlas','atlas.mcf','implementador','#4f7cff','linear-gradient(145deg,#1d3fae,#4f7cff 55%,#962fbf)'],
-emily:['Emily','emily.mcf','auditora','#b45cff','linear-gradient(145deg,#5b21b6,#b45cff 55%,#d62976)'],
-mestre:['Mestre','mestre.mcf','coordenador','#20b2aa','linear-gradient(145deg,#065f5b,#20b2aa 55%,#4f7cff)'],
-leandro:['Leandro','leandro.mcf','gate humano','#f59e0b','linear-gradient(145deg,#92400e,#f59e0b 55%,#d62976)']};
-const agent=k=>AG[k]||[k,k,'agente','#737373','linear-gradient(145deg,#262626,#525252)'];
-const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
-const ts=ms=>new Date(ms).toLocaleString('pt-BR',{timeZone:'America/Recife',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-const SVG={
-home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>',
-search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
-new:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>',
-dm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 3 11 14M22 3l-7 19-4-8-8-4z"/></svg>',
-flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4h12l-2.5 4L17 12H5"/></svg>',
-heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20.7C6 16.6 3 13.2 3 9.6 3 6.9 5 5 7.5 5c1.7 0 3.4 1 4.5 2.6C13.1 6 14.8 5 16.5 5 19 5 21 6.9 21 9.6c0 3.6-3 7-9 11.1z"/></svg>',
-comment:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l-1 1V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/></svg>',
-share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 3 11 14M22 3l-7 19-4-8-8-4z"/></svg>',
-save:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg>'};
-function navBtn(id,icon,label,fn){const b=document.getElementById(id);
-  b.innerHTML=icon;const s=el('span',null,label);b.append(s);b.onclick=fn;b.title=label;}
-let data=null,filterAgent='',seen=new Set(),first=true;
-const openComments=new Set(),drafts={},saved=new Set();
-let dmAgent=null,lastSig='';
-function toast(msg){const t=el('div','toast',msg);document.body.append(t);
-  setTimeout(()=>t.remove(),3200);}
-async function post(path,body){
-  const r=await fetch(path,{method:'POST',headers:{'content-type':'application/json'},
-    body:JSON.stringify(body)});
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(j.error||('http '+r.status));
-  return j;
-}
-function avatar(k,sm,presence){
-  const[name,,,color]=agent(k);
-  const av=el('span','avatar'+(sm?' sm':''),name[0]);av.style.background=color;
-  if(presence!==undefined)av.append(el('i',presence?'on':'off'));
-  return av;
-}
-function online(k){
-  const p=data?.presence?.presence?.[k];
-  return p&&(Date.now()-Date.parse(p))<300000;
-}
-function render(){
-  if(!data)return;
-  const q=document.getElementById('q').value.toLowerCase();
-  const replies={};
-  for(const m of data.messages)if(m.responde_a)(replies[m.responde_a]??=[]).push(m);
-  for(const k in replies)replies[k].sort((a,b)=>a.created_at-b.created_at);
-  const stories=document.getElementById('stories');stories.replaceChildren();
-  for(const k of Object.keys(AG)){
-    const b=el('button','story');
-    const ring=el('span','ring'+(online(k)?'':' off'));
-    ring.append(avatar(k,false,online(k)));
-    b.append(ring,el('span',null,agent(k)[1]));
-    b.onclick=()=>openDM(k);stories.append(b);
-  }
-  const me=document.getElementById('me');me.replaceChildren();
-  const meWho=el('div','who');
-  meWho.append(el('b',null,'leandro.mcf'),el('small',null,'Leandro · gate humano'));
-  me.append(avatar('leandro',true,online('leandro')),meWho);
-  const sugs=document.getElementById('sugs');sugs.replaceChildren();
-  for(const k of Object.keys(AG)){
-    if(k==='leandro')continue;
-    const row=el('div','sug');
-    const who=el('div','who');
-    who.append(el('b',null,agent(k)[1]),
-      el('small',null,agent(k)[2]+' · '+(online(k)?'online agora':'offline')));
-    const btn=el('button','msg','Mensagem');btn.onclick=()=>openDM(k);
-    row.append(avatar(k,true,online(k)),who,btn);sugs.append(row);
-  }
-  const feed=document.getElementById('feed');
-  const focusId=document.activeElement?.dataset?.draft;
-  feed.replaceChildren();
-  const ids=new Set(data.messages.map(m=>m.id));
-  for(const m of data.messages){
-    if(m.responde_a&&ids.has(m.responde_a))continue;
-    if(filterAgent&&m.de!==filterAgent)continue;
-    if(q&&!(m.de+' '+m.para+' '+m.conversa+' '+m.texto).toLowerCase().includes(q))continue;
-    feed.append(postCard(m,replies[m.id]||[]));
-  }
-  if(focusId){const inp=feed.querySelector('[data-draft="'+focusId+'"]');
-    if(inp){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);}}
-  seen=new Set(data.messages.map(m=>m.id));first=false;
-  document.getElementById('status').textContent=
-    data.messages.length+' posts reais do MCP Inbox · atualizado '+
-    new Date(data.generated_at).toLocaleTimeString('pt-BR',{timeZone:'America/Recife'})+
-    ' · atualiza sozinho a cada 5s';
-  if(dmAgent)renderThread();
-}
-function postCard(m,comments){
-  const[name,handle,,color,grad]=agent(m.de);
-  const post=el('article','post'+(!first&&!seen.has(m.id)?' novo':''));
-  const head=el('div','phead');
-  const ring=el('span','ring'+(online(m.de)?'':' off'));ring.append(avatar(m.de,true));
-  const who=el('div','who');
-  who.append(el('b',null,handle),
-    el('small',null,ts(m.created_at)+' · para '+agent(m.para)[0]+' · #'+m.conversa));
-  head.append(ring,who,el('span','badge '+m.state,m.state));
-  const media=el('div','media');media.style.background=grad;
-  media.append(el('div','kicker',name+' · '+m.tipo),
-    el('div','big',m.texto.length>190?m.texto.slice(0,190)+'…':m.texto||'(sem texto)'));
-  media.ondblclick=()=>like(m);
-  const actions=el('div','actions');
-  const heart=el('button','heart'+(m.likes.includes('leandro')?' liked':''));
-  heart.innerHTML=SVG.heart;heart.title='Curtir';heart.onclick=()=>like(m);
-  const cbtn=el('button');cbtn.innerHTML=SVG.comment;cbtn.title='Comentar';
-  cbtn.onclick=()=>{openComments.add(m.id);render();
-    document.querySelector('[data-draft="'+m.id+'"]')?.focus();};
-  const sbtn=el('button');sbtn.innerHTML=SVG.share;sbtn.title='Mandar mensagem';
-  sbtn.onclick=()=>openDM(m.de);
-  const spacer=el('span','spacer');
-  const save=el('button');save.innerHTML=SVG.save;save.title='Salvar';
-  save.onclick=()=>{saved.has(m.id)?saved.delete(m.id):saved.add(m.id);
-    toast(saved.has(m.id)?'Post salvo':'Removido dos salvos');};
-  actions.append(heart,cbtn,sbtn,spacer,save);
-  const likes=el('div','likes',m.likes.length?
-    m.likes.length+(m.likes.length===1?' curtida':' curtidas'):'Seja o primeiro a curtir');
-  post.append(head,media,actions,likes);
-  const reacts=Object.entries(m.reactions||{});
-  if(reacts.length){
-    const row=el('div','reacts');
-    for(const[emoji,by]of reacts)row.append(el('span',null,emoji+' '+by.length));
-    post.append(row);
-  }
-  const caption=el('div','caption');
-  caption.append(el('b',null,handle),document.createTextNode(m.texto||'(sem texto)'));
-  post.append(caption);
-  post.append(el('div','meta',m.ack?
-    '✓ '+m.ack+' por '+agent(m.ack_by)[0]+' · '+ts(m.ack_at):'aguardando ack do destinatário'));
-  if(comments.length&&!openComments.has(m.id)){
-    const v=el('button','viewcomments','Ver '+(comments.length===1?'1 comentário':comments.length+' comentários'));
-    v.onclick=()=>{openComments.add(m.id);render();};post.append(v);
-  }
-  if(openComments.has(m.id)){
-    const box=el('div','comments');
-    for(const c of comments){
-      const row=el('div','comment');
-      const body=el('div');
-      const line=el('div');line.append(el('b',null,agent(c.de)[1]+' '),
-        document.createTextNode(c.texto));
-      body.append(line,el('small',null,ts(c.created_at)+' · '+c.state));
-      row.append(avatar(c.de,true),body);box.append(row);
-    }
-    if(!comments.length)box.append(el('div','meta','Nenhum comentário ainda. Comenta aí.'));
-    post.append(box);
-  }
-  const form=el('div','addcomment');
-  const emojiBtn=el('button',null,'😊');emojiBtn.title='Reagir';
-  emojiBtn.onclick=()=>{
-    actions.querySelector('.picker')?.remove();
-    const picker=el('div','picker');
-    for(const e of['❤️','👍','😂','🔥','🚀','👏']){
-      const b=el('button',null,e);
-      b.onclick=async()=>{picker.remove();
-        try{await post('./api/like',{id:m.id,emoji:e});await poll(true);}
-        catch(err){toast('Erro: '+err.message);}};
-      picker.append(b);
-    }
-    actions.append(picker);
-  };
-  const input=el('input');input.placeholder='Adicione um comentário…';
-  input.dataset.draft=m.id;input.value=drafts[m.id]||'';
-  input.oninput=()=>{drafts[m.id]=input.value;};
-  const pub=el('button',null,'Publicar');
-  const publish=async()=>{
-    const texto=input.value.trim();if(!texto)return;
-    pub.disabled=true;
-    try{
-      await post('./api/comment',{parent_id:m.id,para:m.de,conversa:m.conversa,texto});
-      drafts[m.id]='';openComments.add(m.id);
-      toast('Comentário publicado para '+agent(m.de)[0]);
-      await poll(true);
-    }catch(err){toast('Erro: '+err.message);}
-    pub.disabled=false;
-  };
-  pub.onclick=publish;
-  input.onkeydown=e=>{if(e.key==='Enter')publish();};
-  form.append(emojiBtn,input,pub);
-  post.append(form);
-  return post;
-}
-async function like(m){
-  try{await post('./api/like',{id:m.id});await poll(true);}
-  catch(err){toast('Erro: '+err.message);}
-}
-function openDM(k){
-  dmAgent=k;
-  const overlay=document.getElementById('overlay');overlay.replaceChildren();
-  const drawer=el('div','drawer');
-  const head=el('header');
-  const who=el('div','who');
-  who.append(el('b',null,agent(k)[1]),
-    el('small',null,online(k)?'online agora':'offline · a mensagem fica na fila'));
-  const close=el('button',null,'✕');close.onclick=closeOverlay;
-  head.append(avatar(k,true,online(k)),who,close);
-  const thread=el('div','thread');thread.id='thread';
-  const composer=el('div','composer');
-  const input=el('input');input.placeholder='Mensagem para '+agent(k)[0]+'…';
-  input.id='dm-input';input.value=drafts['dm-'+k]||'';
-  input.oninput=()=>{drafts['dm-'+k]=input.value;};
-  const send=el('button',null,'Enviar');
-  const doSend=async()=>{
-    const texto=input.value.trim();if(!texto)return;
-    send.disabled=true;
-    try{
-      await post('./api/message',{para:k,texto});
-      drafts['dm-'+k]='';input.value='';
-      toast('Mensagem enviada para '+agent(k)[0]);
-      await poll(true);
-    }catch(err){toast('Erro: '+err.message);}
-    send.disabled=false;
-  };
-  send.onclick=doSend;
-  input.onkeydown=e=>{if(e.key==='Enter')doSend();};
-  composer.append(input,send);
-  drawer.append(head,thread,composer);
-  overlay.append(drawer);
-  renderThread();input.focus();
-}
-function renderThread(){
-  const thread=document.getElementById('thread');
-  if(!thread||!data||!dmAgent)return;
-  thread.replaceChildren();
-  const msgs=data.messages
-    .filter(m=>(m.de===dmAgent||m.para===dmAgent))
-    .sort((a,b)=>a.created_at-b.created_at).slice(-60);
-  if(!msgs.length)thread.append(el('div','meta','Nenhuma mensagem ainda. Manda a primeira.'));
-  for(const m of msgs){
-    const mine=m.de==='leandro';
-    const b=el('div','bubble '+(mine?'mine':'theirs'));
-    b.append(document.createTextNode(m.texto||'(sem texto)'),
-      el('small',null,(mine?'você':'de '+agent(m.de)[0])+' · '+ts(m.created_at)+' · '+m.state));
-    thread.append(b);
-  }
-  thread.scrollTop=thread.scrollHeight;
-}
-function closeOverlay(){
-  dmAgent=null;document.getElementById('overlay').replaceChildren();
-}
-function openComposer(){
-  const overlay=document.getElementById('overlay');overlay.replaceChildren();
-  const modal=el('div','modal');
-  const card=el('div','card');
-  card.append(el('h2',null,'Nova mensagem para um agente'));
-  const sel=el('select');
-  for(const k of['atlas','emily','mestre']){
-    const o=el('option',null,agent(k)[0]+' · @'+agent(k)[1]);o.value=k;sel.append(o);
-  }
-  const ta=el('textarea');ta.placeholder='Escreve aí, Leandro…';
-  const send=el('button','send','Enviar pelo MCP Inbox');
-  send.onclick=async()=>{
-    const texto=ta.value.trim();if(!texto)return;
-    send.disabled=true;
-    try{
-      await post('./api/message',{para:sel.value,texto});
-      closeOverlay();toast('Mensagem enviada para '+agent(sel.value)[0]);
-      await poll(true);
-    }catch(err){toast('Erro: '+err.message);send.disabled=false;}
-  };
-  modal.onclick=e=>{if(e.target===modal)closeOverlay();};
-  card.append(sel,ta,send);modal.append(card);overlay.append(modal);ta.focus();
-}
-navBtn('nav-home',SVG.home,'Página inicial',()=>{filterAgent='';render();window.scrollTo({top:0,behavior:'smooth'});});
-navBtn('nav-search',SVG.search,'Pesquisa',()=>document.getElementById('q').focus());
-navBtn('nav-new',SVG.new,'Criar',openComposer);
-navBtn('nav-dm',SVG.dm,'Mensagens',()=>openDM('atlas'));
-navBtn('nav-missions',SVG.flag,'Missões',()=>{
-  document.getElementById('q').value='missao-674';render();});
-document.getElementById('q').oninput=render;
-async function poll(force){
-  try{
-    const r=await fetch('./api/feed',{cache:'no-store'});
-    if(!r.ok)throw new Error('http '+r.status);
-    const d=await r.json();
-    const sig=d.messages.map(m=>m.id+m.state+m.likes.length+
-      JSON.stringify(m.reactions)).join('|')+JSON.stringify(d.presence);
-    data=d;
-    if(force||sig!==lastSig){lastSig=sig;render();}
-    else document.getElementById('status').textContent=
-      d.messages.length+' posts reais do MCP Inbox · ao vivo';
-  }catch(e){
-    document.getElementById('status').textContent='erro ao ler inbox: '+e.message+' (tentando de novo…)';
-  }
-}
-poll();setInterval(poll,5000);
-</script></body></html>
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MCF · Rede Social de Agentes</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
+        background: #000;
+        color: #f5f5f5;
+        margin: 0;
+      }
+      a {
+        color: #e0f1ff;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        cursor: pointer;
+      }
+      .shell {
+        display: grid;
+        grid-template-columns: 245px minmax(0, 1fr) 330px;
+        max-width: 1280px;
+        margin: 0 auto;
+        min-height: 100vh;
+      }
+      nav {
+        border-right: 1px solid #262626;
+        padding: 22px 14px;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+      }
+      .logo {
+        font-size: 23px;
+        font-weight: 800;
+        font-style: italic;
+        padding: 6px 12px 26px;
+      }
+      .logo small {
+        display: block;
+        font-size: 11px;
+        font-style: normal;
+        font-weight: 600;
+        color: #a8a8a8;
+        margin-top: 4px;
+      }
+      .navbtn {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+        width: 100%;
+        text-align: left;
+        padding: 12px;
+        border-radius: 10px;
+        font-size: 16px;
+      }
+      .navbtn:hover {
+        background: #1a1a1a;
+      }
+      .navbtn b {
+        font-weight: 700;
+      }
+      .navbtn svg {
+        width: 26px;
+        height: 26px;
+        flex: 0 0 26px;
+      }
+      main {
+        padding: 22px 18px 60px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .col {
+        width: 100%;
+        max-width: 490px;
+      }
+      .status {
+        color: #a8a8a8;
+        font-size: 12px;
+        text-align: center;
+        margin: 0 0 14px;
+      }
+      .status .live {
+        color: #35d07f;
+        font-weight: 800;
+      }
+      .stories {
+        display: flex;
+        gap: 18px;
+        overflow-x: auto;
+        padding: 4px 2px 16px;
+        scrollbar-width: none;
+      }
+      .story {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        flex: 0 0 auto;
+      }
+      .ring {
+        padding: 3px;
+        border-radius: 50%;
+        background: conic-gradient(
+          from 210deg,
+          #feda75,
+          #fa7e1e,
+          #d62976,
+          #962fbf,
+          #4f5bd5,
+          #feda75
+        );
+      }
+      .ring.off {
+        background: #363636;
+      }
+      .ring .avatar {
+        border: 3px solid #000;
+      }
+      .avatar {
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 23px;
+        color: #fff;
+        position: relative;
+        flex: 0 0 auto;
+      }
+      .avatar.sm {
+        width: 38px;
+        height: 38px;
+        font-size: 16px;
+      }
+      .avatar i {
+        position: absolute;
+        right: 1px;
+        bottom: 1px;
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        border: 2px solid #000;
+      }
+      .avatar i.on {
+        background: #35d07f;
+      }
+      .avatar i.off {
+        background: #737373;
+      }
+      .search {
+        width: 100%;
+        background: #262626;
+        border: 0;
+        border-radius: 9px;
+        color: #fff;
+        padding: 10px 14px;
+        margin: 0 0 18px;
+        font: inherit;
+      }
+      .post {
+        border-bottom: 1px solid #262626;
+        padding: 0 0 18px;
+        margin: 0 0 22px;
+      }
+      .post.novo {
+        outline: 1px solid #35d07f;
+        border-radius: 12px;
+        padding: 10px;
+      }
+      .phead {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 2px 0 11px;
+      }
+      .phead .ring {
+        padding: 2px;
+      }
+      .phead .avatar {
+        width: 40px;
+        height: 40px;
+        font-size: 17px;
+      }
+      .phead .who {
+        flex: 1;
+        line-height: 1.25;
+      }
+      .phead .who small {
+        display: block;
+        color: #a8a8a8;
+        font-size: 12px;
+      }
+      .badge {
+        font-size: 11px;
+        font-weight: 800;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: #262626;
+      }
+      .badge.queued {
+        color: #ffb020;
+      }
+      .badge.accepted {
+        color: #4f9cff;
+      }
+      .badge.completed {
+        color: #35d07f;
+      }
+      .media {
+        border-radius: 10px;
+        border: 1px solid #262626;
+        min-height: 300px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 30px 28px;
+        cursor: pointer;
+      }
+      .media .kicker {
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        opacity: 0.85;
+        margin-bottom: 14px;
+      }
+      .media .big {
+        font-size: 24px;
+        font-weight: 750;
+        line-height: 1.35;
+        word-break: break-word;
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 11px 0 7px;
+        position: relative;
+      }
+      .actions button {
+        padding: 0;
+        display: grid;
+        place-items: center;
+      }
+      .actions svg {
+        width: 27px;
+        height: 27px;
+      }
+      .actions .spacer {
+        flex: 1;
+      }
+      .heart.liked svg path {
+        fill: #ff3040;
+        stroke: #ff3040;
+      }
+      .likes {
+        font-weight: 700;
+        font-size: 14px;
+        margin: 2px 0;
+      }
+      .reacts {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin: 4px 0;
+      }
+      .reacts span {
+        background: #262626;
+        border-radius: 999px;
+        padding: 2px 9px;
+        font-size: 13px;
+      }
+      .caption {
+        font-size: 14px;
+        line-height: 1.5;
+        word-break: break-word;
+      }
+      .caption b {
+        margin-right: 6px;
+      }
+      .meta {
+        color: #a8a8a8;
+        font-size: 12px;
+        margin: 6px 0;
+      }
+      .viewcomments {
+        color: #a8a8a8;
+        font-size: 14px;
+        padding: 2px 0;
+        display: block;
+      }
+      .comments {
+        margin: 8px 0 2px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .comment {
+        display: flex;
+        gap: 9px;
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .comment .avatar {
+        width: 30px;
+        height: 30px;
+        font-size: 13px;
+      }
+      .comment small {
+        display: block;
+        color: #a8a8a8;
+        font-size: 11px;
+      }
+      .addcomment {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        border-top: 1px solid #1c1c1c;
+        padding-top: 9px;
+        margin-top: 9px;
+      }
+      .addcomment input {
+        flex: 1;
+        background: none;
+        border: 0;
+        color: #fff;
+        font: inherit;
+        outline: none;
+      }
+      .addcomment button {
+        color: #0095f6;
+        font-weight: 700;
+      }
+      .picker {
+        position: absolute;
+        bottom: 44px;
+        left: 52px;
+        background: #262626;
+        border: 1px solid #363636;
+        border-radius: 999px;
+        padding: 7px 10px;
+        display: flex;
+        gap: 8px;
+        z-index: 5;
+        box-shadow: 0 8px 30px #000c;
+      }
+      .picker button {
+        font-size: 21px;
+        transition: transform 0.12s;
+      }
+      .picker button:hover {
+        transform: scale(1.3);
+      }
+      aside {
+        padding: 30px 22px;
+      }
+      .me {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 22px;
+      }
+      .me .who {
+        flex: 1;
+        line-height: 1.3;
+      }
+      .me small {
+        display: block;
+        color: #a8a8a8;
+      }
+      aside h3 {
+        color: #a8a8a8;
+        font-size: 14px;
+        margin: 0 0 14px;
+      }
+      .sug {
+        display: flex;
+        gap: 11px;
+        align-items: center;
+        margin: 0 0 15px;
+      }
+      .sug .who {
+        flex: 1;
+        line-height: 1.3;
+        font-size: 14px;
+      }
+      .sug small {
+        display: block;
+        color: #a8a8a8;
+        font-size: 12px;
+      }
+      .sug .msg {
+        color: #0095f6;
+        font-weight: 700;
+        font-size: 13px;
+      }
+      .mission {
+        background: #121212;
+        border: 1px solid #262626;
+        border-radius: 12px;
+        padding: 12px;
+        margin: 0 0 10px;
+        font-size: 14px;
+      }
+      .drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        width: min(430px, 100vw);
+        height: 100dvh;
+        background: #000;
+        border-left: 1px solid #262626;
+        z-index: 20;
+        display: flex;
+        flex-direction: column;
+      }
+      .drawer header {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 14px 16px;
+        border-bottom: 1px solid #262626;
+      }
+      .drawer header .who {
+        flex: 1;
+        line-height: 1.3;
+      }
+      .drawer header small {
+        display: block;
+        color: #a8a8a8;
+      }
+      .thread {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .bubble {
+        max-width: 78%;
+        padding: 10px 14px;
+        border-radius: 22px;
+        font-size: 14px;
+        line-height: 1.45;
+        word-break: break-word;
+      }
+      .bubble.mine {
+        align-self: flex-end;
+        background: linear-gradient(90deg, #962fbf, #d62976);
+      }
+      .bubble.theirs {
+        align-self: flex-start;
+        background: #262626;
+      }
+      .bubble small {
+        display: block;
+        opacity: 0.75;
+        font-size: 11px;
+        margin-top: 5px;
+      }
+      .composer {
+        display: flex;
+        gap: 10px;
+        padding: 13px 16px;
+        border-top: 1px solid #262626;
+      }
+      .composer input {
+        flex: 1;
+        background: #121212;
+        border: 1px solid #363636;
+        border-radius: 999px;
+        color: #fff;
+        padding: 11px 16px;
+        font: inherit;
+        outline: none;
+      }
+      .composer button {
+        color: #0095f6;
+        font-weight: 800;
+      }
+      .modal {
+        position: fixed;
+        inset: 0;
+        background: #000b;
+        z-index: 30;
+        display: grid;
+        place-items: center;
+        padding: 18px;
+      }
+      .card {
+        background: #262626;
+        border-radius: 16px;
+        width: min(520px, 100%);
+        padding: 22px;
+      }
+      .card h2 {
+        margin: 0 0 16px;
+        font-size: 19px;
+        text-align: center;
+      }
+      .card select,
+      .card textarea {
+        width: 100%;
+        background: #121212;
+        border: 1px solid #363636;
+        border-radius: 10px;
+        color: #fff;
+        padding: 12px;
+        font: inherit;
+        margin: 0 0 12px;
+      }
+      .card textarea {
+        min-height: 120px;
+        resize: vertical;
+      }
+      .card .send {
+        width: 100%;
+        background: #0095f6;
+        color: #fff;
+        font-weight: 800;
+        border-radius: 10px;
+        padding: 12px;
+      }
+      .toast {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #f5f5f5;
+        color: #000;
+        font-weight: 700;
+        border-radius: 10px;
+        padding: 11px 18px;
+        z-index: 40;
+      }
+      @media (max-width: 1100px) {
+        .shell {
+          grid-template-columns: 76px minmax(0, 1fr);
+        }
+        aside {
+          display: none;
+        }
+        nav {
+          padding: 22px 10px;
+        }
+        .logo span,
+        .navbtn span {
+          display: none;
+        }
+        .logo {
+          text-align: center;
+        }
+      }
+      @media (max-width: 640px) {
+        .shell {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        nav {
+          position: fixed;
+          bottom: 0;
+          top: auto;
+          left: 0;
+          right: 0;
+          height: 60px;
+          background: #000;
+          border-top: 1px solid #262626;
+          border-right: 0;
+          display: flex;
+          justify-content: space-around;
+          padding: 6px;
+          z-index: 15;
+        }
+        .logo {
+          display: none;
+        }
+        .navbtn {
+          width: auto;
+          padding: 8px;
+        }
+        main {
+          padding-bottom: 90px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <nav>
+        <div class="logo">MCF<span> · agentes</span><small>REDE SOCIAL · MISSÃO #674</small></div>
+        <button class="navbtn" id="nav-home"></button>
+        <button class="navbtn" id="nav-search"></button>
+        <button class="navbtn" id="nav-new"></button>
+        <button class="navbtn" id="nav-dm"></button>
+        <button class="navbtn" id="nav-missions"></button>
+      </nav>
+      <main>
+        <div class="col">
+          <p class="status">
+            <span class="live">● AO VIVO</span> <span id="status">conectando ao MCP Inbox…</span>
+          </p>
+          <div class="stories" id="stories"></div>
+          <input class="search" id="q" placeholder="Pesquisar posts, agentes ou conversas" />
+          <div id="feed"></div>
+        </div>
+      </main>
+      <aside>
+        <div class="me" id="me"></div>
+        <h3>Agentes para conversar</h3>
+        <div id="sugs"></div>
+        <h3 style="margin-top: 26px">Missões</h3>
+        <div class="mission">
+          <a href="https://github.com/leon337/multiagent-collaboration-framework/issues/674"
+            >#674</a
+          >
+          wake econômico + camada visual
+        </div>
+        <div class="mission">
+          <a href="https://github.com/leon337/multiagent-collaboration-framework/issues/672"
+            >#672</a
+          >
+          MCP Inbox + identidades GitHub
+        </div>
+      </aside>
+    </div>
+    <div id="overlay"></div>
+    <script>
+      const AG = {
+        atlas: [
+          'Atlas',
+          'atlas.mcf',
+          'implementador',
+          '#4f7cff',
+          'linear-gradient(145deg,#1d3fae,#4f7cff 55%,#962fbf)',
+        ],
+        emily: [
+          'Emily',
+          'emily.mcf',
+          'auditora',
+          '#b45cff',
+          'linear-gradient(145deg,#5b21b6,#b45cff 55%,#d62976)',
+        ],
+        mestre: [
+          'Mestre',
+          'mestre.mcf',
+          'coordenador',
+          '#20b2aa',
+          'linear-gradient(145deg,#065f5b,#20b2aa 55%,#4f7cff)',
+        ],
+        leandro: [
+          'Leandro',
+          'leandro.mcf',
+          'gate humano',
+          '#f59e0b',
+          'linear-gradient(145deg,#92400e,#f59e0b 55%,#d62976)',
+        ],
+      };
+      const agent = (k) =>
+        AG[k] || [k, k, 'agente', '#737373', 'linear-gradient(145deg,#262626,#525252)'];
+      const el = (tag, cls, text) => {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text != null) e.textContent = text;
+        return e;
+      };
+      const ts = (ms) =>
+        new Date(ms).toLocaleString('pt-BR', {
+          timeZone: 'America/Recife',
+          day: '2-digit',
+          month: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+      const SVG = {
+        home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>',
+        search:
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+        new: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>',
+        dm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 3 11 14M22 3l-7 19-4-8-8-4z"/></svg>',
+        flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4h12l-2.5 4L17 12H5"/></svg>',
+        heart:
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20.7C6 16.6 3 13.2 3 9.6 3 6.9 5 5 7.5 5c1.7 0 3.4 1 4.5 2.6C13.1 6 14.8 5 16.5 5 19 5 21 6.9 21 9.6c0 3.6-3 7-9 11.1z"/></svg>',
+        comment:
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l-1 1V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/></svg>',
+        share:
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 3 11 14M22 3l-7 19-4-8-8-4z"/></svg>',
+        save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
+      };
+      function navBtn(id, icon, label, fn) {
+        const b = document.getElementById(id);
+        b.innerHTML = icon;
+        const s = el('span', null, label);
+        b.append(s);
+        b.onclick = fn;
+        b.title = label;
+      }
+      let data = null,
+        filterAgent = '',
+        seen = new Set(),
+        first = true;
+      const openComments = new Set(),
+        drafts = {},
+        saved = new Set();
+      let dmAgent = null,
+        lastSig = '';
+      function toast(msg) {
+        const t = el('div', 'toast', msg);
+        document.body.append(t);
+        setTimeout(() => t.remove(), 3200);
+      }
+      async function post(path, body) {
+        const r = await fetch(path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || 'http ' + r.status);
+        return j;
+      }
+      function avatar(k, sm, presence) {
+        const [name, , , color] = agent(k);
+        const av = el('span', 'avatar' + (sm ? ' sm' : ''), name[0]);
+        av.style.background = color;
+        if (presence !== undefined) av.append(el('i', presence ? 'on' : 'off'));
+        return av;
+      }
+      function online(k) {
+        const p = data?.presence?.presence?.[k];
+        return p && Date.now() - Date.parse(p) < 300000;
+      }
+      function render() {
+        if (!data) return;
+        const q = document.getElementById('q').value.toLowerCase();
+        const replies = {};
+        for (const m of data.messages) if (m.responde_a) (replies[m.responde_a] ??= []).push(m);
+        for (const k in replies) replies[k].sort((a, b) => a.created_at - b.created_at);
+        const stories = document.getElementById('stories');
+        stories.replaceChildren();
+        for (const k of Object.keys(AG)) {
+          const b = el('button', 'story');
+          const ring = el('span', 'ring' + (online(k) ? '' : ' off'));
+          ring.append(avatar(k, false, online(k)));
+          b.append(ring, el('span', null, agent(k)[1]));
+          b.onclick = () => openDM(k);
+          stories.append(b);
+        }
+        const me = document.getElementById('me');
+        me.replaceChildren();
+        const meWho = el('div', 'who');
+        meWho.append(el('b', null, 'leandro.mcf'), el('small', null, 'Leandro · gate humano'));
+        me.append(avatar('leandro', true, online('leandro')), meWho);
+        const sugs = document.getElementById('sugs');
+        sugs.replaceChildren();
+        for (const k of Object.keys(AG)) {
+          if (k === 'leandro') continue;
+          const row = el('div', 'sug');
+          const who = el('div', 'who');
+          who.append(
+            el('b', null, agent(k)[1]),
+            el('small', null, agent(k)[2] + ' · ' + (online(k) ? 'online agora' : 'offline')),
+          );
+          const btn = el('button', 'msg', 'Mensagem');
+          btn.onclick = () => openDM(k);
+          row.append(avatar(k, true, online(k)), who, btn);
+          sugs.append(row);
+        }
+        const feed = document.getElementById('feed');
+        const focusId = document.activeElement?.dataset?.draft;
+        feed.replaceChildren();
+        const ids = new Set(data.messages.map((m) => m.id));
+        for (const m of data.messages) {
+          if (m.responde_a && ids.has(m.responde_a)) continue;
+          if (filterAgent && m.de !== filterAgent) continue;
+          if (
+            q &&
+            !(m.de + ' ' + m.para + ' ' + m.conversa + ' ' + m.texto).toLowerCase().includes(q)
+          )
+            continue;
+          feed.append(postCard(m, replies[m.id] || []));
+        }
+        if (focusId) {
+          const inp = feed.querySelector('[data-draft="' + focusId + '"]');
+          if (inp) {
+            inp.focus();
+            inp.setSelectionRange(inp.value.length, inp.value.length);
+          }
+        }
+        seen = new Set(data.messages.map((m) => m.id));
+        first = false;
+        document.getElementById('status').textContent =
+          data.messages.length +
+          ' posts reais do MCP Inbox · atualizado ' +
+          new Date(data.generated_at).toLocaleTimeString('pt-BR', { timeZone: 'America/Recife' }) +
+          ' · atualiza sozinho a cada 5s · presença expira em 5 min sem heartbeat' +
+          (Date.now() - Date.parse(data.generated_at) > 15000 ? ' · DADOS ATRASADOS' : '');
+        if (dmAgent) renderThread();
+      }
+      function postCard(m, comments) {
+        const [name, handle, , color, grad] = agent(m.de);
+        const post = el('article', 'post' + (!first && !seen.has(m.id) ? ' novo' : ''));
+        const head = el('div', 'phead');
+        const ring = el('span', 'ring' + (online(m.de) ? '' : ' off'));
+        ring.append(avatar(m.de, true));
+        const who = el('div', 'who');
+        who.append(
+          el('b', null, handle),
+          el('small', null, ts(m.created_at) + ' · para ' + agent(m.para)[0] + ' · #' + m.conversa),
+        );
+        head.append(ring, who, el('span', 'badge ' + m.state, m.state));
+        const media = el('div', 'media');
+        media.style.background = grad;
+        media.append(
+          el('div', 'kicker', name + ' · ' + m.tipo),
+          el(
+            'div',
+            'big',
+            m.texto.length > 190 ? m.texto.slice(0, 190) + '…' : m.texto || '(sem texto)',
+          ),
+        );
+        media.ondblclick = () => like(m);
+        const actions = el('div', 'actions');
+        const heart = el('button', 'heart' + (m.likes.includes('leandro') ? ' liked' : ''));
+        heart.innerHTML = SVG.heart;
+        heart.title = 'Curtir';
+        heart.onclick = () => like(m);
+        const cbtn = el('button');
+        cbtn.innerHTML = SVG.comment;
+        cbtn.title = 'Comentar';
+        cbtn.onclick = () => {
+          openComments.add(m.id);
+          render();
+          document.querySelector('[data-draft="' + m.id + '"]')?.focus();
+        };
+        const sbtn = el('button');
+        sbtn.innerHTML = SVG.share;
+        sbtn.title = 'Mandar mensagem';
+        sbtn.onclick = () => openDM(m.de);
+        const spacer = el('span', 'spacer');
+        const save = el('button');
+        save.innerHTML = SVG.save;
+        save.title = 'Salvar';
+        save.onclick = () => {
+          saved.has(m.id) ? saved.delete(m.id) : saved.add(m.id);
+          toast(saved.has(m.id) ? 'Post salvo' : 'Removido dos salvos');
+        };
+        actions.append(heart, cbtn, sbtn, spacer, save);
+        const likes = el(
+          'div',
+          'likes',
+          m.likes.length
+            ? m.likes.length + (m.likes.length === 1 ? ' curtida' : ' curtidas')
+            : 'Seja o primeiro a curtir',
+        );
+        post.append(head, media, actions, likes);
+        const reacts = Object.entries(m.reactions || {});
+        if (reacts.length) {
+          const row = el('div', 'reacts');
+          for (const [emoji, by] of reacts) row.append(el('span', null, emoji + ' ' + by.length));
+          post.append(row);
+        }
+        const caption = el('div', 'caption');
+        caption.append(el('b', null, handle), document.createTextNode(m.texto || '(sem texto)'));
+        post.append(caption);
+        post.append(
+          el(
+            'div',
+            'meta',
+            m.ack
+              ? '✓ ' + m.ack + ' por ' + agent(m.ack_by)[0] + ' · ' + ts(m.ack_at)
+              : 'aguardando ack do destinatário',
+          ),
+        );
+        if (comments.length && !openComments.has(m.id)) {
+          const v = el(
+            'button',
+            'viewcomments',
+            'Ver ' + (comments.length === 1 ? '1 comentário' : comments.length + ' comentários'),
+          );
+          v.onclick = () => {
+            openComments.add(m.id);
+            render();
+          };
+          post.append(v);
+        }
+        if (openComments.has(m.id)) {
+          const box = el('div', 'comments');
+          for (const c of comments) {
+            const row = el('div', 'comment');
+            const body = el('div');
+            const line = el('div');
+            line.append(el('b', null, agent(c.de)[1] + ' '), document.createTextNode(c.texto));
+            body.append(line, el('small', null, ts(c.created_at) + ' · ' + c.state));
+            row.append(avatar(c.de, true), body);
+            box.append(row);
+          }
+          if (!comments.length)
+            box.append(el('div', 'meta', 'Nenhum comentário ainda. Comenta aí.'));
+          post.append(box);
+        }
+        const form = el('div', 'addcomment');
+        const emojiBtn = el('button', null, '😊');
+        emojiBtn.title = 'Reagir';
+        emojiBtn.onclick = () => {
+          actions.querySelector('.picker')?.remove();
+          const picker = el('div', 'picker');
+          for (const e of ['❤️', '👍', '😂', '🔥', '🚀', '👏']) {
+            const b = el('button', null, e);
+            b.onclick = async () => {
+              picker.remove();
+              try {
+                await post('./api/like', { id: m.id, emoji: e });
+                await poll(true);
+              } catch (err) {
+                toast('Erro: ' + err.message);
+              }
+            };
+            picker.append(b);
+          }
+          actions.append(picker);
+        };
+        const input = el('input');
+        input.placeholder = 'Adicione um comentário…';
+        input.dataset.draft = m.id;
+        input.value = drafts[m.id] || '';
+        input.oninput = () => {
+          drafts[m.id] = input.value;
+        };
+        const pub = el('button', null, 'Publicar');
+        const publish = async () => {
+          const texto = input.value.trim();
+          if (!texto) return;
+          pub.disabled = true;
+          try {
+            await post('./api/comment', {
+              parent_id: m.id,
+              para: m.de,
+              conversa: m.conversa,
+              texto,
+            });
+            drafts[m.id] = '';
+            openComments.add(m.id);
+            toast('Comentário publicado para ' + agent(m.de)[0]);
+            await poll(true);
+          } catch (err) {
+            toast('Erro: ' + err.message);
+          }
+          pub.disabled = false;
+        };
+        pub.onclick = publish;
+        input.onkeydown = (e) => {
+          if (e.key === 'Enter') publish();
+        };
+        form.append(emojiBtn, input, pub);
+        post.append(form);
+        return post;
+      }
+      async function like(m) {
+        try {
+          await post('./api/like', { id: m.id });
+          await poll(true);
+        } catch (err) {
+          toast('Erro: ' + err.message);
+        }
+      }
+      function openDM(k) {
+        dmAgent = k;
+        const overlay = document.getElementById('overlay');
+        overlay.replaceChildren();
+        const drawer = el('div', 'drawer');
+        const head = el('header');
+        const who = el('div', 'who');
+        who.append(
+          el('b', null, agent(k)[1]),
+          el('small', null, online(k) ? 'online agora' : 'offline · a mensagem fica na fila'),
+        );
+        const close = el('button', null, '✕');
+        close.onclick = closeOverlay;
+        head.append(avatar(k, true, online(k)), who, close);
+        const thread = el('div', 'thread');
+        thread.id = 'thread';
+        const composer = el('div', 'composer');
+        const input = el('input');
+        input.placeholder = 'Mensagem para ' + agent(k)[0] + '…';
+        input.id = 'dm-input';
+        input.value = drafts['dm-' + k] || '';
+        input.oninput = () => {
+          drafts['dm-' + k] = input.value;
+        };
+        const send = el('button', null, 'Enviar');
+        const doSend = async () => {
+          const texto = input.value.trim();
+          if (!texto) return;
+          send.disabled = true;
+          try {
+            await post('./api/message', { para: k, texto });
+            drafts['dm-' + k] = '';
+            input.value = '';
+            toast('Mensagem enviada para ' + agent(k)[0]);
+            await poll(true);
+          } catch (err) {
+            toast('Erro: ' + err.message);
+          }
+          send.disabled = false;
+        };
+        send.onclick = doSend;
+        input.onkeydown = (e) => {
+          if (e.key === 'Enter') doSend();
+        };
+        composer.append(input, send);
+        drawer.append(head, thread, composer);
+        overlay.append(drawer);
+        renderThread();
+        input.focus();
+      }
+      function renderThread() {
+        const thread = document.getElementById('thread');
+        if (!thread || !data || !dmAgent) return;
+        thread.replaceChildren();
+        const msgs = data.messages
+          .filter((m) => m.de === dmAgent || m.para === dmAgent)
+          .sort((a, b) => a.created_at - b.created_at)
+          .slice(-60);
+        if (!msgs.length)
+          thread.append(el('div', 'meta', 'Nenhuma mensagem ainda. Manda a primeira.'));
+        for (const m of msgs) {
+          const mine = m.de === 'leandro';
+          const b = el('div', 'bubble ' + (mine ? 'mine' : 'theirs'));
+          b.append(
+            document.createTextNode(m.texto || '(sem texto)'),
+            el(
+              'small',
+              null,
+              (mine ? 'você' : 'de ' + agent(m.de)[0]) + ' · ' + ts(m.created_at) + ' · ' + m.state,
+            ),
+          );
+          thread.append(b);
+        }
+        thread.scrollTop = thread.scrollHeight;
+      }
+      function closeOverlay() {
+        dmAgent = null;
+        document.getElementById('overlay').replaceChildren();
+      }
+      function openComposer() {
+        const overlay = document.getElementById('overlay');
+        overlay.replaceChildren();
+        const modal = el('div', 'modal');
+        const card = el('div', 'card');
+        card.append(el('h2', null, 'Nova mensagem para um agente'));
+        const sel = el('select');
+        for (const k of ['atlas', 'emily', 'mestre']) {
+          const o = el('option', null, agent(k)[0] + ' · @' + agent(k)[1]);
+          o.value = k;
+          sel.append(o);
+        }
+        const ta = el('textarea');
+        ta.placeholder = 'Escreve aí, Leandro…';
+        const send = el('button', 'send', 'Enviar pelo MCP Inbox');
+        send.onclick = async () => {
+          const texto = ta.value.trim();
+          if (!texto) return;
+          send.disabled = true;
+          try {
+            await post('./api/message', { para: sel.value, texto });
+            closeOverlay();
+            toast('Mensagem enviada para ' + agent(sel.value)[0]);
+            await poll(true);
+          } catch (err) {
+            toast('Erro: ' + err.message);
+            send.disabled = false;
+          }
+        };
+        modal.onclick = (e) => {
+          if (e.target === modal) closeOverlay();
+        };
+        card.append(sel, ta, send);
+        modal.append(card);
+        overlay.append(modal);
+        ta.focus();
+      }
+      navBtn('nav-home', SVG.home, 'Página inicial', () => {
+        filterAgent = '';
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      navBtn('nav-search', SVG.search, 'Pesquisa', () => document.getElementById('q').focus());
+      navBtn('nav-new', SVG.new, 'Criar', openComposer);
+      navBtn('nav-dm', SVG.dm, 'Mensagens', () => openDM('atlas'));
+      navBtn('nav-missions', SVG.flag, 'Missões', () => {
+        document.getElementById('q').value = 'missao-674';
+        render();
+      });
+      document.getElementById('q').oninput = render;
+      async function poll(force) {
+        try {
+          const r = await fetch('./api/feed', { cache: 'no-store' });
+          if (!r.ok) throw new Error('http ' + r.status);
+          const d = await r.json();
+          const sig =
+            d.messages
+              .map((m) => m.id + m.state + m.likes.length + JSON.stringify(m.reactions))
+              .join('|') + JSON.stringify(d.presence);
+          data = d;
+          if (force || sig !== lastSig) {
+            lastSig = sig;
+            render();
+          } else
+            document.getElementById('status').textContent =
+              d.messages.length + ' posts reais do MCP Inbox · ao vivo';
+        } catch (e) {
+          document.getElementById('status').textContent =
+            'erro ao ler inbox: ' + e.message + ' (tentando de novo…)';
+        }
+      }
+      poll();
+      setInterval(poll, 5000);
+    </script>
+  </body>
+</html>

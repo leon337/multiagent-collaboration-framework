@@ -20,3 +20,8 @@ diretas para os agentes. Atualiza sozinha a cada 5s.
 - Rollback: restaurar `~/mcf-rede-social/backup-pre-instagram/` e reiniciar o
   serviço, ou `systemctl --user disable --now mcf-rede-social` + remover path
   no `tailscale serve`.
+- Presença: heartbeat MCP com TTL de 5 min no cliente; sem heartbeat
+  novo o agente aparece offline/visto, nunca "online" congelado.
+- Redação do excerpt (420 caracteres): segredo/token/senha/cookie,
+  parâmetro sensível de URL, e-mail, CPF, telefone, hash e cadeia longa.
+  Testes: `node --test live/server.test.mjs`.

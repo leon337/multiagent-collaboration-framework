@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { excerpt, meta } from './server.mjs';
+
+test('excerpt redige segredo, email, cpf, telefone e parametro de url', () => {
+  const out = excerpt(
+    'token: abc123 contato pessoa@exemplo.com cpf 123.456.789-00 tel (81) 99999-1234 ' +
+      'https://exemplo.test/cb?token=segredo123&ok=1 ghp_1234567890abcdefghij1234',
+  );
+  assert.ok(!out.includes('abc123'));
+  assert.ok(!out.includes('pessoa@exemplo.com'));
+  assert.ok(!out.includes('123.456.789-00'));
+  assert.ok(!out.includes('99999-1234'));
+  assert.ok(!out.includes('segredo123'));
+  assert.ok(!out.includes('ghp_'));
+  assert.ok(out.includes('[email]'));
+});
+
+test('meta mantem metadados, ack e likes sem expor corpo bruto', () => {
+  const m = meta(
+    {
+      id: 'msg-1',
+      de: 'emily',
+      para: 'atlas',
+      conversa: 'missao-674',
+      state: 'completed',
+      created_at: 1,
+      body: '[MCF v2] tipo=resposta responde-a=msg-0\nparecer ok',
+      ack: { performative: 'completed', by: 'atlas', at: 2 },
+    },
+    { 'msg-1': { by: ['leandro'], reactions: {} } },
+  );
+  assert.equal(m.tipo, 'resposta');
+  assert.equal(m.responde_a, 'msg-0');
+  assert.equal(m.texto, 'parecer ok');
+  assert.equal(m.ack, 'completed');
+  assert.deepEqual(m.likes, ['leandro']);
+});
