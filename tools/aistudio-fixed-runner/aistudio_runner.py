@@ -166,6 +166,7 @@ def generate_music(page, prompt: str, out_dir: Path, dest_path: Path):
     assert_key_off(page, "music")
     before_dl = page.locator("button[aria-label*='Download'], button:has-text('Download'), a[download]").count()
     before_audio = page.locator("audio").count()
+    before_audio_srcs = page.evaluate("() => Array.from(document.querySelectorAll('audio')).map(a => a.src || a.currentSrc || '')")
     ta = page.locator("textarea").first
     ta.wait_for(state="visible", timeout=10000)
     ta.click()
@@ -180,7 +181,9 @@ def generate_music(page, prompt: str, out_dir: Path, dest_path: Path):
     while time.time() < deadline:
         cur_dl = page.locator("button[aria-label*='Download'], button:has-text('Download'), a[download]").count()
         audio_cnt = page.locator("audio").count()
-        if cur_dl > before_dl or audio_cnt > before_audio:
+        cur_srcs = page.evaluate("() => Array.from(document.querySelectorAll('audio')).map(a => a.src || a.currentSrc || '')")
+        src_changed = any(s and (s not in before_audio_srcs) for s in cur_srcs)
+        if cur_dl > before_dl or audio_cnt > before_audio or src_changed:
             time.sleep(1.5)
             break
         time.sleep(2.5)
@@ -222,6 +225,7 @@ def generate_tts(page, script: str, voice: str, out_dir: Path, dest_path: Path):
                 time.sleep(0.4)
     before_dl = page.locator("button[aria-label*='Download'], button:has-text('Download'), a[download]").count()
     before_audio = page.locator("audio").count()
+    before_audio_srcs = page.evaluate("() => Array.from(document.querySelectorAll('audio')).map(a => a.src || a.currentSrc || '')")
     ta = page.locator("textarea").first
     ta.wait_for(state="visible", timeout=10000)
     ta.click()
@@ -233,7 +237,9 @@ def generate_tts(page, script: str, voice: str, out_dir: Path, dest_path: Path):
     while time.time() < deadline:
         cur_dl = page.locator("button[aria-label*='Download'], button:has-text('Download'), a[download]").count()
         audio_cnt = page.locator("audio").count()
-        if cur_dl > before_dl or audio_cnt > before_audio:
+        cur_srcs = page.evaluate("() => Array.from(document.querySelectorAll('audio')).map(a => a.src || a.currentSrc || '')")
+        src_changed = any(s and (s not in before_audio_srcs) for s in cur_srcs)
+        if cur_dl > before_dl or audio_cnt > before_audio or src_changed:
             time.sleep(1.5)
             break
         time.sleep(2.5)

@@ -58,10 +58,19 @@ def concat_loop_gpu(scene1: Path, scene2: Path, out_mp4: Path, vaapi_dev: str):
 
 def mix_3stems(loop_mp4: Path, voice_wav: Path, music_mp3: Path, out_mp4: Path, voice_trimmed_wav: Path):
     target_dur = probe_duration(loop_mp4)
-    raw_voice_dur = probe_duration(voice_wav)
-    atempo = max(0.85, min(1.30, raw_voice_dur / max(1.0, target_dur - 0.05)))
+    voice_nosil = voice_trimmed_wav.with_name("voice_nosil.wav")
     run([
         FFMPEG, "-y", "-v", "warning", "-i", str(voice_wav),
+        "-af", "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-42dB:detection=peak,areverse,silenceremove=start_periods=1:start_duration=0.02:start_threshold=-42dB:detection=peak,areverse",
+        str(voice_nosil),
+    ])
+    raw_voice_dur = probe_duration(voice_nosil)
+    if raw_voice_dur < 1.0:
+        voice_nosil = voice_wav
+        raw_voice_dur = probe_duration(voice_wav)
+    atempo = max(0.85, min(1.30, raw_voice_dur / max(1.0, target_dur - 0.05)))
+    run([
+        FFMPEG, "-y", "-v", "warning", "-i", str(voice_nosil),
         "-af", f"atempo={atempo:.4f},aresample=48000,apad=whole_dur={target_dur:.3f},atrim=0:{target_dur:.3f}",
         "-ac", "2", str(voice_trimmed_wav),
     ])
