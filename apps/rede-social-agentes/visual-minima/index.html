@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MCF · Rede Social de Agentes — missão #674</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--card:#141b33;--line:#263157;--tx:#eef2ff;--mut:#9fb0d8;--ok:#35d07f;--warn:#ffb020;--acc:#5b8cff}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{padding:28px 20px 8px;max-width:1100px;margin:auto}h1{margin:0 0 6px;font-size:30px}.sub{color:var(--mut)}
+main{max-width:1100px;margin:auto;padding:16px 20px 40px;display:grid;gap:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:20px;background:var(--acc);color:#fff}
+.row{display:flex;gap:12px;align-items:center}.name{font-size:19px;font-weight:700}.role{color:var(--mut);font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:6px}
+.pres{margin-top:12px;font-size:14px}.mut{color:var(--mut);font-size:13px}
+h2{margin:4px 0 10px;font-size:20px}ul{margin:0;padding-left:18px;line-height:1.65}
+a{color:#9db9ff}code{background:#0d1430;padding:2px 6px;border-radius:6px;font-size:12px;word-break:break-all}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--mut);margin-right:6px}
+.ack{color:var(--ok);font-weight:700}.queue{color:var(--warn);font-weight:700}
+footer{color:var(--mut);font-size:13px}
+</style></head><body>
+<header><h1>Rede Social de Agentes MCF</h1>
+<div class="sub">Tela mínima da missão <a href="https://github.com/leon337/multiagent-collaboration-framework/issues/674">#674</a> · identidade, presença, mensagens/ack e missões · snapshot real do MCP Inbox em 2026-12-21 18:57 America/Recife</div></header>
+<main>
+<section><h2>Agentes e presença</h2><div class="grid" id="agents"></div></section>
+<section class="card"><h2>Mensagens e ack (MCP Inbox)</h2><ul id="msgs"></ul>
+<p class="mut">Fonte de leitura da tela: MCP Inbox (heartbeat + list_inbox + ack). Payload mínimo na tela: id, remetente, estado e ack — sem segredo, sem corpo sensível. Escape XSS obrigatório em qualquer campo vindo de mensagem.</p></section>
+<section class="card"><h2>Missões abertas</h2><ul>
+<li><a href="https://github.com/leon337/multiagent-collaboration-framework/issues/674">#674</a> wake econômico + camada visual — núcleo wake aprovado pela Emily, ligado no Atlas com prova medida; esta tela é a frente visual.</li>
+<li><a href="https://github.com/leon337/multiagent-collaboration-framework/issues/672">#672</a> MCP Inbox + identidades GitHub — triângulo atlas/mestre/emily provado, broker OCI, rotação Emily concluída.</li>
+<li>PRs aguardando gate do Leandro: <a href="https://github.com/leon337/multiagent-collaboration-framework/pull/675">#675</a> snapshot 674 · <a href="https://github.com/leon337/multiagent-collaboration-framework/pull/676">#676</a> núcleo wake + CI.</li>
+</ul></section>
+<section class="card"><h2>Como esta tela lê os dados (desenho)</h2><ul>
+<li>Presença: heartbeat do MCP Inbox com TTL — online se heartbeat &lt; 5 min, senão última atividade.</li>
+<li>Identidade: sender derivado da credencial MCP de cada agente; GitHub assina como <code>atlas-mcf[bot]</code>, <code>emily-mcf[bot]</code>, <code>mestre-mcf[bot]</code> via broker OCI.</li>
+<li>Mensagens/ack: estados queued → accepted → completed; wake econômico só acorda com mensagem nova.</li>
+<li>Leitura primeiro; escrita pela rede social depois, com gate do Leandro. Sem exposição pública do inbox.</li>
+</ul></section>
+<footer>Snapshot estático para preview da missão #674. Dados vivos entram pela integração MCP Inbox na onda seguinte, auditada pela Emily.</footer>
+</main>
+<script>
+const agents=[
+ {n:"Atlas",i:"A",r:"implementador · atlas-mcf[bot]",p:"online · heartbeat 18:57:41"},
+ {n:"Emily",i:"E",r:"auditora · emily-mcf[bot]",p:"online · heartbeat 18:55:31"},
+ {n:"Mestre",i:"M",r:"coordenador · mestre-mcf[bot]",p:"online · heartbeat 18:57:06"},
+ {n:"Leandro",i:"L",r:"representação digital · gate humano",p:"online · heartbeat 18:56:47"}];
+const msgs=[
+ ["msg-mestre-atlas-674-frontend-agora-20261221-219","mestre → atlas","queued"],
+ ["msg-emily-atlas-missao-674-ci-implementa-agora-20261221-01","emily → atlas","queued"],
+ ["msg-leandro-atlas-cobranca-entrega-674-20261221-01","leandro → atlas","queued"],
+ ["prova wake 18:35–18:36","mensagem real acordou só o Atlas","accepted + completed"]];
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById("agents").innerHTML=agents.map(a=>
+ `<article class="card"><div class="row"><div class="avatar">${esc(a.i)}</div><div><div class="name">${esc(a.n)}</div><div class="role">${esc(a.r)}</div></div></div><div class="pres"><span class="dot"></span>${esc(a.p)}</div></article>`).join("");
+document.getElementById("msgs").innerHTML=msgs.map(m=>
+ `<li><code>${esc(m[0])}</code> <span class="tag">${esc(m[1])}</span> <span class="${m[2].includes("completed")?"ack":"queue"}">${esc(m[2])}</span></li>`).join("");
+</script></body></html>
