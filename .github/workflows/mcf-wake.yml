@@ -1,0 +1,14 @@
+name: mcf-wake
+on:
+  pull_request:
+    paths: ["apps/mcf-wake/**", ".github/workflows/mcf-wake.yml"]
+  push:
+    branches: ["feat/missao-674-wake-nucleo-20261221"]
+jobs:
+  wake-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: node --test apps/mcf-wake/test/wake-monitor.test.mjs
