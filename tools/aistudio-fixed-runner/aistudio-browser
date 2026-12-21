@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROFILE_DIR="${AISTUDIO_PROFILE_DIR:-/home/leo/.local/share/aistudio-fixed-profile}"
+DOWNLOAD_DIR="${AISTUDIO_DOWNLOAD_DIR:-/home/leo/.local/share/aistudio-downloads}"
+CDP_PORT="${AISTUDIO_CDP_PORT:-19333}"
+BRAVE_BIN="$(command -v brave-browser || command -v brave || true)"
+PID_FILE="/tmp/aistudio-brave-${CDP_PORT}.pid"
+
+URL_VIDEO="https://aistudio.google.com/prompts/new_chat?model=gemini-omni-1.2-flash"
+URL_AUDIO="https://aistudio.google.com/generate-speech?pli=1"
+URL_MUSIC="https://aistudio.google.com/new_music?model=lyria-4"
+
+if [[ -z "$BRAVE_BIN" ]]; then
+  echo "ERRO: Brave nao encontrado no PATH." >&2
+  exit 1
+fi
+
+is_cdp_up() {
+  curl -sf "http://127.0.0.1:${CDP_PORT}/json/version" >/dev/null 2>&1
+}
+
+case "${1:-start}" in
+  status|--status)
+    if is_cdp_up; then
+      echo "AISTUDIO_BROWSER: UP (http://127.0.0.1:${CDP_PORT})"
+      curl -sf "http://127.0.0.1:${CDP_PORT}/json/list" | python3 -c "
+import sys, json
+tabs = [t for t in json.load(sys.stdin) if t.get('type') == 'page']
+for i, t in enumerate(tabs, 1):
+    print(f'  [{i}] {t.get(\"title\", \"?\")[:50]} | {t.get(\"url\", \"?\")}')
+"
+    else
+      echo "AISTUDIO_BROWSER: DOWN"
+      exit 1
+    fi
+    ;;
+  stop|--stop)
+    if [[ -f "$PID_FILE" ]]; then
+      kill "$(cat "$PID_FILE")" 2>/dev/null || true
+      rm -f "$PID_FILE"
+    fi
+    pkill -f "remote-debugging-port=${CDP_PORT}" 2>/dev/null || true
+    echo "AISTUDIO_BROWSER: STOPPED"
+    ;;
+  start|--start)
+    mkdir -p "$PROFILE_DIR" "$DOWNLOAD_DIR"
+    if is_cdp_up; then
+      echo "AISTUDIO_BROWSER: ja estava rodando na porta ${CDP_PORT}."
+      "$0" status
+      exit 0
+    fi
+    DISPLAY="${DISPLAY:-:0}" nohup "$BRAVE_BIN" \
+      --user-data-dir="$PROFILE_DIR" \
+      --remote-debugging-port="$CDP_PORT" \
+      --remote-debugging-address=127.0.0.1 \
+      --no-first-run \
+      --no-default-browser-check \
+      --disable-session-crashed-bubble \
+      --disable-background-timer-throttling \
+      --disable-renderer-backgrounding \
+      --disable-backgrounding-occluded-windows \
+      "$URL_VIDEO" "$URL_AUDIO" "$URL_MUSIC" \
+      >/tmp/aistudio-brave-${CDP_PORT}.log 2>&1 &
+    echo $! > "$PID_FILE"
+    for _ in $(seq 1 20); do
+      if is_cdp_up; then
+        echo "AISTUDIO_BROWSER: STARTED (CDP http://127.0.0.1:${CDP_PORT})"
+        "$0" status
+        exit 0
+      fi
+      sleep 0.5
+    done
+    echo "ERRO: Brave nao respondeu em http://127.0.0.1:${CDP_PORT}. Veja /tmp/aistudio-brave-${CDP_PORT}.log" >&2
+    exit 1
+    ;;
+  *)
+    echo "Uso: aistudio-browser {start|status|stop}" >&2
+    exit 2
+    ;;
+esac

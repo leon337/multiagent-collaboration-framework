@@ -1,0 +1,46 @@
+{
+  "cdp_url": "http://127.0.0.1:19333",
+  "download_dir": "/home/leo/.local/share/aistudio-downloads",
+  "tabs": {
+    "video": {
+      "url_match": ["gemini-omni-1.2-flash", "new_video", "/prompts/"],
+      "open_url": "https://aistudio.google.com/prompts/new_chat?model=gemini-omni-1.2-flash",
+      "required_text": ["Run"]
+    },
+    "audio": {
+      "url_match": ["generate-speech", "speech"],
+      "open_url": "https://aistudio.google.com/generate-speech?pli=1",
+      "required_text": ["Run"]
+    },
+    "music": {
+      "url_match": ["new_music", "lyria-4", "lyria"],
+      "open_url": "https://aistudio.google.com/new_music?model=lyria-4",
+      "required_text": ["Generate", "Run"]
+    }
+  },
+  "key_off_indicators": [
+    "No API key selected",
+    "key_off",
+    "Select an API key",
+    "Link a paid API key",
+    "Use API key"
+  ],
+  "key_on_danger_indicators": [
+    "API key active",
+    "Paid tier",
+    "Billing enabled"
+  ],
+  "buttons": {
+    "run": ["button:has-text('Run')", "button:has-text('Generate')", "button[aria-label*='Run']"],
+    "download_video": ["button[aria-label*='Download video']", "button:has-text('Download video')", "a[download]"],
+    "download_audio": ["button[aria-label*='Download']", "button:has-text('Download')", "a[download]"]
+  },
+  "inputs": {
+    "prompt": ["textarea", "div[contenteditable='true']"],
+    "file": ["input[type='file']"]
+  },
+  "resources": {
+    "min_ram_gb": 2.0,
+    "min_disk_gb": 1.2
+  }
+}

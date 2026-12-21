@@ -1,0 +1,36 @@
+{
+  "project_id": "exp04-exemplo",
+  "output_dir": "/home/leo/Vídeos/mcf-shorts-exp04",
+  "title": "Título viral aqui",
+  "description": "Descrição otimizada com hashtags...",
+  "format": {
+    "aspect_ratio": "9:16",
+    "resolution": "1080x1920",
+    "fps": 24,
+    "scene1_duration_s": 15,
+    "scene2_duration_s": 10
+  },
+  "scene1": {
+    "model": "Gemini Omni 1.2 Flash",
+    "prompt": "Vertical 9:16 cinematic shot, zero dialogue, SFX only..."
+  },
+  "scene2_loop": {
+    "model": "Gemini Omni 1.2 Flash",
+    "prompt": "Smooth continuous closed-loop camera movement from start frame to end frame, zero dialogue, SFX only..."
+  },
+  "narration": {
+    "model": "Gemini 3.8 Flash TTS",
+    "voice": "Riko",
+    "script": "Texto exato de ~72 palavras em português com gancho e loop semântico..."
+  },
+  "music": {
+    "model": "Lyria 4",
+    "prompt": "Instrumental dark tech cinematic pulse, subtle tension, no vocals"
+  },
+  "postprod": {
+    "fonts_dir": "/home/leo/Vídeos/mcf-shorts-aviao/fonts",
+    "whisper_python": "/home/leo/.local/opt/open-webui-venv/bin/python3",
+    "vaapi_device": "/dev/dri/renderD128",
+    "cleanup_intermediates": false
+  }
+}

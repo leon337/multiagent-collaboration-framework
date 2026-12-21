@@ -1,0 +1,80 @@
+schema_version: 1
+
+capability:
+  id: mcf.aistudio.fixed_runner.local.v1
+  provider_project_id: aistudio-studio
+  consumer_project_ids:
+    - multiagent-collaboration-framework
+  mode: SCOPED_LOCAL_EXECUTION
+
+contract:
+  protocol: CLI_OVER_PLAYWRIGHT_CDP
+  allowed_operations:
+    - aistudio_browser_start
+    - aistudio_browser_status
+    - aistudio_browser_stop
+    - aistudio_run_health
+    - aistudio_run_job_preflight
+    - aistudio_run_job_execute
+    - aistudio_run_postprod_gpu
+  prohibited_operations:
+    - enable_paid_api_key
+    - publish_youtube_without_human_gate
+    - export_browser_cookies_or_profile
+
+scope:
+  environments: [local-workstation]
+  host: leo-N43SM
+  app_dir: /home/leo/Projetos/aistudio-studio
+  cli_bins:
+    - /home/leo/.local/bin/aistudio-browser
+    - /home/leo/.local/bin/aistudio-run
+  cdp_endpoint: http://127.0.0.1:19333
+  brave_profile_dir: /home/leo/.local/share/aistudio-fixed-profile
+  silent_download_dir: /home/leo/.local/share/aistudio-downloads
+  fixed_tabs:
+    video: https://aistudio.google.com/prompts/new_chat?model=gemini-omni-1.2-flash
+    audio: https://aistudio.google.com/generate-speech?pli=1
+    music: https://aistudio.google.com/new_music?model=lyria-4
+
+gpu:
+  device: /dev/dri/renderD128
+  model: AMD Radeon RX 580
+  ffmpeg_wrapper: /home/leo/.local/bin/ffmpeg
+  ffmpeg_real: /home/leo/.local/bin/ffmpeg.real
+  vaapi_compat_lib: /home/leo/.local/lib/vaapi-compat/usr/lib/x86_64-linux-gnu
+  encoder: h264_vaapi
+  permanent_without_sudo: true
+  end_to_end_gpu_postprod_verified: true
+
+governance:
+  authority_human: LEANDRO
+  orchestrator: MESTRE
+  key_off_mandatory: true
+  human_gate_required_for: [youtube_publication, paid_tier_activation]
+  credentials_in_git: false
+
+evidence:
+  - kind: source_code
+    source_ref: repo://leon337/multiagent-collaboration-framework/tools/aistudio-fixed-runner
+  - kind: e2e_run
+    project_id: exp04-meme67
+    duration_s: 25.0
+    size_mb: 36.94
+    gpu_postprod_s: 30.74
+    voice_verified_whisper: true
+  - kind: e2e_run
+    project_id: exp05-doomsday
+    total_elapsed_s: 233.16
+    duration_s: 25.0
+    size_mb: 48.72
+    gpu_postprod_s: 25.0
+    zero_intervention: true
+    voice_verified_whisper: true
+
+discovery:
+  skill_id: MCF-AISTUDIO-FIXED-RUNNER
+  skill_yaml: skills/video/MCF-AISTUDIO-FIXED-RUNNER.yaml
+  skill_md: skills/video/mcf-aistudio-fixed-runner/SKILL.md
+  runbook_path: docs/operations/MCF-AISTUDIO-FIXED-RUNNER.md
+  source_path: tools/aistudio-fixed-runner
