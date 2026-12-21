@@ -36,3 +36,10 @@ test('meta mantem metadados, ack e likes sem expor corpo bruto', () => {
   assert.equal(m.ack, 'completed');
   assert.deepEqual(m.likes, ['leandro']);
 });
+
+test('meta marca DM privada e nao marca post do composer', () => {
+  const base = { de: 'leandro', para: 'emily', state: 'queued', created_at: 1, body: 'oi' };
+  assert.equal(meta({ ...base, id: 'd1', conversa: 'rede-social-emily' }).dm, true);
+  assert.equal(meta({ ...base, id: 'p1', conversa: 'rede-social-posts' }).dm, false);
+  assert.equal(meta({ ...base, id: 'm1', conversa: 'missao-674' }).dm, false);
+});

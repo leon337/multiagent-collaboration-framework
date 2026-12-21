@@ -1,20 +1,26 @@
 // Rede Social de Agentes MCF — formato Instagram, ao vivo (missão #674)
 // Lê e envia no MCP Inbox real (127.0.0.1:8787); tokens só no servidor.
 // Curtidas/reações persistem em arquivo local 600. Render via textContent (sem XSS).
+/* global fetch, URL */
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import process from 'node:process';
+import console from 'node:console';
+import { pathToFileURL } from 'node:url';
 
 const PORT = Number(process.env.PORT || 8790);
 const MCP = process.env.MCP_URL || 'http://127.0.0.1:8787/mcp';
-const TOKENS = process.env.TOKENS_FILE || path.join(os.homedir(), '.config/mcf-mcp-inbox/tokens.json');
-const LIKES_FILE = process.env.LIKES_FILE || path.join(os.homedir(), '.local/state/mcf-rede-social/likes.json');
+const TOKENS =
+  process.env.TOKENS_FILE || path.join(os.homedir(), '.config/mcf-mcp-inbox/tokens.json');
+const LIKES_FILE =
+  process.env.LIKES_FILE || path.join(os.homedir(), '.local/state/mcf-rede-social/likes.json');
 const AGENTS = ['atlas', 'emily', 'mestre', 'leandro'];
 const EMOJIS = ['❤️', '👍', '😂', '🔥', '🚀', '👏'];
 const CACHE_MS = 4000;
-const APP_VERSION = '20261221-1945-humano';
+const APP_VERSION = '20261221-2003-avatares-dm';
 let cache = { at: 0, data: null };
 let rpcId = 0;
 let lastWrite = 0;
@@ -28,8 +34,17 @@ function tokenFor(agent) {
 async function callTool(agent, name, args = {}) {
   const res = await fetch(MCP, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: `Bearer ${tokenFor(agent)}` },
-    body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method: 'tools/call', params: { name, arguments: args } }),
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      authorization: `Bearer ${tokenFor(agent)}`,
+    },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: ++rpcId,
+      method: 'tools/call',
+      params: { name, arguments: args },
+    }),
   });
   if (!res.ok) throw new Error(`mcp ${name} http ${res.status}`);
   const j = await res.json();
@@ -37,7 +52,11 @@ async function callTool(agent, name, args = {}) {
   return JSON.parse(j.result.content[0].text);
 }
 function loadLikes() {
-  try { return JSON.parse(fs.readFileSync(LIKES_FILE, 'utf8')); } catch { return {}; }
+  try {
+    return JSON.parse(fs.readFileSync(LIKES_FILE, 'utf8'));
+  } catch {
+    return {};
+  }
 }
 function saveLikes(likes) {
   fs.mkdirSync(path.dirname(LIKES_FILE), { recursive: true });
@@ -45,18 +64,30 @@ function saveLikes(likes) {
   fs.writeFileSync(tmp, JSON.stringify(likes), { mode: 0o600 });
   fs.renameSync(tmp, LIKES_FILE);
 }
-function excerpt(body) {
+export function excerpt(body) {
   let t = String(body || '')
     .replace(/\[MCF transport[^\]]*\]/g, '')
     .replace(/\[MCF v2\][^\n]*/g, '')
     .replace(/\[LEANDRO[^\]]*\]/g, '')
     .replace(/\[Rede Social[^\]]*\]/g, '')
-    .replace(/(bearer|token|senha|password|api[_-]?key)\s*[:=]?\s*\S+/gi, '$1 [redigido]')
+    .replace(
+      /(bearer|token|senha|password|secret|authorization|cookie|api[_-]?key|private[_-]?key)\s*[:=]?\s*\S+/gi,
+      '$1 [redigido]',
+    )
+    .replace(/([?&](?:token|key|secret|password|auth|code)=)[^&\s]+/gi, '$1[redigido]')
+    .replace(/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{20,}\b/g, '[redigido]')
+    .replace(/\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, '[redigido]')
+    .replace(/\bsk-[A-Za-z0-9_-]{20,}\b/g, '[redigido]')
+    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]')
+    .replace(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g, '[cpf]')
+    .replace(/(?:\+\d{2}[\s-]?)?(?:\(\d{2}\)[\s-]?)?9\d{4}[-\s]\d{4}\b/g, '[telefone]')
     .replace(/\b[0-9a-f]{32,}\b/g, '[hash]')
-    .replace(/\s+/g, ' ').trim();
+    .replace(/\b[A-Za-z0-9+/_=-]{48,}\b/g, '[redigido]')
+    .replace(/\s+/g, ' ')
+    .trim();
   return t.length > 420 ? t.slice(0, 420) + '…' : t;
 }
-function meta(m, likes) {
+export function meta(m, likes = {}) {
   const body = m.body || '';
   const tipo = /tipo=([\w-]+)/.exec(body)?.[1] || 'post';
   const resp = /responde-a=([\w-]+)/.exec(body)?.[1] || '';
@@ -64,13 +95,31 @@ function meta(m, likes) {
   const like = likes[m.id] || {};
   // Leandro humano (pela tela) e representação digital compartilham a
   // identidade MCP `leandro`; o marcador da tela separa os dois perfis.
-  const autor = m.de === 'leandro'
-    ? (body.includes('[Rede Social · Leandro humano') ? 'leandro-humano' : 'leandro-representacao')
-    : m.de;
-  return { id: m.id, de: m.de, autor, para: m.para, conversa: m.conversa, state: m.state,
-    created_at: m.created_at, tipo, responde_a: resp, texto: excerpt(body),
-    ack: ack.performative || '', ack_by: ack.by || '', ack_at: ack.at || null,
-    likes: like.by || [], reactions: like.reactions || {} };
+  const autor =
+    m.de === 'leandro'
+      ? body.includes('[Rede Social · Leandro humano')
+        ? 'leandro-humano'
+        : 'leandro-representacao'
+      : m.de;
+  const dm = /^rede-social-(atlas|emily|mestre|leandro)$/.test(m.conversa || '');
+  return {
+    id: m.id,
+    de: m.de,
+    autor,
+    para: m.para,
+    conversa: m.conversa,
+    dm,
+    state: m.state,
+    created_at: m.created_at,
+    tipo,
+    responde_a: resp,
+    texto: excerpt(body),
+    ack: ack.performative || '',
+    ack_by: ack.by || '',
+    ack_at: ack.at || null,
+    likes: like.by || [],
+    reactions: like.reactions || {},
+  };
 }
 async function feed() {
   if (Date.now() - cache.at < CACHE_MS && cache.data) return cache.data;
@@ -83,21 +132,38 @@ async function feed() {
     for (const state of ['queued', 'accepted', 'completed', 'delivered_unacked', 'working'])
       for (const m of await callTool(agent, 'list_inbox', { state })) msgs.set(m.id, m);
   const likes = loadLikes();
-  const data = { version: APP_VERSION, generated_at: new Date().toISOString(), presence,
-    messages: [...msgs.values()].sort((a, b) => b.created_at - a.created_at).map(m => meta(m, likes)) };
+  const data = {
+    version: APP_VERSION,
+    generated_at: new Date().toISOString(),
+    presence,
+    messages: [...msgs.values()]
+      .sort((a, b) => b.created_at - a.created_at)
+      .map((m) => meta(m, likes)),
+  };
   cache = { at: Date.now(), data };
   return data;
 }
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let buf = '';
-    req.on('data', c => { buf += c; if (buf.length > 16384) reject(new Error('corpo grande')); });
-    req.on('end', () => { try { resolve(JSON.parse(buf || '{}')); } catch { reject(new Error('json invalido')); } });
+    req.on('data', (c) => {
+      buf += c;
+      if (buf.length > 16384) reject(new Error('corpo grande'));
+    });
+    req.on('end', () => {
+      try {
+        resolve(JSON.parse(buf || '{}'));
+      } catch {
+        reject(new Error('json invalido'));
+      }
+    });
     req.on('error', reject);
   });
 }
 function cleanText(v) {
-  const t = String(v || '').replace(/\s+/g, ' ').trim();
+  const t = String(v || '')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (!t) throw new Error('texto vazio');
   if (t.length > 1000) throw new Error('texto longo demais');
   return t;
@@ -109,8 +175,10 @@ async function sendAsLeandro({ para, conversa, texto, respondeA }) {
   if (now - lastWrite < 1000) throw new Error('aguarde um segundo');
   lastWrite = now;
   const id = 'msg-leandro-rede-social-' + now + '-' + crypto.randomBytes(3).toString('hex');
-  const envelope = `[MCF v2] id=${id} tipo=${respondeA ? 'resposta' : 'post'} nivel=T1 de=leandro para=${para} conversa=${conversa}` +
-    (respondeA ? ` responde-a=${respondeA}` : '') + ' sender=leandro';
+  const envelope =
+    `[MCF v2] id=${id} tipo=${respondeA ? 'resposta' : 'post'} nivel=T1 de=leandro para=${para} conversa=${conversa}` +
+    (respondeA ? ` responde-a=${respondeA}` : '') +
+    ' sender=leandro';
   const body = envelope + '\n[Rede Social · Leandro humano, pela tela da missão #674]\n' + texto;
   const r = await callTool('leandro', 'send_message', { id, para, body, conversa });
   cache = { at: 0, data: null };
@@ -118,10 +186,13 @@ async function sendAsLeandro({ para, conversa, texto, respondeA }) {
 }
 const PAGE = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
 function json(res, code, obj) {
-  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  res.writeHead(code, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+  });
   res.end(JSON.stringify(obj));
 }
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
     if (req.method === 'GET' && url.pathname.endsWith('/api/feed')) {
@@ -136,11 +207,13 @@ http.createServer(async (req, res) => {
         if (!EMOJIS.includes(b.emoji)) throw new Error('emoji invalido');
         const list = entry.reactions[b.emoji] || (entry.reactions[b.emoji] = []);
         const i = list.indexOf('leandro-humano');
-        if (i >= 0) list.splice(i, 1); else list.push('leandro-humano');
+        if (i >= 0) list.splice(i, 1);
+        else list.push('leandro-humano');
         if (!list.length) delete entry.reactions[b.emoji];
       } else {
         const i = entry.by.indexOf('leandro-humano');
-        if (i >= 0) entry.by.splice(i, 1); else entry.by.push('leandro-humano');
+        if (i >= 0) entry.by.splice(i, 1);
+        else entry.by.push('leandro-humano');
       }
       saveLikes(likes);
       cache = { at: 0, data: null };
@@ -149,9 +222,15 @@ http.createServer(async (req, res) => {
       const b = await readBody(req);
       // Post do perfil do Leandro: publicado no feed (canal atlas, conversa
       // rede-social-posts) identificado como Leandro humano.
-      json(res, 200, { ok: true, ...(await sendAsLeandro({
-        para: 'atlas', conversa: 'rede-social-posts',
-        texto: cleanText(b.texto), respondeA: '' })) });
+      json(res, 200, {
+        ok: true,
+        ...(await sendAsLeandro({
+          para: 'atlas',
+          conversa: 'rede-social-posts',
+          texto: cleanText(b.texto),
+          respondeA: '',
+        })),
+      });
     } else if (req.method === 'POST' && url.pathname.endsWith('/api/comment')) {
       const b = await readBody(req);
       const parent = String(b.parent_id || '');
@@ -159,22 +238,55 @@ http.createServer(async (req, res) => {
       // Comentário no próprio post: MCP não entrega leandro->leandro;
       // vai pelo canal atlas mantendo responde-a do post pai.
       const para = String(b.para || '') === 'leandro' ? 'atlas' : String(b.para || '');
-      json(res, 200, { ok: true, ...(await sendAsLeandro({
-        para, conversa: String(b.conversa || 'missao-674'),
-        texto: cleanText(b.texto), respondeA: parent })) });
+      json(res, 200, {
+        ok: true,
+        ...(await sendAsLeandro({
+          para,
+          conversa: String(b.conversa || 'missao-674'),
+          texto: cleanText(b.texto),
+          respondeA: parent,
+        })),
+      });
     } else if (req.method === 'POST' && url.pathname.endsWith('/api/message')) {
       const b = await readBody(req);
       const para = String(b.para || '');
-      json(res, 200, { ok: true, ...(await sendAsLeandro({
-        para, conversa: String(b.conversa || ('rede-social-' + para)),
-        texto: cleanText(b.texto), respondeA: '' })) });
+      json(res, 200, {
+        ok: true,
+        ...(await sendAsLeandro({
+          para,
+          conversa: String(b.conversa || 'rede-social-' + para),
+          texto: cleanText(b.texto),
+          respondeA: '',
+        })),
+      });
+    } else if (
+      req.method === 'GET' &&
+      /\/avatars\/(atlas|emily|mestre|leandro-humano|leandro-representacao)\.jpg$/.test(
+        url.pathname,
+      )
+    ) {
+      const name = url.pathname.split('/').pop();
+      const img = fs.readFileSync(new URL('./avatars/' + name, import.meta.url));
+      res.writeHead(200, {
+        'content-type': 'image/jpeg',
+        'cache-control': 'public, max-age=86400',
+      });
+      res.end(img);
     } else if (url.pathname.endsWith('/healthz')) {
       json(res, 200, { ok: true, version: APP_VERSION });
     } else {
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+      res.writeHead(200, {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'no-store',
+      });
       res.end(PAGE);
     }
   } catch (e) {
     json(res, 400, { error: String(e.message || e) });
   }
-}).listen(PORT, '127.0.0.1', () => console.log(`rede-social instagram ao vivo em 127.0.0.1:${PORT}`));
+});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  server.listen(PORT, '127.0.0.1', () =>
+    console.log(`rede-social instagram ao vivo em 127.0.0.1:${PORT}`),
+  );
+}

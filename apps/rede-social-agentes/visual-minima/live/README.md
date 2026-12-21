@@ -25,3 +25,16 @@ diretas para os agentes. Atualiza sozinha a cada 5s.
 - Rollback: restaurar `~/mcf-rede-social/backup-pre-instagram/` e reiniciar o
   serviço, ou `systemctl --user disable --now mcf-rede-social` + remover path
   no `tailscale serve`.
+- Avatares (2026-12-21): reais para Atlas (porco Uncle Sam, Muse) e Leandro
+  humano (foto de perfil dele); Emily, Mestre e representação digital usam
+  avatar gerado provisório e identificado na tela (title + rodapé + sugestões),
+  porque o avatar real Muse deles não foi localizado (cockpit/identidades sem
+  arquivo; Instagram @eiaemily25 indisponível). Trocar = substituir o JPG em
+  `avatars/` e virar a flag `gerado` no `AG` do index.html. Fallback: inicial
+  colorida se a imagem falhar; `object-fit:cover` em stories, posts, perfis,
+  comentários, DM, sugestões e navegação.
+- DM privada (correção Leandro 2026-12-21): mensagem da conversa
+  `rede-social-<agente>` é DM e nunca aparece como post no feed nem no
+  perfil; post só pelo composer/perfil (`rede-social-posts`). O servidor
+  marca `dm:true` no feed e a tela filtra feed/perfil/busca e mostra a DM
+  só na gaveta de mensagens.
