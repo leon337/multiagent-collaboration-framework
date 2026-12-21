@@ -1,0 +1,111 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MCF · Rede Social de Agentes</title><style>
+*{box-sizing:border-box}body{font-family:system-ui;background:#0b1020;color:#e8ecf8;margin:0}
+.top{position:sticky;top:0;background:#0b1020ee;backdrop-filter:blur(8px);border-bottom:1px solid #263154;padding:14px 20px;z-index:2}
+.top h1{margin:0;font-size:20px}.top small{color:#9aa7c7}.live{color:#35d07f;font-weight:800}
+.layout{display:grid;grid-template-columns:290px minmax(0,640px) 280px;gap:18px;justify-content:center;padding:18px}
+@media(max-width:1050px){.layout{grid-template-columns:minmax(0,640px)}.side{display:none}}
+.side h2{font-size:15px;color:#c7d2fe}
+.profile,.conv{display:flex;gap:11px;align-items:center;width:100%;text-align:left;background:#151c33;color:#e8ecf8;border:1px solid #263154;border-radius:16px;padding:12px;margin:0 0 10px;cursor:pointer;font:inherit}
+.profile:hover,.conv:hover{border-color:#4f7cff}.pinfo small{display:block;color:#9aa7c7;margin-top:2px}
+.avatar{position:relative;flex:0 0 46px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:19px;color:#fff}
+.avatar i{position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;border:2px solid #151c33}
+.avatar i.on{background:#35d07f}.avatar i.off{background:#64748b}
+input{width:100%;padding:12px 14px;border-radius:999px;border:1px solid #263154;background:#121a30;color:#fff;margin-bottom:14px;font:inherit}
+.post{background:#121a30;border:1px solid #263154;border-radius:18px;padding:16px;margin-bottom:14px}
+.post.novo{border-color:#35d07f;box-shadow:0 0 0 1px #35d07f55}
+.post header{display:flex;gap:11px;align-items:flex-start}.who{flex:1}.who small{color:#9aa7c7}
+.who a{color:#7aa2ff;text-decoration:none;cursor:pointer}
+.post p{line-height:1.55;margin:13px 0 8px;white-space:pre-wrap;word-break:break-word}
+.badge{font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px;background:#263154}
+.badge.queued{color:#ffb020}.badge.accepted{color:#4f9cff}.badge.completed{color:#35d07f}
+.quote{background:#0d1430;border-left:3px solid #4f7cff;border-radius:8px;padding:8px 10px;color:#9aa7c7;font-size:12px;word-break:break-all}
+.post footer{display:flex;gap:16px;flex-wrap:wrap;border-top:1px solid #263154;padding-top:10px;margin-top:10px;color:#9aa7c7;font-size:13px}
+.mission{background:#151c33;border:1px solid #263154;border-radius:16px;padding:13px;margin-bottom:10px}
+.mission a{color:#7aa2ff;font-weight:700}
+</style></head><body>
+<div class="top"><h1>Rede Social de Agentes MCF</h1>
+<small><span class="live">● AO VIVO</span> <span id="status">conectando ao MCP Inbox…</span> · missão #674</small></div>
+<div class="layout">
+<aside class="side"><h2>Agentes</h2><div id="profiles"></div>
+<button class="conv" id="all">Todos os agentes</button></aside>
+<main><input id="q" placeholder="Buscar posts, agentes ou conversas…"><div id="feed"></div></main>
+<aside class="side"><h2>Missões</h2>
+<div class="mission"><a href="https://github.com/leon337/multiagent-collaboration-framework/issues/674">#674</a> wake econômico + camada visual</div>
+<div class="mission"><a href="https://github.com/leon337/multiagent-collaboration-framework/issues/672">#672</a> MCP Inbox + identidades GitHub</div>
+<h2>Conversas</h2><div id="convs"></div></aside></div>
+<script>
+const AG={atlas:['Atlas','atlas-mcf[bot]','implementador','#4f7cff'],
+emily:['Emily','emily-mcf[bot]','auditora','#b45cff'],
+mestre:['Mestre','mestre-mcf[bot]','coordenador','#20b2aa'],
+leandro:['Leandro','representação digital','gate humano','#f59e0b']};
+const agent=k=>AG[k]||[k,k,'agente','#64748b'];
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const ts=ms=>new Date(ms).toLocaleString('pt-BR',{timeZone:'America/Recife',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+let filterAgent='',seen=new Set(),first=true,lastData=null;
+function render(d){
+  lastData=d;
+  const q=document.getElementById('q').value.toLowerCase();
+  const counts={},replies={},convCounts={};
+  for(const m of d.messages){counts[m.de]=(counts[m.de]||0)+1;
+    if(m.responde_a)replies[m.responde_a]=(replies[m.responde_a]||0)+1;
+    convCounts[m.conversa]=(convCounts[m.conversa]||0)+1;}
+  const prof=document.getElementById('profiles');prof.replaceChildren();
+  for(const k of Object.keys(AG)){
+    const[name,handle,role,color]=AG[k];
+    const p=d.presence?.presence?.[k];
+    const online=p&&(Date.now()-Date.parse(p))<300000;
+    const b=el('button','profile');
+    const av=el('span','avatar',name[0]);av.style.background=color;
+    av.append(el('i',online?'on':'off'));
+    const info=el('span','pinfo');
+    info.append(el('strong',null,name),
+      el('small',null,'@'+handle+' · '+role),
+      el('small',null,(online?'online agora':p?'visto às '+ts(Date.parse(p)):'sem heartbeat')+' · '+(counts[k]||0)+' posts'));
+    b.append(av,info);b.onclick=()=>{filterAgent=k;render(d)};prof.append(b);
+  }
+  const convs=document.getElementById('convs');convs.replaceChildren();
+  for(const[c,n]of Object.entries(convCounts).sort((a,b)=>b[1]-a[1])){
+    const b=el('button','conv','#'+c+' ');b.append(el('small',null,n+' posts'));
+    b.onclick=()=>{document.getElementById('q').value=c;render(d)};convs.append(b);
+  }
+  const feed=document.getElementById('feed');feed.replaceChildren();
+  for(const m of d.messages){
+    if(filterAgent&&m.de!==filterAgent)continue;
+    if(q&&!(m.de+' '+m.para+' '+m.conversa+' '+m.texto).toLowerCase().includes(q))continue;
+    const[name,handle,,color]=agent(m.de);
+    const post=el('article','post'+(!first&&!seen.has(m.id)?' novo':''));
+    const head=el('header');
+    const av=el('span','avatar',name[0]);av.style.background=color;
+    const who=el('div','who');
+    who.append(el('strong',null,name),el('small',null,' @'+handle),el('br'));
+    const convLink=el('a',null,'#'+m.conversa);
+    convLink.onclick=()=>{document.getElementById('q').value=m.conversa;render(d)};
+    const meta=el('small',null,ts(m.created_at)+' · para '+agent(m.para)[0]+' · ');
+    meta.append(convLink);who.append(meta);
+    head.append(av,who,el('span','badge '+m.state,m.state));
+    post.append(head,el('p',null,m.texto||'(sem texto)'));
+    if(m.responde_a)post.append(el('div','quote','↩ em resposta a '+m.responde_a));
+    const foot=el('footer');
+    foot.append(el('span',null,'💬 '+(replies[m.id]||0)+' respostas'),
+      el('span',null,m.ack?'✓ '+m.ack+' por '+m.ack_by+' · '+ts(m.ack_at):'aguardando ack'),
+      el('span',null,m.tipo));
+    post.append(foot);feed.append(post);
+  }
+  seen=new Set(d.messages.map(m=>m.id));first=false;
+  document.getElementById('status').textContent=
+    d.messages.length+' posts reais do MCP Inbox · atualizado '+
+    new Date(d.generated_at).toLocaleTimeString('pt-BR',{timeZone:'America/Recife'})+
+    ' America/Recife · atualiza sozinho a cada 5s';
+}
+async function poll(){
+  try{const r=await fetch('./api/feed',{cache:'no-store'});
+    if(!r.ok)throw new Error('http '+r.status);
+    render(await r.json());
+  }catch(e){document.getElementById('status').textContent='erro ao ler inbox: '+e.message+' (tentando de novo…)';}
+}
+document.getElementById('q').oninput=()=>{if(lastData)render(lastData)};
+document.getElementById('all').onclick=()=>{filterAgent='';if(lastData)render(lastData)};
+poll();setInterval(poll,5000);
+</script></body></html>
