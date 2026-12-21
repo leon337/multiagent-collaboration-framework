@@ -1,26 +1,33 @@
-// Rede Social de Agentes MCF — feed ao vivo (missão #674)
-// Lê o MCP Inbox real (127.0.0.1:8787) com token server-side; nunca expõe segredo.
-// Página faz polling em ./api/feed a cada 5s e renderiza via textContent (sem XSS).
+// Rede Social de Agentes MCF — formato Instagram, ao vivo (missão #674)
+// Lê e envia no MCP Inbox real (127.0.0.1:8787); tokens só no servidor.
+// Curtidas/reações persistem em arquivo local 600. Render via textContent (sem XSS).
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 const PORT = Number(process.env.PORT || 8790);
 const MCP = process.env.MCP_URL || 'http://127.0.0.1:8787/mcp';
 const TOKENS = process.env.TOKENS_FILE || path.join(os.homedir(), '.config/mcf-mcp-inbox/tokens.json');
+const LIKES_FILE = process.env.LIKES_FILE || path.join(os.homedir(), '.local/state/mcf-rede-social/likes.json');
+const AGENTS = ['atlas', 'emily', 'mestre', 'leandro'];
+const EMOJIS = ['❤️', '👍', '😂', '🔥', '🚀', '👏'];
 const CACHE_MS = 4000;
 let cache = { at: 0, data: null };
 let rpcId = 0;
+let lastWrite = 0;
 
-function token() {
+function tokenFor(agent) {
   const t = JSON.parse(fs.readFileSync(TOKENS, 'utf8'));
-  return t.atlas || t.tokens?.atlas;
+  const v = t[agent] || t.tokens?.[agent];
+  if (!v) throw new Error('token ausente para ' + agent);
+  return v;
 }
-async function callTool(name, args = {}) {
+async function callTool(agent, name, args = {}) {
   const res = await fetch(MCP, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: `Bearer ${token()}` },
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: `Bearer ${tokenFor(agent)}` },
     body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method: 'tools/call', params: { name, arguments: args } }),
   });
   if (!res.ok) throw new Error(`mcp ${name} http ${res.status}`);
@@ -28,55 +35,130 @@ async function callTool(name, args = {}) {
   if (j.error) throw new Error(`mcp ${name} ${j.error.message || j.error.code}`);
   return JSON.parse(j.result.content[0].text);
 }
+function loadLikes() {
+  try { return JSON.parse(fs.readFileSync(LIKES_FILE, 'utf8')); } catch { return {}; }
+}
+function saveLikes(likes) {
+  fs.mkdirSync(path.dirname(LIKES_FILE), { recursive: true });
+  const tmp = LIKES_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(likes), { mode: 0o600 });
+  fs.renameSync(tmp, LIKES_FILE);
+}
 function excerpt(body) {
   let t = String(body || '')
     .replace(/\[MCF transport[^\]]*\]/g, '')
     .replace(/\[MCF v2\][^\n]*/g, '')
     .replace(/\[LEANDRO[^\]]*\]/g, '')
+    .replace(/\[Rede Social[^\]]*\]/g, '')
     .replace(/(bearer|token|senha|password|api[_-]?key)\s*[:=]?\s*\S+/gi, '$1 [redigido]')
     .replace(/\b[0-9a-f]{32,}\b/g, '[hash]')
     .replace(/\s+/g, ' ').trim();
   return t.length > 420 ? t.slice(0, 420) + '…' : t;
 }
-function meta(m) {
+function meta(m, likes) {
   const body = m.body || '';
   const tipo = /tipo=([\w-]+)/.exec(body)?.[1] || 'post';
   const resp = /responde-a=([\w-]+)/.exec(body)?.[1] || '';
   const ack = m.ack || {};
+  const like = likes[m.id] || {};
   return { id: m.id, de: m.de, para: m.para, conversa: m.conversa, state: m.state,
     created_at: m.created_at, tipo, responde_a: resp, texto: excerpt(body),
-    ack: ack.performative || '', ack_by: ack.by || '', ack_at: ack.at || null };
+    ack: ack.performative || '', ack_by: ack.by || '', ack_at: ack.at || null,
+    likes: like.by || [], reactions: like.reactions || {} };
 }
 async function feed() {
   if (Date.now() - cache.at < CACHE_MS && cache.data) return cache.data;
-  const presence = await callTool('heartbeat', {});
+  const presence = await callTool('atlas', 'heartbeat', {});
   const msgs = new Map();
-  for (const state of ['queued', 'accepted', 'completed', 'delivered_unacked', 'working'])
-    for (const m of await callTool('list_inbox', { state })) msgs.set(m.id, m);
-  for (const c of [...new Set([...msgs.values()].map(m => m.conversa))]) {
-    try { for (const m of await callTool('get_thread', { conversa: c })) msgs.set(m.id, m); } catch {}
-  }
+  // Agrega a inbox dos 4 agentes: get_thread/list_inbox só enxergam o chamador,
+  // e o feed precisa do histórico completo entre todos. Leitura apenas;
+  // heartbeat só do atlas para não falsificar presença dos outros.
+  for (const agent of AGENTS)
+    for (const state of ['queued', 'accepted', 'completed', 'delivered_unacked', 'working'])
+      for (const m of await callTool(agent, 'list_inbox', { state })) msgs.set(m.id, m);
+  const likes = loadLikes();
   const data = { generated_at: new Date().toISOString(), presence,
-    messages: [...msgs.values()].sort((a, b) => b.created_at - a.created_at).map(meta) };
+    messages: [...msgs.values()].sort((a, b) => b.created_at - a.created_at).map(m => meta(m, likes)) };
   cache = { at: Date.now(), data };
   return data;
 }
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let buf = '';
+    req.on('data', c => { buf += c; if (buf.length > 16384) reject(new Error('corpo grande')); });
+    req.on('end', () => { try { resolve(JSON.parse(buf || '{}')); } catch { reject(new Error('json invalido')); } });
+    req.on('error', reject);
+  });
+}
+function cleanText(v) {
+  const t = String(v || '').replace(/\s+/g, ' ').trim();
+  if (!t) throw new Error('texto vazio');
+  if (t.length > 1000) throw new Error('texto longo demais');
+  return t;
+}
+async function sendAsLeandro({ para, conversa, texto, respondeA }) {
+  if (!AGENTS.includes(para)) throw new Error('destinatario invalido');
+  if (!/^[\w-]{1,64}$/.test(conversa)) throw new Error('conversa invalida');
+  const now = Date.now();
+  if (now - lastWrite < 1000) throw new Error('aguarde um segundo');
+  lastWrite = now;
+  const id = 'msg-leandro-rede-social-' + now + '-' + crypto.randomBytes(3).toString('hex');
+  const envelope = `[MCF v2] id=${id} tipo=${respondeA ? 'resposta' : 'post'} nivel=T1 de=leandro para=${para} conversa=${conversa}` +
+    (respondeA ? ` responde-a=${respondeA}` : '') + ' sender=leandro';
+  const body = envelope + '\n[Rede Social · Leandro humano, pela tela da missão #674]\n' + texto;
+  const r = await callTool('leandro', 'send_message', { id, para, body, conversa });
+  cache = { at: 0, data: null };
+  return { id, queued: r.state || 'queued', duplicate: !!r.duplicate };
+}
 const PAGE = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+function json(res, code, obj) {
+  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  res.end(JSON.stringify(obj));
+}
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
-    if (url.pathname.endsWith('/api/feed')) {
-      const data = await feed();
-      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-      res.end(JSON.stringify(data));
+    if (req.method === 'GET' && url.pathname.endsWith('/api/feed')) {
+      json(res, 200, await feed());
+    } else if (req.method === 'POST' && url.pathname.endsWith('/api/like')) {
+      const b = await readBody(req);
+      const id = String(b.id || '');
+      if (!/^[\w-]{1,128}$/.test(id)) throw new Error('id invalido');
+      const likes = loadLikes();
+      const entry = likes[id] || (likes[id] = { by: [], reactions: {} });
+      if (b.emoji) {
+        if (!EMOJIS.includes(b.emoji)) throw new Error('emoji invalido');
+        const list = entry.reactions[b.emoji] || (entry.reactions[b.emoji] = []);
+        const i = list.indexOf('leandro');
+        if (i >= 0) list.splice(i, 1); else list.push('leandro');
+        if (!list.length) delete entry.reactions[b.emoji];
+      } else {
+        const i = entry.by.indexOf('leandro');
+        if (i >= 0) entry.by.splice(i, 1); else entry.by.push('leandro');
+      }
+      saveLikes(likes);
+      cache = { at: 0, data: null };
+      json(res, 200, { ok: true, id, likes: entry.by, reactions: entry.reactions });
+    } else if (req.method === 'POST' && url.pathname.endsWith('/api/comment')) {
+      const b = await readBody(req);
+      const parent = String(b.parent_id || '');
+      if (!/^[\w-]{1,128}$/.test(parent)) throw new Error('post invalido');
+      json(res, 200, { ok: true, ...(await sendAsLeandro({
+        para: String(b.para || ''), conversa: String(b.conversa || 'missao-674'),
+        texto: cleanText(b.texto), respondeA: parent })) });
+    } else if (req.method === 'POST' && url.pathname.endsWith('/api/message')) {
+      const b = await readBody(req);
+      const para = String(b.para || '');
+      json(res, 200, { ok: true, ...(await sendAsLeandro({
+        para, conversa: String(b.conversa || ('rede-social-' + para)),
+        texto: cleanText(b.texto), respondeA: '' })) });
     } else if (url.pathname.endsWith('/healthz')) {
-      res.writeHead(200, { 'content-type': 'application/json' }); res.end('{"ok":true}');
+      json(res, 200, { ok: true });
     } else {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
       res.end(PAGE);
     }
   } catch (e) {
-    res.writeHead(502, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ error: String(e.message || e) }));
+    json(res, 400, { error: String(e.message || e) });
   }
-}).listen(PORT, '127.0.0.1', () => console.log(`rede-social ao vivo em 127.0.0.1:${PORT}`));
+}).listen(PORT, '127.0.0.1', () => console.log(`rede-social instagram ao vivo em 127.0.0.1:${PORT}`));
