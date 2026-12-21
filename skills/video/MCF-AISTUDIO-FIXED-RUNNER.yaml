@@ -1,0 +1,72 @@
+skill:
+  skill_id: MCF-AISTUDIO-FIXED-RUNNER
+  name: "Operar o runner determinístico local do Google AI Studio com GPU AMD RX 580 VA-API"
+  version: 1.0.0
+  status: ACTIVE_LOCAL
+  purpose: "Produzir Shorts verticais 9:16 e vídeos multi-cena em menos de 4 minutos no host leo-N43SM via Playwright CDP (porta 19333), trava key_off (custo zero), extração direta de blob e pós-produção permanente em GPU AMD RX 580 VA-API."
+  owner_agents: [Mestre]
+  supporting_agents: [Sofia, Rafael, Renato, Emily]
+  trigger_phrases: ["AI Studio fixo", "aistudio-run", "criar Short no AI Studio", "vídeo no AI Studio", "Lyria 4", "Gemini Omni", "pipeline de vídeo rápido"]
+  required_inputs: [video_topic_or_job_json]
+  optional_inputs: [aspect_ratio, duration, script, voice, music_prompt, output_dir, cleanup_intermediates]
+  preconditions:
+    - verify_host_leo_n43sm
+    - verify_cdp_19333_up
+    - verify_three_fixed_tabs_video_audio_music
+    - verify_key_off_zero_credits
+    - verify_vaapi_gpu_and_disk_space
+  allowed_tools: [Remote_Desktop_Commander, AIStudio_Fixed_Runner_CLI, FFmpeg_VAAPI_Wrapper, Faster_Whisper_Local]
+  alternative_tools: [MCF-REMOTION-VIDEO-PRODUCE]
+  forbidden_tools:
+    - secret_export
+    - paid_api_key_activation
+    - unapproved_youtube_publish
+    - commit_browser_profile_or_venv
+  permission_profile: SCOPED_LOCAL_EXECUTION
+  execution_steps:
+    - run_aistudio_health_check
+    - write_job_manifest_json
+    - run_aistudio_job_with_log_monitoring
+    - verify_blob_extraction_and_3stem_mix
+    - verify_final_mp4_ffprobe_and_whisper_voice_check
+    - check_root_disk_space_and_report_telemetry
+  required_evidence:
+    - health_json_key_off_true
+    - job_execution_log_job_done_ok
+    - ffprobe_final_mp4_specs
+    - whisper_final_mp4_voice_transcript
+    - elapsed_seconds_telemetry
+  expected_outputs: [final_captioned_mp4, ass_subtitles, words_timestamps_json, telemetry_report]
+  acceptance_criteria:
+    - key_off_enforced_all_tabs
+    - video_1080x1920_24fps_h264_vaapi
+    - narration_audible_in_final_mp4
+    - zero_gtk_download_dialog_blocking
+    - no_secrets_or_profiles_in_git
+  failure_modes:
+    - cdp_19333_down
+    - key_off_not_confirmed
+    - permission_denied_on_anchor_frames
+    - reused_audio_tab_downloads_previous_track
+    - ffmpeg_asplit2_mutes_narration
+    - low_root_disk_space
+  fallback:
+    without_cdp: "Executar aistudio-browser start e confirmar login na porta 19333."
+    anchor_permission_denied: "Recarregar New chat limpo sem anchor frames e prosseguir em text-to-video."
+  handoff:
+    default_to: Rafael
+    return_to: Mestre
+    checkpoint_required: false
+  observability:
+    record_tool_use: true
+    record_failure_and_recovery: true
+    record_latency_when_available: true
+  governance:
+    data_classification: INTERNAL
+    human_gate_triggers: [external_youtube_publication, paid_api_key_usage]
+    prohibited_actions: [credential_exfiltration, commit_brave_profile, cpu_x264_fallback_without_notice]
+  tests:
+    positive_scenarios: [exp04_meme67_25s_vaapi_pass, exp05_doomsday_233s_e2e_zero_intervention_pass]
+    negative_scenarios: [key_on_abort, low_disk_abort, gtk_dialog_bypassed_via_blob]
+    last_evaluated_at: 2026-12-21T06:47:00Z
+    verdict: E2E_VERIFIED_233S_ON_LEO_N43SM

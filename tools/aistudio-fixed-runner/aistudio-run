@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+BASE="/home/leo/Projetos/aistudio-studio"
+PY="$BASE/.venv/bin/python"
+[[ -x "$PY" ]] || PY="python3"
+
+case "${1:---health}" in
+  start|--start-browser)
+    exec "$BASE/aistudio-browser" start
+    ;;
+  status|--status)
+    exec "$BASE/aistudio-browser" status
+    ;;
+  stop|--stop)
+    exec "$BASE/aistudio-browser" stop
+    ;;
+  --health|health)
+    exec "$PY" "$BASE/aistudio_runner.py" --health
+    ;;
+  --job|job)
+    shift
+    exec "$PY" "$BASE/aistudio_runner.py" --job "$@"
+    ;;
+  --postprod|postprod)
+    shift
+    exec python3 "$BASE/postprod_gpu.py" "$@"
+    ;;
+  *)
+    echo "Uso: aistudio-run {start|status|stop|--health|--job <file.json> [--run]|--postprod <file.json>}" >&2
+    exit 2
+    ;;
+esac
