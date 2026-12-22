@@ -271,19 +271,28 @@ export function missionsFrom(messages) {
     if (!hit) continue;
     const id = hit[1];
     const cur = by.get(id) || {
-      id, conversa: m.conversa, total: 0, pendentes: 0, agentes: [],
-      ultima_atividade: 0, ultimo_texto: '', ultimo_de: '',
+      id,
+      conversa: m.conversa,
+      total: 0,
+      pendentes: 0,
+      agentes: [],
+      ultima_atividade: 0,
+      ultimo_texto: '',
+      ultimo_de: '',
       url: 'https://github.com/leon337/multiagent-collaboration-framework/issues/' + id,
     };
     cur.total++;
-    if (['queued','accepted','delivered_unacked','working','input_required'].includes(m.state)) cur.pendentes++;
+    if (['queued', 'accepted', 'delivered_unacked', 'working', 'input_required'].includes(m.state))
+      cur.pendentes++;
     for (const a of [m.de, m.para]) if (a && !cur.agentes.includes(a)) cur.agentes.push(a);
-    if ((m.created_at||0) >= cur.ultima_atividade) {
-      cur.ultima_atividade = m.created_at||0; cur.ultimo_texto = String(m.texto||'').slice(0,200); cur.ultimo_de = m.de||'';
+    if ((m.created_at || 0) >= cur.ultima_atividade) {
+      cur.ultima_atividade = m.created_at || 0;
+      cur.ultimo_texto = String(m.texto || '').slice(0, 200);
+      cur.ultimo_de = m.de || '';
     }
     by.set(id, cur);
   }
-  return [...by.values()].sort((a,b)=>b.ultima_atividade-a.ultima_atividade);
+  return [...by.values()].sort((a, b) => b.ultima_atividade - a.ultima_atividade);
 }
 // Notificacoes: mencao ao dono da identidade e gate/decisao pendente
 // (input_required ou texto pedindo gate/autorizacao/aprovacao ainda nao
@@ -295,14 +304,23 @@ export function notificationsFor(messages, identity) {
   for (const m of messages) {
     if (m.de === alvo) continue;
     const mencao = mentionsIn(m.texto).includes(alvo);
-    const gate = m.state === 'input_required' ||
-      (['queued','accepted'].includes(m.state) && /\b(gate|autoriza\w*|aprova\w*|decis\w+)\b/i.test(m.texto||''));
+    const gate =
+      m.state === 'input_required' ||
+      (['queued', 'accepted'].includes(m.state) &&
+        /\b(gate|autoriza\w*|aprova\w*|decis\w+)\b/i.test(m.texto || ''));
     if (!mencao && !gate) continue;
-    out.push({ id: m.id, tipo: mencao ? 'mencao' : 'gate', de: m.de, para: m.para,
-      conversa: m.conversa, state: m.state, created_at: m.created_at,
-      texto: String(m.texto||'').slice(0,200) });
+    out.push({
+      id: m.id,
+      tipo: mencao ? 'mencao' : 'gate',
+      de: m.de,
+      para: m.para,
+      conversa: m.conversa,
+      state: m.state,
+      created_at: m.created_at,
+      texto: String(m.texto || '').slice(0, 200),
+    });
   }
-  return out.sort((a,b)=>(b.created_at||0)-(a.created_at||0)).slice(0,50);
+  return out.sort((a, b) => (b.created_at || 0) - (a.created_at || 0)).slice(0, 50);
 }
 async function feed() {
   if (Date.now() - cache.at < CACHE_MS && cache.data) return cache.data;

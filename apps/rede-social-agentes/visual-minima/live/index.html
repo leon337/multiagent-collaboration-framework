@@ -1330,12 +1330,36 @@
           for (const mi of list) {
             const card = el('div', 'mission');
             const a = document.createElement('a');
-            a.href = mi.url; a.target = '_blank'; a.rel = 'noopener';
+            a.href = mi.url;
+            a.target = '_blank';
+            a.rel = 'noopener';
             a.textContent = 'Missão #' + mi.id;
-            card.append(a, el('div', null,
-              mi.total + ' mensagens · ' + mi.pendentes + ' pendentes · agentes: ' + mi.agentes.join(', ')));
-            card.append(el('small', null,
-              'última: ' + mi.ultimo_de + ' · ' + new Date(mi.ultima_atividade).toLocaleString('pt-BR',{timeZone:'America/Recife'}) + ' · ' + mi.ultimo_texto));
+            card.append(
+              a,
+              el(
+                'div',
+                null,
+                mi.total +
+                  ' mensagens · ' +
+                  mi.pendentes +
+                  ' pendentes · agentes: ' +
+                  mi.agentes.join(', '),
+              ),
+            );
+            card.append(
+              el(
+                'small',
+                null,
+                'última: ' +
+                  mi.ultimo_de +
+                  ' · ' +
+                  new Date(mi.ultima_atividade).toLocaleString('pt-BR', {
+                    timeZone: 'America/Recife',
+                  }) +
+                  ' · ' +
+                  mi.ultimo_texto,
+              ),
+            );
             feed.append(card);
           }
         } else if (view === 'notifications') {
@@ -1343,9 +1367,27 @@
           if (!list.length) feed.append(el('p', 'status', 'Sem menções ou gates pendentes.'));
           for (const n of list) {
             const card = el('div', 'mission');
-            card.append(el('b', null, (n.tipo === 'mencao' ? 'Menção' : 'Gate') + ' · ' + n.de + ' · ' + n.conversa + ' · ' + n.state));
+            card.append(
+              el(
+                'b',
+                null,
+                (n.tipo === 'mencao' ? 'Menção' : 'Gate') +
+                  ' · ' +
+                  n.de +
+                  ' · ' +
+                  n.conversa +
+                  ' · ' +
+                  n.state,
+              ),
+            );
             card.append(el('div', null, n.texto));
-            card.append(el('small', null, new Date(n.created_at).toLocaleString('pt-BR',{timeZone:'America/Recife'})));
+            card.append(
+              el(
+                'small',
+                null,
+                new Date(n.created_at).toLocaleString('pt-BR', { timeZone: 'America/Recife' }),
+              ),
+            );
             feed.append(card);
           }
         }
