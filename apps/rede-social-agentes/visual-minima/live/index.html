@@ -1356,7 +1356,8 @@
       let feedCursor = null,
         feedHasMore = false,
         feedLoading = false,
-        feedError = '';
+        feedError = '',
+        renderWindow = 60;
       function mergeMessages(fresh, older) {
         const byId = new Map();
         for (const m of older || []) byId.set(m.id, m);
@@ -1366,9 +1367,17 @@
         );
       }
       async function loadMoreFeed() {
+        // Virtualizacao simples: DOM limitado a renderWindow posts; rolar
+        // primeiro expande a janela do ja carregado, depois busca pagina.
+        const loadedPosts = (data?.messages || []).filter((m) => !m.dm && !m.responde_a).length;
+        if (renderWindow < loadedPosts) {
+          renderWindow += FEED_LIMIT;
+          render();
+          return;
+        }
         if (feedLoading || !feedHasMore || !feedCursor) return;
         feedLoading = true;
-        feedError = '';
+        ((feedError = ''), (renderWindow = 60));
         render();
         try {
           const r = await fetch(
@@ -1559,8 +1568,10 @@
             feed.append(card);
           }
         }
+        let renderedPosts = 0;
         for (const m of data.messages) {
           if (view === 'missions' || view === 'notifications') break;
+          if (renderedPosts >= renderWindow) break;
           if (m.dm) continue; // DM é conversa privada, nunca post do feed
           if (m.responde_a && ids.has(m.responde_a)) continue;
           if (view === 'profile' && authorOf(m) !== profileAgent) continue;
@@ -1571,6 +1582,7 @@
           )
             continue;
           feed.append(postCard(m, replies[m.id] || []));
+          renderedPosts++;
         }
         if (view === 'feed' || view === 'profile') {
           const sentinel = el('div', 'status feed-sentinel');
@@ -1581,11 +1593,13 @@
             const retry = el('button', 'msg', 'Nova tentativa');
             retry.onclick = () => loadMoreFeed();
             sentinel.append(retry);
-          } else if (feedHasMore) sentinel.textContent = 'Role para carregar mais posts';
+          } else if (feedHasMore || renderedPosts >= renderWindow)
+            sentinel.textContent = 'Role para carregar mais posts';
           else sentinel.textContent = 'Fim do feed';
           feed.append(sentinel);
           feedObserver.disconnect();
-          if (feedHasMore && !feedError) feedObserver.observe(sentinel);
+          if ((feedHasMore || renderedPosts >= renderWindow) && !feedError)
+            feedObserver.observe(sentinel);
         }
         if (focusId) {
           const inp = document.querySelector('[data-draft="' + focusId + '"]');
@@ -1623,6 +1637,7 @@
       }
 
       function openProfile(k = 'leandro-humano') {
+        renderWindow = 60;
         view = 'profile';
         profileAgent = k;
         filterAgent = '';
@@ -1631,6 +1646,7 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
       function openFeed() {
+        renderWindow = 60;
         view = 'feed';
         filterAgent = '';
         render();

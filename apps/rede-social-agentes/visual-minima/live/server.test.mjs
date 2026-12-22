@@ -743,5 +743,7 @@ test('cliente infinite scroll: sentinela, estados e dedupe por id', async () => 
   assert.ok(html.includes('Fim do feed'));
   assert.ok(html.includes('Nova tentativa'));
   assert.ok(html.includes('mergeMessages'));
+  assert.ok(html.includes('renderWindow'));
+  assert.ok(!html.includes('offset='));
   assert.ok(html.includes("'/api/feed?limit='") || html.includes('./api/feed?limit='));
 });
