@@ -8,7 +8,7 @@
 // decisoes e quem executa e o codigo deterministico, so nos alvos da regra,
 // verificando deliveryConfirmed na saida real do mcf-msg. Conteudo e ack
 // ficam no MCP Inbox, credencial de cada agente.
-/* global setTimeout, clearTimeout */
+/* global setTimeout, clearTimeout, Buffer */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
