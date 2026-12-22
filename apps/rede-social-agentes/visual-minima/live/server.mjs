@@ -23,7 +23,14 @@ const CACHE_MS = 4000;
 const STATE_DIR = process.env.STATE_DIR || path.join(os.homedir(), '.local/state/mcf-rede-social');
 const PROFILES_FILE = process.env.PROFILES_FILE || path.join(STATE_DIR, 'profiles.json');
 const PRESETS = ['atlas', 'emily', 'mestre', 'leandro-humano', 'leandro-representacao'];
-const APP_VERSION = '20261221-2315-roteamento-post';
+const APP_VERSION = '20261222-0010-max-relay';
+// Max (OpenClaw) relay deterministico: identidade propria, so metadados SSE
+// (id/de/para/conversa/tipo/destinatarios, sem texto), feed negado. Ele
+// acorda o painel do destinatario; conteudo e ack seguem no MCP Inbox.
+export const RELAY_IDENTITY = 'max-relay';
+const RELAY_TOKEN_FILE =
+  process.env.RELAY_TOKEN_FILE ||
+  path.join(os.homedir(), '.config/mcf-rede-social/relay-token');
 const SSE_STATE_FILE = process.env.SSE_STATE_FILE || path.join(STATE_DIR, 'sse-state.json');
 const HUMAN_TOKEN_FILE =
   process.env.HUMAN_TOKEN_FILE || path.join(os.homedir(), '.config/mcf-rede-social/human-token');
@@ -109,6 +116,15 @@ export function meta(m, likes = {}) {
         : 'leandro-representacao'
       : m.de;
   const dm = /^rede-social-(atlas|emily|mestre|leandro)$/.test(m.conversa || '');
+  // DM e SO conversa Leandro humano <-> agente. Coordenacao tecnica que
+  // caiu numa conversa rede-social-<agente> (ex.: atlas->leandro em
+  // rede-social-leandro cobrando a representacao) nao e DM do Leandro e
+  // nao pode vazar na tela de mensagens dele.
+  const dmAgent = dm ? m.conversa.slice('rede-social-'.length) : '';
+  const dm_pair =
+    dm &&
+    ((autor === 'leandro-humano' && m.para === dmAgent) ||
+      (m.de === dmAgent && m.para === 'leandro'));
   return {
     id: m.id,
     de: m.de,
@@ -116,6 +132,7 @@ export function meta(m, likes = {}) {
     para: m.para,
     conversa: m.conversa,
     dm,
+    dm_pair,
     state: m.state,
     created_at: m.created_at,
     tipo,
@@ -186,17 +203,18 @@ function saveProfile(key, patch, by) {
 // virava um post no feed. Uma mensagem = um post: cópias do mesmo autor,
 // mesma conversa e mesmo texto (janela de 30 min) agrupam num post único,
 // com destinatários agregados. Na DM agrupa só dentro da mesma conversa
-// (chave inclui a conversa: nunca mistura destinos) e texto curto/vazio
-// não agrupa (pode ser repetição legítima).
+// (chave inclui a conversa: nunca mistura destinos). Texto curto agrupa
+// so em janela de 2 min (fan-out do post e simultaneo; repeticao legitima
+// depois disso continua post separado). Texto vazio nao agrupa.
 export function collapseBroadcast(messages) {
-  const WINDOW = 30 * 60 * 1000;
   const groups = [];
   const byKey = new Map();
   for (const m of messages) {
-    if (!m.texto || m.texto.length < 12) {
+    if (!m.texto) {
       groups.push(m);
       continue;
     }
+    const WINDOW = m.texto.length < 12 ? 2 * 60 * 1000 : 30 * 60 * 1000;
     const key = m.autor + '|' + m.conversa + '|' + m.texto;
     const list = byKey.get(key) || [];
     const g = list.find(
@@ -261,11 +279,13 @@ async function feed() {
     profiles: loadProfiles(),
     // Mensagem só com envelope (texto vazio após limpar cabeçalhos) não é
     // post: fica no MCP Inbox, fora da tela.
-    messages: collapseBroadcast(
-      [...msgs.values()]
-        .sort((a, b) => b.created_at - a.created_at)
-        .map((m) => meta(m, likes))
-        .filter((m) => m.texto),
+    messages: annotatePostResponses(
+      collapseBroadcast(
+        [...msgs.values()]
+          .sort((a, b) => b.created_at - a.created_at)
+          .map((m) => meta(m, likes))
+          .filter((m) => m.texto),
+      ),
     ),
   };
   cache = { at: Date.now(), data };
@@ -405,12 +425,24 @@ function requireHuman(req, res) {
 // recebe eventos destinados a ele ou dele; humano autenticado recebe o feed.
 // Banco/MCP continua fonte da verdade; SSE e a campainha, sem broadcast.
 export function eventVisibleTo(m, identity, ctx = {}) {
+  if (identity === RELAY_IDENTITY) return true; // so metadado SSE, sem texto
   if (identity === 'leandro-humano') return true;
   if (!AGENTS.includes(identity)) return false;
   if (m.para === identity || m.de === identity) return true;
   if (m.dm) return false; // DM: so destinatario/remetente, mencao nao expande
   // Post da rede social e para todos; post de trabalho fora dela, nao.
   if (m.tipo === 'post' && m.conversa === 'rede-social-posts') return true;
+  // Comentario num post da rede e visivel a todos os destinatarios do post
+  // (debate nao fragmenta: antes a Emily comentava para=leandro e so o
+  // Leandro via, o Atlas comentava para=leandro e a Emily nao via - na tela
+  // parecia que so um tinha respondido). Visibilidade nao e wake: quem
+  // acorda segue destinatariosFor (autor do post + mencionado).
+  if (
+    (m.tipo === 'comentario' || m.tipo === 'resposta') &&
+    m.conversa === 'rede-social-posts' &&
+    ctx.paiPostRede
+  )
+    return true;
   if (ctx.autorPai === identity) return true; // comentario acorda o autor
   const mencoes = ctx.mencoes || mentionsIn(m.texto);
   return mencoes.includes(identity);
@@ -437,14 +469,46 @@ function parentIndex(messages) {
 }
 function visibilityCtx(m, byId) {
   const pai = m.responde_a ? byId.get(m.responde_a) : null;
-  return { autorPai: pai ? pai.de : '', mencoes: mentionsIn(m.texto) };
+  return {
+    autorPai: pai ? pai.de : '',
+    paiPostRede: !!pai && pai.tipo === 'post' && pai.conversa === 'rede-social-posts',
+    mencoes: mentionsIn(m.texto),
+  };
+}
+// Post da rede acorda todos e todos respondem (correcao Leandro 2026-12-21
+// 23:36: so a Emily tinha respondido na tela). O feed nomeia quem ja
+// comentou e quem ainda falta, por agente, em vez de um ack generico da
+// primeira copia. Leandro humano e representacao sao autores distintos:
+// post do humano espera tambem a representacao (agente leandro).
+export function annotatePostResponses(messages) {
+  const agentOf = (autor) =>
+    autor === 'leandro-representacao' ? 'leandro' : autor;
+  for (const post of messages) {
+    if (post.tipo !== 'post' || post.conversa !== 'rede-social-posts') continue;
+    const ids = new Set(post.ids || [post.id]);
+    const responderam = [];
+    for (const m of messages) {
+      if (!m.responde_a || !ids.has(m.responde_a)) continue;
+      if (m.tipo !== 'comentario' && m.tipo !== 'resposta') continue;
+      // Resposta na DM nao e comentario no post: so conta na conversa do post.
+      if (m.conversa !== 'rede-social-posts') continue;
+      const a = agentOf(m.autor || m.de);
+      if (a !== agentOf(post.autor || post.de) && !responderam.includes(a))
+        responderam.push(a);
+    }
+    post.responderam = responderam;
+    post.aguardando_resposta = AGENTS.filter(
+      (a) => a !== agentOf(post.autor || post.de) && !responderam.includes(a),
+    );
+  }
+  return messages;
 }
 // Leitura tambem e autenticada (ressalva Emily 2026-12-21): /api/feed sem
 // credencial nao entrega excerpt de conversa/DM nenhuma. Humano autenticado
 // ve o feed inteiro; agente (token MCP proprio) so ve mensagens de/para ele,
 // mesma regra do SSE. A pagina HTML e so a casca, sem dado.
 export function filterMessagesForIdentity(messages, identity) {
-  if (!identity) return [];
+  if (!identity || identity === RELAY_IDENTITY) return []; // relay nao le feed
   const byId = parentIndex(messages);
   return messages.filter((m) => eventVisibleTo(m, identity, visibilityCtx(m, byId)));
 }
@@ -455,6 +519,12 @@ function identityForRequest(req) {
     if (agent) return agent;
   } catch {
     /* sem arquivo de tokens: tenta humano, senao 401 */
+  }
+  try {
+    const relay = fs.readFileSync(RELAY_TOKEN_FILE, 'utf8');
+    if (humanAuthorized(relay, token)) return RELAY_IDENTITY;
+  } catch {
+    /* sem token relay: identidade relay desligada (fail-closed) */
   }
   let configured = '';
   try {
@@ -579,7 +649,7 @@ const server = http.createServer(async (req, res) => {
       res.write(`event: ready\ndata: ${JSON.stringify({ identity })}\n\n`);
       const last = Number(req.headers['last-event-id'] || 0);
       for (const ev of sseRing)
-        if (ev.seq > last && eventVisibleTo(ev.msg, identity, ev.vis || {}))
+        if ((ev.seq > last || last > sseSeq) && eventVisibleTo(ev.msg, identity, ev.vis || {}))
           res.write(`id: ${ev.seq}\nevent: message\ndata: ${JSON.stringify(ev.msg)}\n\n`);
       const client = { res, identity };
       sseClients.add(client);
@@ -588,6 +658,10 @@ const server = http.createServer(async (req, res) => {
       const identity = identityForRequest(req);
       if (!identity) {
         json(res, 401, { error: 'credencial necessaria para ler o feed' });
+        return;
+      }
+      if (identity === RELAY_IDENTITY) {
+        json(res, 403, { error: 'relay so recebe metadados SSE, nao le feed' });
         return;
       }
       const data = await feed();
