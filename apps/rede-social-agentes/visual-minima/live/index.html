@@ -1126,19 +1126,35 @@
         ],
       };
       const ORDER = ['leandro-humano', 'atlas', 'emily', 'mestre', 'leandro-representacao'];
-      const APP_VERSION = '20261221-2355-comentario-post-dm';
-      // Token humano persistente SOMENTE neste perfil dedicado do atalho
-      // (localStorage da origem tailnet); migra o token antigo da aba.
-      // Risco XSS residual registrado no README; perfil nao e de uso geral.
-      function humanToken() {
-        try {
-          const t = localStorage.getItem('mcf-human-token') || sessionStorage.getItem('mcf-human-token') || '';
-          if (t) localStorage.setItem('mcf-human-token', t);
-          return t;
-        } catch (e) { return ''; }
+      const APP_VERSION = '20261222-0045-validador-sessao';
+      // Sessao humana httpOnly (ressalva Emily 2026-12-22): token NUNCA fica
+      // em localStorage/sessionStorage. A tela troca o token uma vez em
+      // ./api/session e o navegador guarda cookie httpOnly (JS nao le).
+      // Token antigo guardado por versao anterior: troca pela sessao e apaga.
+      async function exchangeToken(t) {
+        const r = await fetch('./api/session', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ token: t }),
+        });
+        return r.ok;
       }
-      function saveHumanToken(t) {
-        try { localStorage.setItem('mcf-human-token', t); } catch (e) {}
+      async function migrateLegacyToken() {
+        try {
+          const t =
+            localStorage.getItem('mcf-human-token') ||
+            sessionStorage.getItem('mcf-human-token') ||
+            '';
+          localStorage.removeItem('mcf-human-token');
+          sessionStorage.removeItem('mcf-human-token');
+          if (t) await exchangeToken(t);
+        } catch (e) {}
+      }
+      async function promptSession() {
+        const novo = prompt('Token do Leandro humano (vira sessao httpOnly, nao fica salvo na pagina):');
+        if (!novo) return false;
+        return exchangeToken(novo.trim());
       }
       const authorOf = (m) => m.autor || m.de;
       const agent = (k) =>
@@ -1212,23 +1228,15 @@
         setTimeout(() => t.remove(), 3200);
       }
       async function apiPost(path, body) {
-        const tok = humanToken();
-        let r = await fetch(path, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-mcf-human-token': tok },
-          body: JSON.stringify(body),
-        });
-        if (r.status === 401) {
-          const novo = prompt('Token de escrita do Leandro humano (fica salvo neste perfil dedicado):');
-          if (novo) {
-            saveHumanToken(novo.trim());
-            r = await fetch(path, {
-              method: 'POST',
-              headers: { 'content-type': 'application/json', 'x-mcf-human-token': novo.trim() },
-              body: JSON.stringify(body),
-            });
-          }
-        }
+        const send = () =>
+          fetch(path, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+        let r = await send();
+        if (r.status === 401 && (await promptSession())) r = await send();
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.error || 'http ' + r.status);
         return j;
@@ -2201,24 +2209,12 @@
       let feedAuthPrompted = false;
       async function poll(force) {
         try {
-          // Feed exige credencial (leitura autenticada): token humano persistente
-          // no perfil dedicado do atalho (localStorage; ver humanToken).
-          let tok = humanToken();
-          let r = await fetch('./api/feed', {
-            cache: 'no-store',
-            headers: { 'x-mcf-human-token': tok },
-          });
+          // Feed exige credencial (leitura autenticada): sessao httpOnly.
+          let r = await fetch('./api/feed', { cache: 'no-store', credentials: 'same-origin' });
           if (r.status === 401 && !feedAuthPrompted) {
             feedAuthPrompted = true;
-            const novo = prompt('Token do Leandro humano para ler e escrever (fica salvo neste perfil dedicado):');
-            if (novo) {
-              tok = novo.trim();
-              saveHumanToken(tok);
-              r = await fetch('./api/feed', {
-                cache: 'no-store',
-                headers: { 'x-mcf-human-token': tok },
-              });
-            }
+            if (await promptSession())
+              r = await fetch('./api/feed', { cache: 'no-store', credentials: 'same-origin' });
           }
           if (!r.ok)
             throw new Error(
@@ -2264,17 +2260,16 @@
         const bs = /busca=([^&]+)/.exec(location.hash);
         if (bs) document.getElementById('q').value = decodeURIComponent(bs[1]);
       }
-      poll().then(() => {
+      migrateLegacyToken().then(() => poll()).then(() => {
         const dm = /dm=(atlas|emily|mestre|leandro)/.exec(location.hash);
         if (dm) openDM(dm[1]);
       });
       setInterval(poll, 5000);
       (async () => {
-        // tempo real: SSE autenticado; sem token, polling continua
-        const tok = humanToken();
-        if (!tok) return;
+        // tempo real: SSE autenticado pela sessao httpOnly; sem sessao,
+        // polling continua (e o poll pede o token uma vez).
         try {
-          const r = await fetch('./api/events', { headers: { 'x-mcf-human-token': tok } });
+          const r = await fetch('./api/events', { credentials: 'same-origin' });
           if (!r.ok || !r.body) return;
           const rd = r.body.getReader(),
             dec = new TextDecoder();
