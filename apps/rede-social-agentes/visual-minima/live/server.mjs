@@ -23,7 +23,7 @@ const CACHE_MS = 4000;
 const STATE_DIR = process.env.STATE_DIR || path.join(os.homedir(), '.local/state/mcf-rede-social');
 const PROFILES_FILE = process.env.PROFILES_FILE || path.join(STATE_DIR, 'profiles.json');
 const PRESETS = ['atlas', 'emily', 'mestre', 'leandro-humano', 'leandro-representacao'];
-const APP_VERSION = '20261222-0010-max-relay';
+const APP_VERSION = '20261222-0045-validador-sessao';
 // Max (OpenClaw) relay deterministico: identidade propria, so metadados SSE
 // (id/de/para/conversa/tipo/destinatarios, sem texto), feed negado. Ele
 // acorda o painel do destinatario; conteudo e ack seguem no MCP Inbox.
@@ -404,18 +404,59 @@ export function humanAuthorized(configured, presented) {
   const b = Buffer.from(String(presented).trim());
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-function requireHuman(req, res) {
-  let configured = '';
-  try {
-    configured = fs.readFileSync(HUMAN_TOKEN_FILE, 'utf8');
-  } catch {
-    /* sem arquivo: configured fica vazio e a escrita nega (fail-closed) */
+// Sessao humana httpOnly (ressalva Emily 2026-12-22: token fora do
+// localStorage). A tela troca o token UMA vez em POST /api/session e recebe
+// cookie httpOnly SameSite=Strict com HMAC do token (nunca o token); JS nao
+// le nem guarda credencial. Header x-mcf-human-token segue aceito p/ API.
+export const SESSION_COOKIE = 'mcf-human-session';
+export function sessionValueFor(configured) {
+  return crypto
+    .createHmac('sha256', String(configured).trim())
+    .update('mcf-human-session-v1')
+    .digest('hex');
+}
+export function parseCookies(header) {
+  const out = {};
+  for (const part of String(header || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0) out[part.slice(0, i).trim()] = part.slice(i + 1).trim();
   }
+  return out;
+}
+export function humanSessionAuthorized(configured, cookieHeader) {
+  if (!configured || !String(configured).trim()) return false;
+  const presented = parseCookies(cookieHeader)[SESSION_COOKIE] || '';
+  const a = Buffer.from(sessionValueFor(configured));
+  const b = Buffer.from(presented);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+export function buildSessionCookie(configured, { path: cookiePath = '/', secure = false } = {}) {
+  return (
+    `${SESSION_COOKIE}=${sessionValueFor(configured)}; HttpOnly; SameSite=Strict; ` +
+    `Path=${cookiePath}; Max-Age=${30 * 24 * 3600}` +
+    (secure ? '; Secure' : '')
+  );
+}
+function humanRequestAuthorized(req, configured) {
+  return (
+    humanAuthorized(configured, req.headers['x-mcf-human-token'] || '') ||
+    humanSessionAuthorized(configured, req.headers.cookie || '')
+  );
+}
+function configuredHumanToken() {
+  try {
+    return fs.readFileSync(HUMAN_TOKEN_FILE, 'utf8');
+  } catch {
+    return ''; /* sem arquivo: escrita nega (fail-closed) */
+  }
+}
+function requireHuman(req, res) {
+  const configured = configuredHumanToken();
   if (!configured.trim()) {
     json(res, 503, { error: 'escrita humana desativada: autenticacao nao configurada' });
     return false;
   }
-  if (!humanAuthorized(configured, req.headers['x-mcf-human-token'] || '')) {
+  if (!humanRequestAuthorized(req, configured)) {
     json(res, 401, { error: 'autenticacao humana necessaria' });
     return false;
   }
@@ -526,13 +567,7 @@ function identityForRequest(req) {
   } catch {
     /* sem token relay: identidade relay desligada (fail-closed) */
   }
-  let configured = '';
-  try {
-    configured = fs.readFileSync(HUMAN_TOKEN_FILE, 'utf8');
-  } catch {
-    /* sem arquivo: configured fica vazio e a escrita nega (fail-closed) */
-  }
-  if (humanAuthorized(configured, req.headers['x-mcf-human-token'] || '')) return 'leandro-humano';
+  if (humanRequestAuthorized(req, configuredHumanToken())) return 'leandro-humano';
   return '';
 }
 const sseClients = new Set();
@@ -670,6 +705,36 @@ const server = http.createServer(async (req, res) => {
         identity,
         messages: filterMessagesForIdentity(data.messages, identity),
       });
+    } else if (req.method === 'POST' && url.pathname.endsWith('/api/session')) {
+      const configured = configuredHumanToken();
+      if (!configured.trim()) {
+        json(res, 503, { error: 'autenticacao humana nao configurada' });
+        return;
+      }
+      const b = await readBody(req).catch(() => ({}));
+      const presented = req.headers['x-mcf-human-token'] || b.token || '';
+      if (!humanAuthorized(configured, presented)) {
+        json(res, 401, { error: 'token invalido' });
+        return;
+      }
+      const prefix = url.pathname.slice(0, -'/api/session'.length) || '/';
+      const secure =
+        req.headers['x-forwarded-proto'] === 'https' ||
+        String(req.headers.host || '').endsWith('.ts.net');
+      res.writeHead(200, {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-store',
+        'set-cookie': buildSessionCookie(configured, { path: prefix, secure }),
+      });
+      res.end(JSON.stringify({ ok: true, sessao: 'httpOnly' }));
+    } else if (req.method === 'DELETE' && url.pathname.endsWith('/api/session')) {
+      const prefix = url.pathname.slice(0, -'/api/session'.length) || '/';
+      res.writeHead(200, {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-store',
+        'set-cookie': `${SESSION_COOKIE}=; HttpOnly; SameSite=Strict; Path=${prefix}; Max-Age=0`,
+      });
+      res.end(JSON.stringify({ ok: true }));
     } else if (req.method === 'POST' && url.pathname.endsWith('/api/like')) {
       if (!requireHuman(req, res)) return;
       const b = await readBody(req);
