@@ -5,8 +5,10 @@ import {
   annotatePostResponses,
   collapseBroadcast,
   eventVisibleTo,
+  buildSessionCookie,
   excerpt,
   humanAuthorized,
+  humanSessionAuthorized,
   meta,
   validateProfile,
 } from './server.mjs';
@@ -327,4 +329,18 @@ test('max relay: ve metadado SSE de todos, nao le feed', async () => {
   const dm = { id: 'x', de: 'leandro', para: 'emily', conversa: 'rede-social-emily', dm: true, tipo: 'dm', texto: 'segredo' };
   assert.equal(eventVisibleTo(dm, RELAY_IDENTITY), true);
   assert.deepEqual(filterMessagesForIdentity([dm], RELAY_IDENTITY), []);
+});
+
+test('sessao httpOnly: cookie valida sem expor token, errado nega', () => {
+  const cookie = buildSessionCookie('segredo-teste', { path: '/rede-social', secure: true });
+  assert.match(cookie, /HttpOnly/);
+  assert.match(cookie, /SameSite=Strict/);
+  assert.match(cookie, /Secure/);
+  assert.ok(!cookie.includes('segredo-teste'));
+  const header = cookie.split(';')[0];
+  assert.equal(humanSessionAuthorized('segredo-teste', header), true);
+  assert.equal(humanSessionAuthorized('outro', header), false);
+  assert.equal(humanSessionAuthorized('segredo-teste', 'mcf-human-session=errado'), false);
+  assert.equal(humanSessionAuthorized('', header), false);
+  assert.equal(humanSessionAuthorized('segredo-teste', ''), false);
 });
