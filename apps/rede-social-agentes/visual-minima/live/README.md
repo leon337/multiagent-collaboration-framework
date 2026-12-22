@@ -93,3 +93,13 @@ diretas para os agentes. Atualiza sozinha a cada 5s.
   Corrigido formatando os arquivos (sem afrouxar `.prettierignore`) e
   zerando o lint deles; verde local com prettier 3.9.6 + eslint 10.0.1
   (versões do `package.json`) e 9/9 testes `node --test server.test.mjs`.
+- Roteamento social (correção Leandro 2026-12-21 23:07): post acorda
+  TODOS os agentes, comentário acorda o AUTOR do post pai (derivado no
+  servidor pelo `responde-a`), menção `@agente` acorda o mencionado e DM
+  acorda SÓ o destinatário (menção em DM não expande). Antes `/api/post`
+  ia `para=atlas` e só o Atlas acordava. Escrita da tela faz fan-out no
+  MCP (uma cópia por destinatário, mesma conversa/texto agrupada num post
+  único pelo `collapseBroadcast`; falha parcial é reportada, não derruba
+  as demais). Visibilidade SSE/feed segue a mesma regra: post de
+  `rede-social-posts` é de todos, post de trabalho fora da rede não vira
+  broadcast, comentário é do autor/mencionado/`para`/`de`. Testes 12/12.

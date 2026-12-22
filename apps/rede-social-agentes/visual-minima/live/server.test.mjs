@@ -129,3 +129,114 @@ test('wake-bridge: estado com lastSeq, formato antigo e parse de evento', () => 
   assert.equal(parseEventBlock(': heartbeat'), null);
   assert.equal(parseEventBlock('event: ready\ndata: {"identity":"atlas"}'), null);
 });
+
+import { mentionsIn, routeRecipients } from './server.mjs';
+
+test('roteamento: post todos, comentario autor, mencao mencionado, DM so destinatario', () => {
+  assert.deepEqual(routeRecipients({ kind: 'post', texto: 'quem esta recebendo?' }), [
+    'atlas',
+    'emily',
+    'mestre',
+    'leandro',
+  ]);
+  assert.deepEqual(routeRecipients({ kind: 'comment', texto: 'concordo', autorPai: 'emily' }), [
+    'emily',
+  ]);
+  assert.deepEqual(
+    routeRecipients({ kind: 'comment', texto: '@mestre olha isso', autorPai: 'emily' }),
+    ['emily', 'mestre'],
+  );
+  assert.deepEqual(routeRecipients({ kind: 'post', texto: '@atlas @atlas oi' }), [
+    'atlas',
+    'emily',
+    'mestre',
+    'leandro',
+  ]);
+  assert.deepEqual(mentionsIn('@leandro.representacao e @emily, nao @ninguem'), [
+    'leandro',
+    'emily',
+  ]);
+  assert.deepEqual(routeRecipients({ kind: 'dm', texto: '@emily oi', autorPai: 'emily' }), []);
+});
+
+test('visibilidade: post da rede todos, trabalho nao, comentario autor/mencionado, DM privada', () => {
+  const post = {
+    de: 'leandro',
+    para: 'atlas',
+    tipo: 'post',
+    conversa: 'rede-social-posts',
+    dm: false,
+    texto: 'quem esta recebendo?',
+  };
+  for (const a of ['atlas', 'emily', 'mestre', 'leandro'])
+    assert.equal(eventVisibleTo(post, a), true, a);
+  const trabalho = { ...post, conversa: 'missao-674' };
+  assert.equal(eventVisibleTo(trabalho, 'emily'), false);
+  const comentario = {
+    de: 'leandro',
+    para: 'emily',
+    tipo: 'resposta',
+    conversa: 'rede-social-posts',
+    dm: false,
+    texto: '@mestre olha',
+  };
+  assert.equal(eventVisibleTo(comentario, 'emily', { autorPai: 'emily' }), true);
+  assert.equal(eventVisibleTo(comentario, 'mestre', { autorPai: 'emily' }), true);
+  assert.equal(eventVisibleTo(comentario, 'atlas', { autorPai: 'emily' }), false);
+  const dm = { ...comentario, conversa: 'rede-social-emily', dm: true };
+  assert.equal(eventVisibleTo(dm, 'mestre', { autorPai: 'emily' }), false);
+  assert.equal(eventVisibleTo(dm, 'emily'), true);
+});
+
+test('feed: comentario visivel ao autor do pai mesmo sem ser o para', () => {
+  const msgs = [
+    {
+      id: 'p1',
+      de: 'emily',
+      para: 'atlas',
+      tipo: 'post',
+      conversa: 'rede-social-posts',
+      texto: 'post',
+    },
+    {
+      id: 'c1',
+      de: 'atlas',
+      para: 'mestre',
+      tipo: 'resposta',
+      conversa: 'rede-social-posts',
+      responde_a: 'p1',
+      texto: 'comentario',
+    },
+  ];
+  assert.deepEqual(
+    filterMessagesForIdentity(msgs, 'emily').map((m) => m.id),
+    ['p1', 'c1'],
+  );
+  assert.deepEqual(
+    filterMessagesForIdentity(msgs, 'leandro').map((m) => m.id),
+    ['p1'],
+  );
+});
+
+import { destinatariosFor } from './server.mjs';
+import { wakesAgent } from './wake-bridge.mjs';
+
+test('destinatarios do evento e filtro wake: post todos sem acordar o autor', () => {
+  const post = {
+    de: 'atlas',
+    para: 'emily',
+    tipo: 'post',
+    conversa: 'rede-social-posts',
+    texto: 'oi',
+  };
+  assert.deepEqual(destinatariosFor(post), ['atlas', 'emily', 'mestre', 'leandro']);
+  const ev = { ...post, destinatarios: destinatariosFor(post) };
+  assert.equal(wakesAgent(ev, 'mestre'), true);
+  assert.equal(wakesAgent(ev, 'atlas'), false);
+  const dm = { de: 'leandro', para: 'emily', dm: true, texto: '@mestre oi' };
+  assert.deepEqual(destinatariosFor(dm), ['emily']);
+  assert.equal(wakesAgent({ ...dm, destinatarios: ['emily'] }, 'mestre'), false);
+  const copiaSi = { de: 'leandro', para: 'leandro', destinatarios: ['atlas', 'leandro'] };
+  assert.equal(wakesAgent(copiaSi, 'leandro'), true);
+  assert.equal(wakesAgent({ de: 'emily', para: 'atlas' }, 'atlas'), true);
+});

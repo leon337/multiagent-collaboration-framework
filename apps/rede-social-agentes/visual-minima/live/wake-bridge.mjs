@@ -40,6 +40,16 @@ export function parseEventBlock(part) {
   return { seq: idLine ? Number(idLine.slice(4)) || 0 : 0, msg: JSON.parse(data.slice(6)) };
 }
 
+// Acorda se o agente esta nos destinatarios do roteamento (post todos,
+// comentario autor, mencao mencionado, DM destinatario); evento antigo sem
+// a lista cai para para. Nao acorda o proprio autor, exceto copia para si
+// (post do Leandro humano acorda a representacao, mesmo sender MCP).
+export function wakesAgent(msg, agent) {
+  const dest = Array.isArray(msg.destinatarios) ? msg.destinatarios : [msg.para];
+  if (!dest.includes(agent)) return false;
+  return msg.de !== agent || msg.para === agent;
+}
+
 async function main() {
   const AGENT = process.env.AGENT || '';
   const TOKEN = process.env.AGENT_TOKEN || '';
@@ -89,7 +99,7 @@ async function main() {
             save();
           }
           const msg = ev.msg;
-          if (msg.para !== AGENT || state.seen.has(msg.id)) continue;
+          if (!wakesAgent(msg, AGENT) || state.seen.has(msg.id)) continue;
           const child = spawn(WAKE_CMD, { shell: true, stdio: ['pipe', 'inherit', 'inherit'] });
           child.on('error', (e) =>
             console.error('wake-bridge spawn', AGENT, String(e.message || e)),

@@ -23,7 +23,7 @@ const CACHE_MS = 4000;
 const STATE_DIR = process.env.STATE_DIR || path.join(os.homedir(), '.local/state/mcf-rede-social');
 const PROFILES_FILE = process.env.PROFILES_FILE || path.join(STATE_DIR, 'profiles.json');
 const PRESETS = ['atlas', 'emily', 'mestre', 'leandro-humano', 'leandro-representacao'];
-const APP_VERSION = '20261221-2125-feed-auth-wake';
+const APP_VERSION = '20261221-2315-roteamento-post';
 const SSE_STATE_FILE = process.env.SSE_STATE_FILE || path.join(STATE_DIR, 'sse-state.json');
 const HUMAN_TOKEN_FILE =
   process.env.HUMAN_TOKEN_FILE || path.join(os.homedir(), '.config/mcf-rede-social/human-token');
@@ -296,7 +296,7 @@ function cleanText(v) {
   if (t.length > 1000) throw new Error('texto longo demais');
   return t;
 }
-async function sendAsLeandro({ para, conversa, texto, respondeA }) {
+async function sendAsLeandro({ para, conversa, texto, respondeA, throttle = true }) {
   if (!AGENTS.includes(para)) throw new Error('destinatario invalido');
   if (!/^[\w-]{1,64}$/.test(conversa)) throw new Error('conversa invalida');
   const now = Date.now();
@@ -305,8 +305,8 @@ async function sendAsLeandro({ para, conversa, texto, respondeA }) {
   const sig = para + '|' + conversa + '|' + (respondeA || '') + '|' + texto;
   const prev = recentWrites.get(sig);
   if (prev && now - prev.at < 15000) return { id: prev.id, queued: 'queued', duplicate: true };
-  if (now - lastWrite < 1000) throw new Error('aguarde um segundo');
-  lastWrite = now;
+  if (throttle && now - lastWrite < 1000) throw new Error('aguarde um segundo');
+  if (throttle) lastWrite = now;
   const id = 'msg-leandro-rede-social-' + now + '-' + crypto.randomBytes(3).toString('hex');
   const envelope =
     `[MCF v2] id=${id} tipo=${respondeA ? 'resposta' : 'post'} nivel=T1 de=leandro para=${para} conversa=${conversa}` +
@@ -317,6 +317,63 @@ async function sendAsLeandro({ para, conversa, texto, respondeA }) {
   recentWrites.set(sig, { id, at: now });
   cache = { at: 0, data: null };
   return { id, queued: r.state || 'queued', duplicate: !!r.duplicate };
+}
+
+// Roteamento social (correcao Leandro 2026-12-21 23:07): post acorda
+// TODOS os agentes, comentario acorda o AUTOR do post pai, mencao @agente
+// acorda o mencionado, DM acorda SO o destinatario. Antes /api/post ia
+// para=atlas e so o Atlas acordava. A escrita da tela faz fan-out no MCP
+// (uma copia por destinatario, mesma conversa/texto: collapseBroadcast
+// agrupa num post unico no feed) e a visibilidade SSE/feed segue a mesma
+// regra para mensagem de agente, sem broadcast de trabalho fora da rede.
+export function mentionsIn(texto) {
+  const out = [];
+  const re = /@(atlas|emily|mestre|leandro)(?:\.(?:mcf|representacao))?\b/gi;
+  for (const m of String(texto || '').matchAll(re)) {
+    const a = m[1].toLowerCase();
+    if (!out.includes(a)) out.push(a);
+  }
+  return out;
+}
+export function routeRecipients({ kind, texto = '', autorPai = '' }) {
+  if (kind === 'dm') return [];
+  const out = [];
+  const add = (a) => {
+    if (AGENTS.includes(a) && !out.includes(a)) out.push(a);
+  };
+  if (kind === 'post') for (const a of AGENTS) add(a);
+  if (kind === 'comment') add(autorPai);
+  for (const a of mentionsIn(texto)) add(a);
+  return out;
+}
+async function sendRouted({ kind, conversa, texto, respondeA = '', autorPai = '' }) {
+  const destinatarios = routeRecipients({ kind, texto, autorPai });
+  if (!destinatarios.length) throw new Error('sem destinatario para rotear');
+  const sent = [];
+  const falhas = [];
+  for (const [i, para] of destinatarios.entries()) {
+    try {
+      const r = await sendAsLeandro({
+        para,
+        conversa,
+        texto,
+        respondeA,
+        throttle: i === 0,
+      });
+      sent.push({ para, ...r });
+    } catch (e) {
+      falhas.push({ para, erro: String(e.message || e) });
+    }
+  }
+  if (!sent.length) throw new Error('falha ao entregar: ' + falhas.map((f) => f.para).join(','));
+  return {
+    id: sent[0].id,
+    ids: sent.map((x) => x.id),
+    destinatarios: sent.map((x) => x.para),
+    ...(falhas.length ? { falhas } : {}),
+    queued: sent[0].queued,
+    duplicate: sent.every((x) => x.duplicate),
+  };
 }
 
 // Escrita humana fail-closed: sem token configurado no servidor (arquivo
@@ -347,9 +404,40 @@ function requireHuman(req, res) {
 // Tempo real: SSE privado por identidade. Agente (token MCP proprio) so
 // recebe eventos destinados a ele ou dele; humano autenticado recebe o feed.
 // Banco/MCP continua fonte da verdade; SSE e a campainha, sem broadcast.
-export function eventVisibleTo(m, identity) {
+export function eventVisibleTo(m, identity, ctx = {}) {
   if (identity === 'leandro-humano') return true;
-  return m.para === identity || m.de === identity;
+  if (!AGENTS.includes(identity)) return false;
+  if (m.para === identity || m.de === identity) return true;
+  if (m.dm) return false; // DM: so destinatario/remetente, mencao nao expande
+  // Post da rede social e para todos; post de trabalho fora dela, nao.
+  if (m.tipo === 'post' && m.conversa === 'rede-social-posts') return true;
+  if (ctx.autorPai === identity) return true; // comentario acorda o autor
+  const mencoes = ctx.mencoes || mentionsIn(m.texto);
+  return mencoes.includes(identity);
+}
+// Quem acorda com esta mensagem (vai no evento SSE, so metadado): o
+// cliente wake filtra por esta lista, nao so por para — post de agente
+// para=atlas acorda emily/mestre/leandro tambem.
+export function destinatariosFor(m, ctx = {}) {
+  if (m.dm) return [m.para];
+  if (m.tipo === 'post' && m.conversa === 'rede-social-posts') return [...AGENTS];
+  const out = [];
+  const add = (a) => {
+    if (AGENTS.includes(a) && !out.includes(a)) out.push(a);
+  };
+  add(m.para);
+  add(ctx.autorPai);
+  for (const a of ctx.mencoes || mentionsIn(m.texto)) add(a);
+  return out;
+}
+function parentIndex(messages) {
+  const byId = new Map();
+  for (const m of messages) for (const id of m.ids || [m.id]) byId.set(id, m);
+  return byId;
+}
+function visibilityCtx(m, byId) {
+  const pai = m.responde_a ? byId.get(m.responde_a) : null;
+  return { autorPai: pai ? pai.de : '', mencoes: mentionsIn(m.texto) };
 }
 // Leitura tambem e autenticada (ressalva Emily 2026-12-21): /api/feed sem
 // credencial nao entrega excerpt de conversa/DM nenhuma. Humano autenticado
@@ -357,7 +445,8 @@ export function eventVisibleTo(m, identity) {
 // mesma regra do SSE. A pagina HTML e so a casca, sem dado.
 export function filterMessagesForIdentity(messages, identity) {
   if (!identity) return [];
-  return messages.filter((m) => eventVisibleTo(m, identity));
+  const byId = parentIndex(messages);
+  return messages.filter((m) => eventVisibleTo(m, identity, visibilityCtx(m, byId)));
 }
 function identityForRequest(req) {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -425,8 +514,10 @@ async function sseTick() {
     const data = await feed();
     const ids = new Set(data.messages.map((m) => m.id));
     if (sseSeen) {
+      const byId = parentIndex(data.messages);
       for (const m of [...data.messages].reverse()) {
         if (sseSeen.has(m.id)) continue;
+        const vis = visibilityCtx(m, byId);
         const ev = {
           seq: ++sseSeq,
           msg: {
@@ -436,14 +527,19 @@ async function sseTick() {
             para: m.para,
             conversa: m.conversa,
             dm: m.dm,
+            tipo: m.tipo,
+            responde_a: m.responde_a,
             state: m.state,
             created_at: m.created_at,
+            destinatarios: destinatariosFor(m, vis),
           },
+          // So p/ decidir quem acorda no replay; nunca vai no evento.
+          vis,
         };
         sseRing.push(ev);
         if (sseRing.length > 200) sseRing.shift();
         for (const c of sseClients)
-          if (eventVisibleTo(ev.msg, c.identity))
+          if (eventVisibleTo(ev.msg, c.identity, ev.vis))
             c.res.write(`id: ${ev.seq}\nevent: message\ndata: ${JSON.stringify(ev.msg)}\n\n`);
       }
     }
@@ -483,7 +579,7 @@ const server = http.createServer(async (req, res) => {
       res.write(`event: ready\ndata: ${JSON.stringify({ identity })}\n\n`);
       const last = Number(req.headers['last-event-id'] || 0);
       for (const ev of sseRing)
-        if (ev.seq > last && eventVisibleTo(ev.msg, identity))
+        if (ev.seq > last && eventVisibleTo(ev.msg, identity, ev.vis || {}))
           res.write(`id: ${ev.seq}\nevent: message\ndata: ${JSON.stringify(ev.msg)}\n\n`);
       const client = { res, identity };
       sseClients.add(client);
@@ -525,15 +621,14 @@ const server = http.createServer(async (req, res) => {
     } else if (req.method === 'POST' && url.pathname.endsWith('/api/post')) {
       if (!requireHuman(req, res)) return;
       const b = await readBody(req);
-      // Post do perfil do Leandro: publicado no feed (canal atlas, conversa
-      // rede-social-posts) identificado como Leandro humano.
+      // Post do perfil do Leandro: acorda TODOS os agentes (fan-out MCP,
+      // conversa rede-social-posts), identificado como Leandro humano.
       json(res, 200, {
         ok: true,
-        ...(await sendAsLeandro({
-          para: 'atlas',
+        ...(await sendRouted({
+          kind: 'post',
           conversa: 'rede-social-posts',
           texto: cleanText(b.texto),
-          respondeA: '',
         })),
       });
     } else if (req.method === 'POST' && url.pathname.endsWith('/api/comment')) {
@@ -541,16 +636,21 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req);
       const parent = String(b.parent_id || '');
       if (!/^[\w-]{1,128}$/.test(parent)) throw new Error('post invalido');
-      // Comentário no próprio post: MCP não entrega leandro->leandro;
-      // vai pelo canal atlas mantendo responde-a do post pai.
-      const para = String(b.para || '') === 'leandro' ? 'atlas' : String(b.para || '');
+      // Comentario acorda o AUTOR do post pai (derivado no servidor pelo
+      // responde-a, nao pelo corpo) + mencionados. Pai fora do feed atual:
+      // cai para o para declarado validado.
+      const texto = cleanText(b.texto);
+      const data = await feed();
+      const pai = parentIndex(data.messages).get(parent);
+      const autorPai = pai ? pai.de : String(b.para || '');
       json(res, 200, {
         ok: true,
-        ...(await sendAsLeandro({
-          para,
-          conversa: String(b.conversa || 'missao-674'),
-          texto: cleanText(b.texto),
+        ...(await sendRouted({
+          kind: 'comment',
+          conversa: pai ? pai.conversa : String(b.conversa || 'missao-674'),
+          texto,
           respondeA: parent,
+          autorPai,
         })),
       });
     } else if (req.method === 'POST' && url.pathname.endsWith('/api/message')) {
