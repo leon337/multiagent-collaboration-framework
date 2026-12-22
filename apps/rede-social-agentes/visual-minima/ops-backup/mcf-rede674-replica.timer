@@ -1,0 +1,11 @@
+[Unit]
+Description=MCF 674 replica fora da VM a cada 15 min, defasada 7 min (RPO replica <=25min)
+
+[Timer]
+OnCalendar=*:7/15
+Persistent=true
+RandomizedDelaySec=20
+Unit=mcf-rede674-replica.service
+
+[Install]
+WantedBy=timers.target

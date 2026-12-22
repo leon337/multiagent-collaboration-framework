@@ -1,0 +1,8 @@
+[Unit]
+Description=MCF 674 backup agendado rede social + MCP inbox (SQLite online)
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/mcf-backup/backup-rede674.py
+MemoryMax=128M

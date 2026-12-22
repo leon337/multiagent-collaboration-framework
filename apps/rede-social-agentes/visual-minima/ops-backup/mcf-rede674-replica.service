@@ -1,0 +1,7 @@
+[Unit]
+Description=MCF 674 replica do backup agendado VM OCI -> leo-N43SM
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh %h/backups-rede674/replicate-rede674.sh

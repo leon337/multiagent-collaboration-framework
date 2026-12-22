@@ -1,0 +1,11 @@
+[Unit]
+Description=MCF 674 backup a cada 15 minutos (RPO VM <=15min)
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+RandomizedDelaySec=20
+Unit=mcf-rede674-backup.service
+
+[Install]
+WantedBy=timers.target
