@@ -80,14 +80,14 @@ Fonte: arquivos deste diretório no head aprovado pela Emily
 
 ### Hashes instalados × head aprovado (sha256, conferidos 2026-12-22)
 
-| Arquivo | Instalado em | sha256 |
-|---|---|---|
-| `backup-rede674.py` | VM `/home/opc/mcf-backup/` | `52f4663b3f3f23caa67796f3786e9dbbada5fdb0d062e542e74e202ecde475b9` |
-| `mcf-rede674-backup.service` | VM `~/.config/systemd/user/` | `be476c4fd3c0f97bc1c0353f86e293132f342dbac8f5f51fd01f37ffcf7cffd9` |
-| `mcf-rede674-backup.timer` | VM `~/.config/systemd/user/` | `2a3d87aac3024ef9a248eb95b52162d86e7c80cd8c202ae47890b40d830e139a` |
-| `replicate-rede674.sh` | leo `/home/leo/backups-rede674/` | `9e3e1262191b356b3d803e5ea98be5fd39ed7291a5dbedc06e6df14c4b79a2d6` |
-| `mcf-rede674-replica.service` | leo `~/.config/systemd/user/` | `a9a446f20b718483dda2b80e9359ab1a77985dd8dcb6274f25549e9c25043489` |
-| `mcf-rede674-replica.timer` | leo `~/.config/systemd/user/` | `498d95a0ee18519a9d95ddf058841f97f9e29b150a42f3ff76e33987e9656c2e` |
+| Arquivo                       | Instalado em                     | sha256                                                             |
+| ----------------------------- | -------------------------------- | ------------------------------------------------------------------ |
+| `backup-rede674.py`           | VM `/home/opc/mcf-backup/`       | `52f4663b3f3f23caa67796f3786e9dbbada5fdb0d062e542e74e202ecde475b9` |
+| `mcf-rede674-backup.service`  | VM `~/.config/systemd/user/`     | `be476c4fd3c0f97bc1c0353f86e293132f342dbac8f5f51fd01f37ffcf7cffd9` |
+| `mcf-rede674-backup.timer`    | VM `~/.config/systemd/user/`     | `2a3d87aac3024ef9a248eb95b52162d86e7c80cd8c202ae47890b40d830e139a` |
+| `replicate-rede674.sh`        | leo `/home/leo/backups-rede674/` | `9e3e1262191b356b3d803e5ea98be5fd39ed7291a5dbedc06e6df14c4b79a2d6` |
+| `mcf-rede674-replica.service` | leo `~/.config/systemd/user/`    | `a9a446f20b718483dda2b80e9359ab1a77985dd8dcb6274f25549e9c25043489` |
+| `mcf-rede674-replica.timer`   | leo `~/.config/systemd/user/`    | `498d95a0ee18519a9d95ddf058841f97f9e29b150a42f3ff76e33987e9656c2e` |
 
 Os seis hashes instalados são idênticos aos dos arquivos no head
 aprovado `6e20b3b` (verificação via API do GitHub no head e
