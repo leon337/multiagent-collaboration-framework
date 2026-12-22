@@ -605,7 +605,8 @@ export function verifyResetRecord(record, token, now = Date.now()) {
     return false;
   }
 }
-const hasControl = (v) => /[\u0000-\u001f\u007f]/.test(String(v));
+const hasControl = (v) =>
+  [...String(v)].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127);
 export function parseResetConfig(raw) {
   try {
     const c = typeof raw === 'string' ? JSON.parse(raw) : raw;
