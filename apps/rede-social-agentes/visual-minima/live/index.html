@@ -1126,7 +1126,20 @@
         ],
       };
       const ORDER = ['leandro-humano', 'atlas', 'emily', 'mestre', 'leandro-representacao'];
-      const APP_VERSION = '20261221-2315-roteamento-post';
+      const APP_VERSION = '20261221-2355-comentario-post-dm';
+      // Token humano persistente SOMENTE neste perfil dedicado do atalho
+      // (localStorage da origem tailnet); migra o token antigo da aba.
+      // Risco XSS residual registrado no README; perfil nao e de uso geral.
+      function humanToken() {
+        try {
+          const t = localStorage.getItem('mcf-human-token') || sessionStorage.getItem('mcf-human-token') || '';
+          if (t) localStorage.setItem('mcf-human-token', t);
+          return t;
+        } catch (e) { return ''; }
+      }
+      function saveHumanToken(t) {
+        try { localStorage.setItem('mcf-human-token', t); } catch (e) {}
+      }
       const authorOf = (m) => m.autor || m.de;
       const agent = (k) =>
         AG[k] || [k, k, 'agente', '#737373', 'linear-gradient(145deg,#262626,#525252)'];
@@ -1199,16 +1212,16 @@
         setTimeout(() => t.remove(), 3200);
       }
       async function apiPost(path, body) {
-        const tok = sessionStorage.getItem('mcf-human-token') || '';
+        const tok = humanToken();
         let r = await fetch(path, {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-mcf-human-token': tok },
           body: JSON.stringify(body),
         });
         if (r.status === 401) {
-          const novo = prompt('Token de escrita do Leandro humano (fica so nesta aba):');
+          const novo = prompt('Token de escrita do Leandro humano (fica salvo neste perfil dedicado):');
           if (novo) {
-            sessionStorage.setItem('mcf-human-token', novo.trim());
+            saveHumanToken(novo.trim());
             r = await fetch(path, {
               method: 'POST',
               headers: { 'content-type': 'application/json', 'x-mcf-human-token': novo.trim() },
@@ -1333,7 +1346,11 @@
         const nb = document.getElementById('nav-dm');
         nb.querySelector('.navbadge')?.remove();
         const unread = data.messages.filter(
-          (m) => m.dm && m.state === 'queued' && authorOf(m) !== 'leandro-humano',
+          (m) =>
+            m.dm &&
+            m.dm_pair !== false &&
+            m.state === 'queued' &&
+            authorOf(m) !== 'leandro-humano',
         ).length;
         if (unread) nb.append(el('span', 'navbadge', String(unread)));
         document.getElementById('nav-home').classList.toggle('active', view === 'feed');
@@ -1584,9 +1601,17 @@
           el(
             'div',
             'meta',
-            m.ack
+            (m.ack
               ? '✓ ' + m.ack + ' por ' + agent(m.ack_by)[0] + ' · ' + ts(m.ack_at)
-              : 'aguardando ack do destinatário',
+              : 'aguardando ack do destinatário') +
+              (Array.isArray(m.aguardando_resposta)
+                ? ' · responderam: ' +
+                  ((m.responderam || []).map((a) => agent(a)[0]).join(', ') || 'ninguém') +
+                  (m.aguardando_resposta.length
+                    ? ' · aguardando: ' +
+                      m.aguardando_resposta.map((a) => agent(a)[0]).join(', ')
+                    : ' · todos responderam')
+                : ''),
           ),
         );
         if (comments.length && !openComments.has(m.id)) {
@@ -1870,8 +1895,17 @@
       }
       const DM_AGENTS = ['atlas', 'emily', 'mestre', 'leandro'];
       function dmMsgs(k) {
+        // DM e SO conversa Leandro humano <-> agente: coordenacao tecnica
+        // entre agentes numa conversa rede-social-<agente> nao vaza aqui.
         return data.messages
-          .filter((m) => m.dm && m.conversa === 'rede-social-' + k)
+          .filter(
+            (m) =>
+              m.dm &&
+              m.conversa === 'rede-social-' + k &&
+              m.dm_pair !== false &&
+              ((authorOf(m) === 'leandro-humano' && m.para === k) ||
+                (m.de === k && m.para === 'leandro')),
+          )
           .sort((a, b) => a.created_at - b.created_at);
       }
       function renderDMRows() {
@@ -2167,19 +2201,19 @@
       let feedAuthPrompted = false;
       async function poll(force) {
         try {
-          // Feed exige credencial (leitura autenticada): token humano fica so
-          // nesta aba (sessionStorage; risco XSS residual registrado no README).
-          let tok = sessionStorage.getItem('mcf-human-token') || '';
+          // Feed exige credencial (leitura autenticada): token humano persistente
+          // no perfil dedicado do atalho (localStorage; ver humanToken).
+          let tok = humanToken();
           let r = await fetch('./api/feed', {
             cache: 'no-store',
             headers: { 'x-mcf-human-token': tok },
           });
           if (r.status === 401 && !feedAuthPrompted) {
             feedAuthPrompted = true;
-            const novo = prompt('Token do Leandro humano para ler e escrever (fica so nesta aba):');
+            const novo = prompt('Token do Leandro humano para ler e escrever (fica salvo neste perfil dedicado):');
             if (novo) {
               tok = novo.trim();
-              sessionStorage.setItem('mcf-human-token', tok);
+              saveHumanToken(tok);
               r = await fetch('./api/feed', {
                 cache: 'no-store',
                 headers: { 'x-mcf-human-token': tok },
@@ -2237,7 +2271,7 @@
       setInterval(poll, 5000);
       (async () => {
         // tempo real: SSE autenticado; sem token, polling continua
-        const tok = sessionStorage.getItem('mcf-human-token') || '';
+        const tok = humanToken();
         if (!tok) return;
         try {
           const r = await fetch('./api/events', { headers: { 'x-mcf-human-token': tok } });
