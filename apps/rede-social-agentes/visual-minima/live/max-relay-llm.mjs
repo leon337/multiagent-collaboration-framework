@@ -15,6 +15,7 @@ import path from 'node:path';
 import process from 'node:process';
 import console from 'node:console';
 import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
 
 const EVENTS =
   process.env.EVENTS_URL ||
@@ -30,9 +31,12 @@ const LOG =
   path.join(os.homedir(), '.local/state/mcf-rede-social/max-relay-llm.log');
 const OPENCLAW = process.env.OPENCLAW_BIN || path.join(os.homedir(), '.local/bin/openclaw');
 const COCKPIT = process.env.COCKPIT_DIR || '/home/leo/Aplicativos/mcf-dual-browser-cockpit';
-// Sender Max: envelope de=max sender=max; --from so quando o cockpit tiver o
-// sender Max registrado (MAX_FROM=1), senao o mcf-msg rejeita fail-closed.
-const MAX_FROM = process.env.MAX_FROM === '1';
+// Sender Max derivado de credencial (Emily 2026-12-22): o wake e assinado
+// HMAC-SHA256 com a credencial propria do relay (mesma identidade max-relay
+// do servidor, arquivo 600) e o cockpit verifica a assinatura antes de
+// entregar; sem credencial, fail-closed, nenhum wake sai. --from Max e
+// padrao, sem env opcional. Sender forjado (sig invalida/ausente) e barrado
+// na verificacao (verifyWakeSig), provado em teste positivo/negativo.
 export const PANES = { emily: 'pane-a5648a4c98', mestre: 'pane-3f26ea1186' };
 const DRY = process.argv.includes('--dry-run');
 
@@ -114,7 +118,10 @@ export function validateDecision(decision, msg, expected) {
   }
   const faltando = expected.filter((a) => !uniq.includes(a));
   if (faltando.length)
-    return { ok: false, motivo: `omitiu destinatario da regra: ${faltando.join(',')}` };
+    return {
+      ok: false,
+      motivo: `omitiu destinatario da regra: ${faltando.join(',')}`,
+    };
   return { ok: true, acordar: uniq };
 }
 export function parseDecision(text) {
@@ -128,11 +135,31 @@ export function parseDecision(text) {
   }
   return null;
 }
-function wakeText(agent, msg) {
+export function wakeCanonical(agent, msg) {
+  const copy = copyIdFor(agent, msg);
+  return `max-llm-wake-${copy}-${agent}|max|${agent}|${msg.conversa}|${copy}`;
+}
+export function signWake(agent, msg, credential) {
+  if (!credential) return null;
+  return crypto.createHmac('sha256', credential).update(wakeCanonical(agent, msg)).digest('hex');
+}
+export function verifyWakeSig(agent, msg, credential, sig) {
+  const expected = signWake(agent, msg, credential);
+  if (!expected || typeof sig !== 'string' || sig.length !== expected.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig));
+}
+function relayCredential() {
+  try {
+    return fs.readFileSync(TOKEN_FILE, 'utf8').trim() || null;
+  } catch {
+    return null;
+  }
+}
+function wakeText(agent, msg, sig) {
   const copy = copyIdFor(agent, msg);
   return (
     `[MCF v2] id=max-llm-wake-${copy}-${agent} tipo=wake nivel=T1 de=max para=${agent} ` +
-    `conversa=${msg.conversa} responde-a=${copy} sender=max\n` +
+    `conversa=${msg.conversa} responde-a=${copy} sender=max sig=${sig}\n` +
     `Wake do Max (relay LLM da rede social #674, decisao validada deterministicamente): ` +
     `mensagem ${copy} tipo=${msg.tipo || '?'} conversa=${msg.conversa} de=${msg.de}. ` +
     `Le no teu MCP Inbox com tua credencial, ack accepted/completed e responde no canal ` +
@@ -165,8 +192,10 @@ function runOpenClaw(item) {
       OPENCLAW,
       [
         'agent',
+        '--agent',
+        'max-relay',
         '--session-key',
-        'agent:main:mcf-relay-674',
+        'agent:max-relay:mcf-relay-674',
         '--message-file',
         pf,
         '--json',
@@ -220,9 +249,24 @@ function executeWake(agent, msg) {
       log('DRY wake', agent, msg.id);
       return resolve(true);
     }
-    const args = ['tools/mcf-msg.mjs', 'send', PANES[agent], wakeText(agent, msg)];
-    if (MAX_FROM) args.push('--from', 'Max');
-    const child = spawn('node', args, { cwd: COCKPIT, stdio: ['ignore', 'pipe', 'pipe'] });
+    const credential = relayCredential();
+    const sig = signWake(agent, msg, credential);
+    if (!sig) {
+      log('wake BARRADO sem credencial do relay (fail-closed)', agent, msg.id);
+      return resolve(false);
+    }
+    const args = [
+      'tools/mcf-msg.mjs',
+      'send',
+      PANES[agent],
+      wakeText(agent, msg, sig),
+      '--from',
+      'Max',
+    ];
+    const child = spawn('node', args, {
+      cwd: COCKPIT,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
     let out = '',
       err = '';
     const killer = setTimeout(() => child.kill('SIGTERM'), 60000);
@@ -350,7 +394,9 @@ function main() {
   if (!token) throw new Error('relay-token vazio');
   const cfg = path.join(path.dirname(STATE), 'max-relay-curl.conf');
   fs.mkdirSync(path.dirname(STATE), { recursive: true });
-  fs.writeFileSync(cfg, `header = "Authorization: Bearer ${token}"\n`, { mode: 0o600 });
+  fs.writeFileSync(cfg, `header = "Authorization: Bearer ${token}"\n`, {
+    mode: 0o600,
+  });
   const args = ['-sN', '--max-time', '3600', '--socks5-hostname', SOCKS, '-K', cfg];
   if (state.lastSeq > 0) args.push('-H', `Last-Event-ID: ${state.lastSeq}`);
   args.push(EVENTS);
