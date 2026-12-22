@@ -23,7 +23,7 @@ const CACHE_MS = 4000;
 const STATE_DIR = process.env.STATE_DIR || path.join(os.homedir(), '.local/state/mcf-rede-social');
 const PROFILES_FILE = process.env.PROFILES_FILE || path.join(STATE_DIR, 'profiles.json');
 const PRESETS = ['atlas', 'emily', 'mestre', 'leandro-humano', 'leandro-representacao'];
-const APP_VERSION = '20261222-0045-validador-sessao';
+const APP_VERSION = '20261222-0145-missoes-notificacoes';
 // Max (OpenClaw) relay deterministico: identidade propria, so metadados SSE
 // (id/de/para/conversa/tipo/destinatarios, sem texto), feed negado. Ele
 // acorda o painel do destinatario; conteudo e ack seguem no MCP Inbox.
@@ -259,6 +259,50 @@ export function collapseBroadcast(messages) {
     delete g._max;
   }
   return groups;
+}
+
+// Aba Missoes real: projecao das conversas missao-* do MCP Inbox (nao lista
+// fixa). Cada missao: total, pendentes, agentes, ultima atividade e link da
+// issue quando a conversa nomeia o numero.
+export function missionsFrom(messages) {
+  const by = new Map();
+  for (const m of messages) {
+    const hit = /^missao-(\d+)$/.exec(m.conversa || '');
+    if (!hit) continue;
+    const id = hit[1];
+    const cur = by.get(id) || {
+      id, conversa: m.conversa, total: 0, pendentes: 0, agentes: [],
+      ultima_atividade: 0, ultimo_texto: '', ultimo_de: '',
+      url: 'https://github.com/leon337/multiagent-collaboration-framework/issues/' + id,
+    };
+    cur.total++;
+    if (['queued','accepted','delivered_unacked','working','input_required'].includes(m.state)) cur.pendentes++;
+    for (const a of [m.de, m.para]) if (a && !cur.agentes.includes(a)) cur.agentes.push(a);
+    if ((m.created_at||0) >= cur.ultima_atividade) {
+      cur.ultima_atividade = m.created_at||0; cur.ultimo_texto = String(m.texto||'').slice(0,200); cur.ultimo_de = m.de||'';
+    }
+    by.set(id, cur);
+  }
+  return [...by.values()].sort((a,b)=>b.ultima_atividade-a.ultima_atividade);
+}
+// Notificacoes: mencao ao dono da identidade e gate/decisao pendente
+// (input_required ou texto pedindo gate/autorizacao/aprovacao ainda nao
+// concluido). DM de outro agente nao vira notificacao de mencao.
+export function notificationsFor(messages, identity) {
+  const alvo = identity === 'leandro-humano' ? 'leandro' : identity;
+  if (!AGENTS.includes(alvo)) return [];
+  const out = [];
+  for (const m of messages) {
+    if (m.de === alvo) continue;
+    const mencao = mentionsIn(m.texto).includes(alvo);
+    const gate = m.state === 'input_required' ||
+      (['queued','accepted'].includes(m.state) && /\b(gate|autoriza\w*|aprova\w*|decis\w+)\b/i.test(m.texto||''));
+    if (!mencao && !gate) continue;
+    out.push({ id: m.id, tipo: mencao ? 'mencao' : 'gate', de: m.de, para: m.para,
+      conversa: m.conversa, state: m.state, created_at: m.created_at,
+      texto: String(m.texto||'').slice(0,200) });
+  }
+  return out.sort((a,b)=>(b.created_at||0)-(a.created_at||0)).slice(0,50);
 }
 async function feed() {
   if (Date.now() - cache.at < CACHE_MS && cache.data) return cache.data;
@@ -697,10 +741,13 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       const data = await feed();
+      const messages = filterMessagesForIdentity(data.messages, identity);
       json(res, 200, {
         ...data,
         identity,
-        messages: filterMessagesForIdentity(data.messages, identity),
+        messages,
+        missions: missionsFrom(messages),
+        notifications: notificationsFor(messages, identity),
       });
     } else if (req.method === 'POST' && url.pathname.endsWith('/api/session')) {
       const configured = configuredHumanToken();
