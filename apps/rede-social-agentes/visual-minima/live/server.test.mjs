@@ -708,6 +708,8 @@ test('reset: link em fragmento, fora de query', async () => {
   await svc.settled();
   assert.ok(state.sent[0].text.includes('/#reset='));
   assert.ok(!state.sent[0].text.includes('/?reset='));
+});
+
 test('paginacao feed: paginas sem sobreposicao, cursor estavel com insercao, teto e fim', async () => {
   const { paginateMessages, FEED_PAGE_MAX } = await import('./server.mjs');
   const msgs = Array.from({ length: 75 }, (_, i) => ({
