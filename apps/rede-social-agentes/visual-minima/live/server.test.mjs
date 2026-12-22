@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { agentForToken, eventVisibleTo, excerpt, humanAuthorized, meta, validateProfile } from './server.mjs';
+import {
+  agentForToken,
+  eventVisibleTo,
+  excerpt,
+  humanAuthorized,
+  meta,
+  validateProfile,
+} from './server.mjs';
 
 test('excerpt redige segredo, email, cpf, telefone e parametro de url', () => {
   const out = excerpt(
@@ -73,4 +80,52 @@ test('SSE por identidade: agente so ve o dele, humano ve o feed', () => {
   assert.equal(eventVisibleTo(m, 'atlas'), false);
   assert.equal(eventVisibleTo(m, 'leandro'), true);
   assert.equal(eventVisibleTo(m, 'leandro-humano'), true);
+});
+
+import { filterMessagesForIdentity, parseSseState } from './server.mjs';
+import { parseEventBlock, parseWakeState, serializeWakeState } from './wake-bridge.mjs';
+
+test('feed autenticado: sem identidade nada, agente so o dele, humano tudo', () => {
+  const msgs = [
+    { id: '1', de: 'emily', para: 'atlas' },
+    { id: '2', de: 'emily', para: 'mestre' },
+    { id: '3', de: 'leandro', para: 'emily' },
+  ];
+  assert.deepEqual(filterMessagesForIdentity(msgs, ''), []);
+  assert.deepEqual(
+    filterMessagesForIdentity(msgs, 'atlas').map((m) => m.id),
+    ['1'],
+  );
+  assert.deepEqual(
+    filterMessagesForIdentity(msgs, 'emily').map((m) => m.id),
+    ['1', '2', '3'],
+  );
+  assert.deepEqual(
+    filterMessagesForIdentity(msgs, 'leandro-humano').map((m) => m.id),
+    ['1', '2', '3'],
+  );
+});
+
+test('estado SSE persiste seq/ring/seen e tolera lixo', () => {
+  const st = parseSseState(
+    JSON.stringify({ seq: 7, ring: [{ seq: 7, msg: { id: 'x' } }], seen: ['x'] }),
+  );
+  assert.equal(st.seq, 7);
+  assert.equal(st.ring.length, 1);
+  assert.deepEqual(st.seen, ['x']);
+  assert.deepEqual(parseSseState('lixo'), { seq: 0, ring: [], seen: null });
+});
+
+test('wake-bridge: estado com lastSeq, formato antigo e parse de evento', () => {
+  const antigo = parseWakeState(JSON.stringify(['a', 'b']));
+  assert.equal(antigo.lastSeq, 0);
+  assert.ok(antigo.seen.has('a'));
+  const novo = parseWakeState(serializeWakeState({ seen: new Set(['a']), lastSeq: 42 }));
+  assert.equal(novo.lastSeq, 42);
+  assert.ok(novo.seen.has('a'));
+  const ev = parseEventBlock('id: 43\nevent: message\ndata: {"id":"m1","para":"atlas"}');
+  assert.equal(ev.seq, 43);
+  assert.equal(ev.msg.id, 'm1');
+  assert.equal(parseEventBlock(': heartbeat'), null);
+  assert.equal(parseEventBlock('event: ready\ndata: {"identity":"atlas"}'), null);
 });
