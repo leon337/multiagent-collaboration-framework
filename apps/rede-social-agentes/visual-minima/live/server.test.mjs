@@ -709,3 +709,43 @@ test('reset: link em fragmento, fora de query', async () => {
   assert.ok(state.sent[0].text.includes('/#reset='));
   assert.ok(!state.sent[0].text.includes('/?reset='));
 });
+
+test('paginacao feed: paginas sem sobreposicao, cursor estavel com insercao, teto e fim', async () => {
+  const { paginateMessages, FEED_PAGE_MAX } = await import('./server.mjs');
+  const msgs = Array.from({ length: 75 }, (_, i) => ({
+    id: 'm' + String(i).padStart(3, '0'),
+    created_at: 1000000 - Math.floor(i / 3) * 1000, // empates de timestamp
+  }));
+  const p1 = paginateMessages(msgs, { limit: 30 });
+  assert.equal(p1.messages.length, 30);
+  assert.equal(p1.page.total, 75);
+  assert.equal(p1.page.has_more, true);
+  // Post novo entra durante a rolagem: fica antes do cursor, nao duplica.
+  const withNew = [{ id: 'novo', created_at: 2000000 }, ...msgs];
+  const p2 = paginateMessages(withNew, { limit: 30, cursor: p1.page.next_cursor });
+  const p3 = paginateMessages(withNew, { limit: 30, cursor: p2.page.next_cursor });
+  const ids = [...p1.messages, ...p2.messages, ...p3.messages].map((m) => m.id);
+  assert.equal(new Set(ids).size, 75);
+  assert.ok(!ids.includes('novo'));
+  assert.equal(p3.messages.length, 15);
+  assert.equal(p3.page.has_more, false);
+  assert.equal(p3.page.next_cursor, null);
+  // Teto de limit e cursor invalido nomeado.
+  assert.equal(paginateMessages(msgs, { limit: 9999 }).page.limit, FEED_PAGE_MAX);
+  assert.equal(paginateMessages(msgs, {}).messages.length, 30);
+  assert.throws(() => paginateMessages(msgs, { cursor: 'lixo!!' }), /cursor invalido/);
+});
+
+test('cliente infinite scroll: sentinela, estados e dedupe por id', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { URL } = await import('node:url');
+  const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('IntersectionObserver'));
+  assert.ok(html.includes('Carregando mais posts'));
+  assert.ok(html.includes('Fim do feed'));
+  assert.ok(html.includes('Nova tentativa'));
+  assert.ok(html.includes('mergeMessages'));
+  assert.ok(html.includes('renderWindow'));
+  assert.ok(!html.includes('offset='));
+  assert.ok(html.includes("'/api/feed?limit='") || html.includes('./api/feed?limit='));
+});
