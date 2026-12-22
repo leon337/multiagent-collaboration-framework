@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseDecision, validateDecision, wakeTargets } from './max-relay-llm.mjs';
+import {
+  parseDecision,
+  signWake,
+  validateDecision,
+  verifyWakeSig,
+  wakeTargets,
+} from './max-relay-llm.mjs';
 
 const post = {
   id: 'msg-1',
@@ -61,4 +67,25 @@ test('parseDecision extrai JSON final e rejeita texto sem decisao', () => {
     motivo: 'dm',
   });
   assert.equal(parseDecision('sem json aqui'), null);
+});
+
+test('sender Max: assinatura da credencial verifica (positivo)', () => {
+  const sig = signWake('emily', post, 'credencial-relay-teste');
+  assert.equal(typeof sig, 'string');
+  assert.equal(sig.length, 64);
+  assert.equal(verifyWakeSig('emily', post, 'credencial-relay-teste', sig), true);
+});
+
+test('sender Max forjado e barrado (negativo)', () => {
+  const sig = signWake('emily', post, 'credencial-relay-teste');
+  // sig de outro destinatario, outra credencial, sig adulterada, ausente
+  assert.equal(verifyWakeSig('mestre', post, 'credencial-relay-teste', sig), false);
+  assert.equal(verifyWakeSig('emily', post, 'credencial-forjada', sig), false);
+  assert.equal(verifyWakeSig('emily', post, 'credencial-relay-teste', '0'.repeat(64)), false);
+  assert.equal(verifyWakeSig('emily', post, 'credencial-relay-teste', ''), false);
+  assert.equal(verifyWakeSig('emily', post, 'credencial-relay-teste', null), false);
+  // sem credencial nao assina (fail-closed)
+  assert.equal(signWake('emily', post, ''), null);
+  assert.equal(signWake('emily', post, null), null);
+  assert.equal(verifyWakeSig('emily', post, '', sig), false);
 });
