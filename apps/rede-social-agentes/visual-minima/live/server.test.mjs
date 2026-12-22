@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { Buffer } from 'node:buffer';
 import {
   agentForToken,
   annotatePostResponses,
@@ -11,6 +12,12 @@ import {
   hashHumanPassword,
   verifyHumanPassword,
   humanSessionAuthorized,
+  createPasswordResetService,
+  createResetRecord,
+  hashResetToken,
+  parseResetConfig,
+  verifyResetRecord,
+  RESET_TTL_MS,
   meta,
   validateProfile,
 } from './server.mjs';
@@ -490,4 +497,111 @@ test('tela pede senha mascarada, sem prompt em texto claro', async () => {
   assert.ok(html.includes("input.type = 'password'"));
   assert.ok(html.includes("autocomplete = 'current-password'"));
   assert.ok(!/(^|[^.\w])prompt\(/.test(html.replace(/\/\/.*$/gm, '')));
+});
+
+test('reset: token so hash guardado, expira em 15min, uso unico', () => {
+  const now = 1_000_000;
+  const { token, record } = createResetRecord(now, (n) => Buffer.alloc(n, 7));
+  assert.equal(record.hash, hashResetToken(token));
+  assert.ok(!JSON.stringify(record).includes(token));
+  assert.equal(record.expiresAt, now + RESET_TTL_MS);
+  assert.equal(RESET_TTL_MS, 15 * 60 * 1000);
+  assert.ok(verifyResetRecord(record, token, now + 1000));
+  assert.ok(!verifyResetRecord(record, token, now + RESET_TTL_MS));
+  assert.ok(!verifyResetRecord({ ...record, usedAt: now }, token, now + 1000));
+  assert.ok(!verifyResetRecord(record, 'errado', now + 1000));
+});
+
+test('reset: config invalida nega, valida nao vaza segredo no parse', () => {
+  assert.equal(parseResetConfig('{}'), null);
+  assert.equal(parseResetConfig('lixo'), null);
+  const c = parseResetConfig(
+    JSON.stringify({
+      to: 'destino@exemplo.test',
+      from: 'remetente@exemplo.test',
+      publicBaseUrl: 'https://exemplo.test/rede-social/',
+      smtp: { host: 'smtp.exemplo.test', port: 587, user: 'u', pass: 'p' },
+    }),
+  );
+  assert.equal(c.publicBaseUrl, 'https://exemplo.test/rede-social');
+  assert.equal(c.smtp.port, 587);
+});
+
+function fakeReset({ config = true, failMail = false } = {}) {
+  const state = { record: null, hash: '', sent: [] };
+  let clock = 5_000_000;
+  const svc = createPasswordResetService({
+    now: () => clock,
+    loadConfig: () =>
+      config
+        ? parseResetConfig({
+            to: 'destino@exemplo.test',
+            from: 'remetente@exemplo.test',
+            publicBaseUrl: 'https://exemplo.test/rede-social',
+            smtp: { host: 'smtp.exemplo.test', port: 465, secure: true },
+          })
+        : null,
+    readRecord: () => state.record,
+    writeRecord: (r) => {
+      state.record = r;
+    },
+    writePasswordHash: (h) => {
+      state.hash = h;
+    },
+    sendMail: async (cfg, mail) => {
+      if (failMail) throw new Error('smtp fora');
+      state.sent.push(mail);
+    },
+  });
+  return { svc, state, tick: (ms) => (clock += ms) };
+}
+
+test('reset: request generico, e-mail com link, confirm troca e invalida sessao', async () => {
+  const { svc, state } = fakeReset();
+  const oldHash = hashHumanPassword('senha-antiga');
+  const oldCookie = buildSessionCookie(oldHash).split(';')[0];
+  assert.deepEqual(await svc.request('1.2.3.4'), { ok: true });
+  assert.equal(state.sent.length, 1);
+  const link = /reset=([\w-]+)/.exec(state.sent[0].text)[1];
+  assert.ok(state.record.hash && !JSON.stringify(state.record).includes(link));
+  assert.ok(!state.sent[0].subject.includes(link));
+  assert.deepEqual(await svc.confirm('1.2.3.4', 'token-errado', 'nova-senha-1'), { ok: false });
+  assert.deepEqual(await svc.confirm('1.2.3.4', link, 'curta'), { ok: false });
+  assert.deepEqual(await svc.confirm('1.2.3.4', link, 'nova-senha-1'), { ok: true });
+  assert.ok(verifyHumanPassword(state.hash, 'nova-senha-1'));
+  assert.equal(state.record, null);
+  assert.ok(!humanSessionAuthorized(state.hash, oldCookie)); // sessao antiga revogada
+  assert.deepEqual(await svc.confirm('1.2.3.4', link, 'outra-senha-1'), { ok: false }); // uso unico
+});
+
+test('reset: sem config e com falha SMTP resposta generica sem token orfao', async () => {
+  const a = fakeReset({ config: false });
+  assert.deepEqual(await a.svc.request('1.1.1.1'), { ok: true });
+  assert.equal(a.state.record, null);
+  assert.equal(a.state.sent.length, 0);
+  const b = fakeReset({ failMail: true });
+  assert.deepEqual(await b.svc.request('1.1.1.1'), { ok: true });
+  assert.equal(b.state.record, null);
+});
+
+test('reset: rate-limit request por origem e expiracao no confirm', async () => {
+  const { svc, state, tick } = fakeReset();
+  for (let i = 0; i < 3; i++) await svc.request('9.9.9.9');
+  assert.equal(state.sent.length, 3);
+  await svc.request('9.9.9.9'); // 4a na janela: nao envia, resposta igual
+  assert.equal(state.sent.length, 3);
+  const link = /reset=([\w-]+)/.exec(state.sent[2].text)[1];
+  tick(RESET_TTL_MS + 1);
+  assert.deepEqual(await svc.confirm('9.9.9.9', link, 'nova-senha-1'), { ok: false });
+});
+
+test('tela reset: esqueci a senha e link limpa token da URL', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { URL } = await import('node:url');
+  const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('Esqueci a senha'));
+  assert.ok(html.includes('/api/password-reset/request'));
+  assert.ok(html.includes('/api/password-reset/confirm'));
+  assert.ok(html.includes('history.replaceState'));
+  assert.ok(html.includes("autocomplete = 'new-password'"));
 });

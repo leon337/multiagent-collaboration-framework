@@ -23,7 +23,7 @@ const CACHE_MS = 4000;
 const STATE_DIR = process.env.STATE_DIR || path.join(os.homedir(), '.local/state/mcf-rede-social');
 const PROFILES_FILE = process.env.PROFILES_FILE || path.join(STATE_DIR, 'profiles.json');
 const PRESETS = ['atlas', 'emily', 'mestre', 'leandro-humano', 'leandro-representacao'];
-const APP_VERSION = '20261222-senha-humana-674';
+const APP_VERSION = '20261222-reset-email-674';
 // Max (OpenClaw) relay deterministico: identidade propria, so metadados SSE
 // (id/de/para/conversa/tipo/destinatarios, sem texto), feed negado. Ele
 // acorda o painel do destinatario; conteudo e ack seguem no MCP Inbox.
@@ -571,6 +571,228 @@ function requireHuman(req, res) {
   }
   return true;
 }
+// Redefinicao de senha por e-mail (criterio Leandro 2026-12-22, #674):
+// token aleatorio forte de uso unico, expiracao curta, servidor guarda SO
+// o hash sha256 do token em arquivo 600 fora do repo. E-mail de destino e
+// SMTP vivem em config 600 no servidor (nunca repo/chat/publico); sem
+// config, fail-closed com resposta generica. Confirmar grava so hash
+// scrypt da nova senha, invalida o token e as sessoes (novo hash muda o
+// HMAC da sessao).
+export const RESET_TTL_MS = 15 * 60 * 1000;
+const RESET_CONFIG_FILE =
+  process.env.PASSWORD_RESET_CONFIG_FILE ||
+  path.join(os.homedir(), '.config/mcf-rede-social/password-reset.json');
+const RESET_TOKEN_FILE =
+  process.env.PASSWORD_RESET_TOKEN_FILE ||
+  path.join(os.homedir(), '.config/mcf-rede-social/password-reset-token.json');
+export function hashResetToken(token) {
+  return crypto.createHash('sha256').update(String(token)).digest('hex');
+}
+export function createResetRecord(now = Date.now(), random = crypto.randomBytes) {
+  const token = random(32).toString('base64url');
+  return {
+    token,
+    record: { hash: hashResetToken(token), expiresAt: now + RESET_TTL_MS, usedAt: null },
+  };
+}
+export function verifyResetRecord(record, token, now = Date.now()) {
+  try {
+    if (!record || !token || record.usedAt || now >= Number(record.expiresAt)) return false;
+    const a = Buffer.from(String(record.hash || ''));
+    const b = Buffer.from(hashResetToken(token));
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  } catch {
+    return false;
+  }
+}
+export function parseResetConfig(raw) {
+  try {
+    const c = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    const smtp = c?.smtp || {};
+    if (!c?.to || !c?.from || !c?.publicBaseUrl || !smtp.host || !smtp.port) return null;
+    return {
+      to: String(c.to),
+      from: String(c.from),
+      publicBaseUrl: String(c.publicBaseUrl).replace(/\/$/, ''),
+      smtp: {
+        host: String(smtp.host),
+        port: Number(smtp.port),
+        secure: Boolean(smtp.secure),
+        starttls: smtp.starttls !== false,
+        user: smtp.user ? String(smtp.user) : '',
+        pass: smtp.pass ? String(smtp.pass) : '',
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+export function buildResetEmail(config, token) {
+  const link = `${config.publicBaseUrl}/?reset=${encodeURIComponent(token)}`;
+  return {
+    to: config.to,
+    from: config.from,
+    subject: 'Redefinir senha da Rede Social de Agentes',
+    text:
+      'Pedido de redefinicao de senha da Rede Social de Agentes.\n\n' +
+      `Link de uso unico (expira em 15 minutos): ${link}\n\n` +
+      'Se nao foi voce, ignore este e-mail; a senha atual nao muda.\n',
+  };
+}
+function writeFile600(file, content) {
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  const tmp = file + '.tmp';
+  fs.writeFileSync(tmp, content, { mode: 0o600 });
+  fs.renameSync(tmp, file);
+  fs.chmodSync(file, 0o600);
+}
+// Transporte SMTP minimo (sem dependencia): TLS direto ou STARTTLS,
+// AUTH LOGIN quando configurado. Injetavel nos testes via sendMail.
+export async function sendMailSmtp(config, mail) {
+  const net = await import('node:net');
+  const tls = await import('node:tls');
+  const { smtp } = config;
+  let socket = smtp.secure
+    ? tls.connect(smtp.port, smtp.host, { servername: smtp.host })
+    : net.connect(smtp.port, smtp.host);
+  socket.setTimeout(15000);
+  let buffer = '';
+  const lines = [];
+  let waiter = null;
+  const onData = (d) => {
+    buffer += d.toString('utf8');
+    let i;
+    while ((i = buffer.indexOf('\r\n')) >= 0) {
+      lines.push(buffer.slice(0, i));
+      buffer = buffer.slice(i + 2);
+    }
+    if (waiter) waiter();
+  };
+  socket.on('data', onData);
+  const readReply = () =>
+    new Promise((resolve, reject) => {
+      const check = () => {
+        const done = lines.findIndex((l) => /^\d{3} /.test(l));
+        if (done >= 0) {
+          const reply = lines.splice(0, done + 1);
+          waiter = null;
+          resolve(reply);
+        }
+      };
+      waiter = check;
+      socket.once('error', reject);
+      socket.once('timeout', () => reject(new Error('smtp timeout')));
+      check();
+    });
+  const cmd = async (line, ok = /^[23]/) => {
+    socket.write(line + '\r\n');
+    const reply = await readReply();
+    if (!ok.test(reply[reply.length - 1])) throw new Error('smtp recusou comando');
+    return reply;
+  };
+  try {
+    await readReply();
+    let ehlo = await cmd('EHLO mcf-rede-social');
+    if (!smtp.secure && smtp.starttls && ehlo.some((l) => /STARTTLS/i.test(l))) {
+      await cmd('STARTTLS');
+      socket.removeListener('data', onData);
+      socket = tls.connect({ socket, servername: smtp.host });
+      socket.on('data', onData);
+      await new Promise((resolve, reject) => {
+        socket.once('secureConnect', resolve);
+        socket.once('error', reject);
+      });
+      ehlo = await cmd('EHLO mcf-rede-social');
+    }
+    if (smtp.user) {
+      await cmd('AUTH LOGIN', /^334/);
+      await cmd(Buffer.from(smtp.user).toString('base64'), /^334/);
+      await cmd(Buffer.from(smtp.pass).toString('base64'));
+    }
+    await cmd(`MAIL FROM:<${mail.from}>`);
+    await cmd(`RCPT TO:<${mail.to}>`);
+    await cmd('DATA', /^354/);
+    const body = [
+      `From: ${mail.from}`,
+      `To: ${mail.to}`,
+      `Subject: ${mail.subject}`,
+      'Content-Type: text/plain; charset=utf-8',
+      '',
+      mail.text.replace(/\r?\n/g, '\r\n').replace(/^\./gm, '..'),
+      '.',
+    ].join('\r\n');
+    await cmd(body);
+    await cmd('QUIT').catch(() => {});
+  } finally {
+    socket.destroy();
+  }
+}
+export function createPasswordResetService(deps) {
+  const now = deps.now || Date.now;
+  const requestOrigin = createAttemptLimiter({ max: 3, windowMs: 15 * 60 * 1000 });
+  const requestGlobal = createAttemptLimiter({ max: 10, windowMs: 60 * 60 * 1000 });
+  const confirmOrigin = createAttemptLimiter({ max: 5, windowMs: 5 * 60 * 1000 });
+  const confirmGlobal = createAttemptLimiter({ max: 20, windowMs: 15 * 60 * 1000 });
+  return {
+    // Resposta sempre generica: nao revela config, e-mail nem rate-limit.
+    async request(origin) {
+      const generic = { ok: true };
+      if (requestOrigin.blocked(origin, now()) || requestGlobal.blocked('global', now()))
+        return generic;
+      requestOrigin.recordFailure(origin, now());
+      requestGlobal.recordFailure('global', now());
+      const config = deps.loadConfig();
+      if (!config) return generic; // fail-closed sem config 600
+      const { token, record } = createResetRecord(now(), deps.random);
+      deps.writeRecord(record); // invalida token anterior (um so ativo)
+      try {
+        await deps.sendMail(config, buildResetEmail(config, token));
+      } catch {
+        deps.writeRecord(null); // sem e-mail, sem token orfao
+      }
+      return generic;
+    },
+    async confirm(origin, token, password) {
+      if (confirmOrigin.blocked(origin, now()) || confirmGlobal.blocked('global', now()))
+        return { ok: false };
+      if (!password || String(password).length < 6) return { ok: false };
+      const record = deps.readRecord();
+      if (!verifyResetRecord(record, token, now())) {
+        confirmOrigin.recordFailure(origin, now());
+        confirmGlobal.recordFailure('global', now());
+        return { ok: false };
+      }
+      deps.writePasswordHash(hashHumanPassword(String(password)));
+      deps.writeRecord(null); // uso unico; novo hash revoga sessoes
+      confirmOrigin.reset(origin);
+      return { ok: true };
+    },
+  };
+}
+const passwordReset = createPasswordResetService({
+  loadConfig() {
+    try {
+      return parseResetConfig(fs.readFileSync(RESET_CONFIG_FILE, 'utf8'));
+    } catch {
+      return null;
+    }
+  },
+  readRecord() {
+    try {
+      return JSON.parse(fs.readFileSync(RESET_TOKEN_FILE, 'utf8'));
+    } catch {
+      return null;
+    }
+  },
+  writeRecord(record) {
+    if (record) writeFile600(RESET_TOKEN_FILE, JSON.stringify(record) + '\n');
+    else fs.rmSync(RESET_TOKEN_FILE, { force: true });
+  },
+  writePasswordHash(hash) {
+    writeFile600(HUMAN_PASSWORD_HASH_FILE, hash + '\n');
+  },
+  sendMail: sendMailSmtp,
+});
 // Tempo real: SSE privado por identidade. Agente (token MCP proprio) so
 // recebe eventos destinados a ele ou dele; humano autenticado recebe o feed.
 // Banco/MCP continua fonte da verdade; SSE e a campainha, sem broadcast.
@@ -844,6 +1066,31 @@ const server = http.createServer(async (req, res) => {
         'set-cookie': buildSessionCookie(configured, { path: prefix, secure }),
       });
       res.end(JSON.stringify({ ok: true, sessao: 'httpOnly' }));
+    } else if (req.method === 'POST' && url.pathname.endsWith('/api/password-reset/request')) {
+      await readBody(req).catch(() => ({}));
+      await passwordReset.request(req.socket?.remoteAddress || 'desconhecida');
+      json(res, 200, {
+        ok: true,
+        message: 'Se o e-mail estiver configurado, o link de redefinicao foi enviado.',
+      });
+    } else if (req.method === 'POST' && url.pathname.endsWith('/api/password-reset/confirm')) {
+      const b = await readBody(req).catch(() => ({}));
+      const out = await passwordReset.confirm(
+        req.socket?.remoteAddress || 'desconhecida',
+        b.token || '',
+        b.password || b.senha || '',
+      );
+      if (!out.ok) {
+        json(res, 400, { error: 'link invalido ou expirado' });
+        return;
+      }
+      const prefix = url.pathname.slice(0, -'/api/password-reset/confirm'.length) || '/';
+      res.writeHead(200, {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-store',
+        'set-cookie': `${SESSION_COOKIE}=; HttpOnly; SameSite=Strict; Path=${prefix}; Max-Age=0`,
+      });
+      res.end(JSON.stringify({ ok: true }));
     } else if (req.method === 'DELETE' && url.pathname.endsWith('/api/session')) {
       const prefix = url.pathname.slice(0, -'/api/session'.length) || '/';
       res.writeHead(200, {
