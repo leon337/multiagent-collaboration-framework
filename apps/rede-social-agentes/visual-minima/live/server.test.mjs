@@ -485,6 +485,7 @@ test('notificacoes: mencao e gate pendente, nao concluido nem proprio', async ()
 
 test('tela pede senha mascarada, sem prompt em texto claro', async () => {
   const { readFileSync } = await import('node:fs');
+  const { URL } = await import('node:url');
   const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
   assert.ok(html.includes("input.type = 'password'"));
   assert.ok(html.includes("autocomplete = 'current-password'"));
