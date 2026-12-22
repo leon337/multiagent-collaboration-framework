@@ -29,8 +29,7 @@ const APP_VERSION = '20261222-0045-validador-sessao';
 // acorda o painel do destinatario; conteudo e ack seguem no MCP Inbox.
 export const RELAY_IDENTITY = 'max-relay';
 const RELAY_TOKEN_FILE =
-  process.env.RELAY_TOKEN_FILE ||
-  path.join(os.homedir(), '.config/mcf-rede-social/relay-token');
+  process.env.RELAY_TOKEN_FILE || path.join(os.homedir(), '.config/mcf-rede-social/relay-token');
 const SSE_STATE_FILE = process.env.SSE_STATE_FILE || path.join(STATE_DIR, 'sse-state.json');
 const HUMAN_TOKEN_FILE =
   process.env.HUMAN_TOKEN_FILE || path.join(os.homedir(), '.config/mcf-rede-social/human-token');
@@ -522,8 +521,7 @@ function visibilityCtx(m, byId) {
 // primeira copia. Leandro humano e representacao sao autores distintos:
 // post do humano espera tambem a representacao (agente leandro).
 export function annotatePostResponses(messages) {
-  const agentOf = (autor) =>
-    autor === 'leandro-representacao' ? 'leandro' : autor;
+  const agentOf = (autor) => (autor === 'leandro-representacao' ? 'leandro' : autor);
   for (const post of messages) {
     if (post.tipo !== 'post' || post.conversa !== 'rede-social-posts') continue;
     const ids = new Set(post.ids || [post.id]);
@@ -534,8 +532,7 @@ export function annotatePostResponses(messages) {
       // Resposta na DM nao e comentario no post: so conta na conversa do post.
       if (m.conversa !== 'rede-social-posts') continue;
       const a = agentOf(m.autor || m.de);
-      if (a !== agentOf(post.autor || post.de) && !responderam.includes(a))
-        responderam.push(a);
+      if (a !== agentOf(post.autor || post.de) && !responderam.includes(a)) responderam.push(a);
     }
     post.responderam = responderam;
     post.aguardando_resposta = AGENTS.filter(

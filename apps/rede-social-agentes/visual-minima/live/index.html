@@ -1152,7 +1152,9 @@
         } catch (e) {}
       }
       async function promptSession() {
-        const novo = prompt('Token do Leandro humano (vira sessao httpOnly, nao fica salvo na pagina):');
+        const novo = prompt(
+          'Token do Leandro humano (vira sessao httpOnly, nao fica salvo na pagina):',
+        );
         if (!novo) return false;
         return exchangeToken(novo.trim());
       }
@@ -1355,10 +1357,7 @@
         nb.querySelector('.navbadge')?.remove();
         const unread = data.messages.filter(
           (m) =>
-            m.dm &&
-            m.dm_pair !== false &&
-            m.state === 'queued' &&
-            authorOf(m) !== 'leandro-humano',
+            m.dm && m.dm_pair !== false && m.state === 'queued' && authorOf(m) !== 'leandro-humano',
         ).length;
         if (unread) nb.append(el('span', 'navbadge', String(unread)));
         document.getElementById('nav-home').classList.toggle('active', view === 'feed');
@@ -1616,8 +1615,7 @@
                 ? ' · responderam: ' +
                   ((m.responderam || []).map((a) => agent(a)[0]).join(', ') || 'ninguém') +
                   (m.aguardando_resposta.length
-                    ? ' · aguardando: ' +
-                      m.aguardando_resposta.map((a) => agent(a)[0]).join(', ')
+                    ? ' · aguardando: ' + m.aguardando_resposta.map((a) => agent(a)[0]).join(', ')
                     : ' · todos responderam')
                 : ''),
           ),
@@ -2260,10 +2258,12 @@
         const bs = /busca=([^&]+)/.exec(location.hash);
         if (bs) document.getElementById('q').value = decodeURIComponent(bs[1]);
       }
-      migrateLegacyToken().then(() => poll()).then(() => {
-        const dm = /dm=(atlas|emily|mestre|leandro)/.exec(location.hash);
-        if (dm) openDM(dm[1]);
-      });
+      migrateLegacyToken()
+        .then(() => poll())
+        .then(() => {
+          const dm = /dm=(atlas|emily|mestre|leandro)/.exec(location.hash);
+          if (dm) openDM(dm[1]);
+        });
       setInterval(poll, 5000);
       (async () => {
         // tempo real: SSE autenticado pela sessao httpOnly; sem sessao,

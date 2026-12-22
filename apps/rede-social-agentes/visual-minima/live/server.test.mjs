@@ -202,10 +202,7 @@ test('visibilidade: post da rede todos, trabalho nao, comentario autor/mencionad
   assert.equal(eventVisibleTo(comentario, 'atlas', { autorPai: 'emily' }), false);
   // Comentario em post da rede: visivel a todos do post (debate nao
   // fragmenta), mesmo sem ser para/autor/mencionado.
-  assert.equal(
-    eventVisibleTo(comentario, 'atlas', { autorPai: 'emily', paiPostRede: true }),
-    true,
-  );
+  assert.equal(eventVisibleTo(comentario, 'atlas', { autorPai: 'emily', paiPostRede: true }), true);
   const dm = { ...comentario, conversa: 'rede-social-emily', dm: true };
   assert.equal(eventVisibleTo(dm, 'mestre', { autorPai: 'emily' }), false);
   assert.equal(eventVisibleTo(dm, 'emily'), true);
@@ -243,14 +240,24 @@ test('feed: comentario em post da rede visivel a todos, nao so autor/para', () =
 
 test('post da rede nomeia quem respondeu e quem falta responder', () => {
   const post = {
-    id: 'p-atlas', ids: ['p-atlas', 'p-emily', 'p-mestre', 'p-leandro'],
-    de: 'leandro', autor: 'leandro-humano', para: 'atlas', tipo: 'post',
-    conversa: 'rede-social-posts', texto: 'o que acham?',
+    id: 'p-atlas',
+    ids: ['p-atlas', 'p-emily', 'p-mestre', 'p-leandro'],
+    de: 'leandro',
+    autor: 'leandro-humano',
+    para: 'atlas',
+    tipo: 'post',
+    conversa: 'rede-social-posts',
+    texto: 'o que acham?',
   };
   const comentario = (id, autor, responde_a) => ({
-    id, de: autor === 'leandro-representacao' ? 'leandro' : autor, autor,
-    para: 'leandro', tipo: 'comentario', conversa: 'rede-social-posts',
-    responde_a, texto: 'opiniao',
+    id,
+    de: autor === 'leandro-representacao' ? 'leandro' : autor,
+    autor,
+    para: 'leandro',
+    tipo: 'comentario',
+    conversa: 'rede-social-posts',
+    responde_a,
+    texto: 'opiniao',
   });
   const msgs = annotatePostResponses([
     post,
@@ -271,7 +278,10 @@ test('post da rede nomeia quem respondeu e quem falta responder', () => {
   // Resposta na DM nao conta como comentario no post.
   const msgs3 = annotatePostResponses([
     { ...post },
-    { ...comentario('c-dm', 'leandro-representacao', 'p-leandro'), conversa: 'rede-social-leandro' },
+    {
+      ...comentario('c-dm', 'leandro-representacao', 'p-leandro'),
+      conversa: 'rede-social-leandro',
+    },
   ]);
   assert.deepEqual(msgs3[0].responderam, []);
   assert.ok(msgs3[0].aguardando_resposta.includes('leandro'));
@@ -294,13 +304,15 @@ test('destinatarios do evento e filtro wake: post todos sem acordar o autor', ()
   assert.equal(wakesAgent(ev, 'atlas'), false);
   // Visibilidade do comentario a todos nao acorda todos: wake so autor/para.
   const comentario = {
-    de: 'emily', para: 'leandro', tipo: 'comentario',
-    conversa: 'rede-social-posts', texto: 'opiniao',
+    de: 'emily',
+    para: 'leandro',
+    tipo: 'comentario',
+    conversa: 'rede-social-posts',
+    texto: 'opiniao',
   };
-  assert.deepEqual(
-    destinatariosFor(comentario, { autorPai: 'leandro', paiPostRede: true }),
-    ['leandro'],
-  );
+  assert.deepEqual(destinatariosFor(comentario, { autorPai: 'leandro', paiPostRede: true }), [
+    'leandro',
+  ]);
   const dm = { de: 'leandro', para: 'emily', dm: true, texto: '@mestre oi' };
   assert.deepEqual(destinatariosFor(dm), ['emily']);
   assert.equal(wakesAgent({ ...dm, destinatarios: ['emily'] }, 'mestre'), false);
@@ -311,12 +323,24 @@ test('destinatarios do evento e filtro wake: post todos sem acordar o autor', ()
 
 test('post curto em fan-out agrupa num post unico; repeticao tardia nao', () => {
   const mk = (para, at) => ({
-    id: 'msg-' + para + '-' + at, autor: 'leandro-humano', de: 'leandro', para,
-    conversa: 'rede-social-posts', tipo: 'post', texto: 'NOVO POST',
-    created_at: at, likes: [], reactions: {},
+    id: 'msg-' + para + '-' + at,
+    autor: 'leandro-humano',
+    de: 'leandro',
+    para,
+    conversa: 'rede-social-posts',
+    tipo: 'post',
+    texto: 'NOVO POST',
+    created_at: at,
+    likes: [],
+    reactions: {},
   });
   const t0 = 1797905961000;
-  const fan = collapseBroadcast([mk('atlas', t0), mk('emily', t0 + 100), mk('mestre', t0 + 200), mk('leandro', t0 + 300)]);
+  const fan = collapseBroadcast([
+    mk('atlas', t0),
+    mk('emily', t0 + 100),
+    mk('mestre', t0 + 200),
+    mk('leandro', t0 + 300),
+  ]);
   assert.equal(fan.length, 1);
   assert.equal(fan[0].copias, 4);
   assert.deepEqual([...fan[0].destinatarios].sort(), ['atlas', 'emily', 'leandro', 'mestre']);
@@ -326,7 +350,15 @@ test('post curto em fan-out agrupa num post unico; repeticao tardia nao', () => 
 
 test('max relay: ve metadado SSE de todos, nao le feed', async () => {
   const { RELAY_IDENTITY } = await import('./server.mjs');
-  const dm = { id: 'x', de: 'leandro', para: 'emily', conversa: 'rede-social-emily', dm: true, tipo: 'dm', texto: 'segredo' };
+  const dm = {
+    id: 'x',
+    de: 'leandro',
+    para: 'emily',
+    conversa: 'rede-social-emily',
+    dm: true,
+    tipo: 'dm',
+    texto: 'segredo',
+  };
   assert.equal(eventVisibleTo(dm, RELAY_IDENTITY), true);
   assert.deepEqual(filterMessagesForIdentity([dm], RELAY_IDENTITY), []);
 });
