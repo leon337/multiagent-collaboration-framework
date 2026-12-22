@@ -527,7 +527,8 @@
         text-align: center;
       }
       .card select,
-      .card textarea {
+      .card textarea,
+      .card input[type='password'] {
         width: 100%;
         background: #121212;
         border: 1px solid #363636;
@@ -1147,8 +1148,56 @@
           sessionStorage.removeItem('mcf-human-token');
         } catch (e) {}
       }
+      // Senha mascarada (ressalva Emily PR #682): input type=password em
+      // modal proprio, nunca prompt() em texto claro. Uma pergunta por vez.
+      let passwordAsk = null;
+      function askPassword() {
+        if (passwordAsk) return passwordAsk;
+        passwordAsk = new Promise((resolve) => {
+          const modal = document.createElement('div');
+          modal.className = 'modal';
+          modal.style.zIndex = '60';
+          const card = document.createElement('form');
+          card.className = 'card';
+          const title = document.createElement('h2');
+          title.textContent = 'Senha do Leandro humano';
+          const input = document.createElement('input');
+          input.type = 'password';
+          input.autocomplete = 'current-password';
+          input.placeholder = 'Senha';
+          input.setAttribute('aria-label', 'Senha do Leandro humano');
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;gap:10px;justify-content:flex-end';
+          const cancel = document.createElement('button');
+          cancel.type = 'button';
+          cancel.textContent = 'Cancelar';
+          const ok = document.createElement('button');
+          ok.type = 'submit';
+          ok.textContent = 'Entrar';
+          const done = (value) => {
+            input.value = '';
+            modal.remove();
+            passwordAsk = null;
+            resolve(value);
+          };
+          cancel.onclick = () => done(null);
+          modal.onclick = (e) => {
+            if (e.target === modal) done(null);
+          };
+          card.onsubmit = (e) => {
+            e.preventDefault();
+            done(input.value || null);
+          };
+          row.append(cancel, ok);
+          card.append(title, input, row);
+          modal.append(card);
+          document.body.append(modal);
+          input.focus();
+        });
+        return passwordAsk;
+      }
       async function promptSession() {
-        const senha = prompt('Senha do Leandro humano:');
+        const senha = await askPassword();
         if (!senha) return false;
         return exchangePassword(senha);
       }

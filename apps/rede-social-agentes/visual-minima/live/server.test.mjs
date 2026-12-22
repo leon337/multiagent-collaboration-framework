@@ -482,3 +482,11 @@ test('notificacoes: mencao e gate pendente, nao concluido nem proprio', async ()
   assert.equal(ns[0].tipo, 'mencao');
   assert.equal(ns[1].tipo, 'gate');
 });
+
+test('tela pede senha mascarada, sem prompt em texto claro', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes("input.type = 'password'"));
+  assert.ok(html.includes("autocomplete = 'current-password'"));
+  assert.ok(!/(^|[^.\w])prompt\(/.test(html.replace(/\/\/.*$/gm, '')));
+});
