@@ -376,3 +376,31 @@ test('sessao httpOnly: cookie valida sem expor token, errado nega', () => {
   assert.equal(humanSessionAuthorized('', header), false);
   assert.equal(humanSessionAuthorized('segredo-teste', ''), false);
 });
+
+test('missoes reais: projeta conversas missao-* com pendentes e link', async () => {
+  const { missionsFrom } = await import('./server.mjs');
+  const ms = missionsFrom([
+    { conversa: 'missao-674', de: 'atlas', para: 'emily', state: 'queued', created_at: 200, texto: 'b' },
+    { conversa: 'missao-674', de: 'emily', para: 'atlas', state: 'completed', created_at: 100, texto: 'a' },
+    { conversa: 'rede-social-posts', de: 'atlas', para: 'emily', state: 'queued', created_at: 300, texto: 'x' },
+  ]);
+  assert.equal(ms.length, 1);
+  assert.equal(ms[0].id, '674');
+  assert.equal(ms[0].total, 2);
+  assert.equal(ms[0].pendentes, 1);
+  assert.match(ms[0].url, /issues\/674$/);
+  assert.equal(ms[0].ultimo_texto, 'b');
+});
+
+test('notificacoes: mencao e gate pendente, nao concluido nem proprio', async () => {
+  const { notificationsFor } = await import('./server.mjs');
+  const ns = notificationsFor([
+    { id: '1', de: 'emily', para: 'atlas', conversa: 'missao-674', state: 'completed', created_at: 3, texto: '@leandro olha' },
+    { id: '2', de: 'mestre', para: 'atlas', conversa: 'missao-674', state: 'queued', created_at: 2, texto: 'gate de merge aguardando autorizacao' },
+    { id: '3', de: 'leandro', para: 'atlas', conversa: 'missao-674', state: 'queued', created_at: 4, texto: '@leandro eu mesmo' },
+    { id: '4', de: 'atlas', para: 'emily', conversa: 'missao-674', state: 'completed', created_at: 1, texto: 'gate ja feito' },
+  ], 'leandro-humano');
+  assert.deepEqual(ns.map((n) => n.id), ['1', '2']);
+  assert.equal(ns[0].tipo, 'mencao');
+  assert.equal(ns[1].tipo, 'gate');
+});
