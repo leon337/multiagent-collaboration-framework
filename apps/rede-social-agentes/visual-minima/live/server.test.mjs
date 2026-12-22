@@ -1,0 +1,378 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  agentForToken,
+  annotatePostResponses,
+  collapseBroadcast,
+  eventVisibleTo,
+  buildSessionCookie,
+  excerpt,
+  humanAuthorized,
+  humanSessionAuthorized,
+  meta,
+  validateProfile,
+} from './server.mjs';
+
+test('excerpt redige segredo, email, cpf, telefone e parametro de url', () => {
+  const out = excerpt(
+    'token: abc123 contato pessoa@exemplo.com cpf 123.456.789-00 tel (81) 99999-1234 ' +
+      'https://exemplo.test/cb?token=segredo123&ok=1 ghp_1234567890abcdefghij1234',
+  );
+  assert.ok(!out.includes('abc123'));
+  assert.ok(!out.includes('pessoa@exemplo.com'));
+  assert.ok(!out.includes('123.456.789-00'));
+  assert.ok(!out.includes('99999-1234'));
+  assert.ok(!out.includes('segredo123'));
+  assert.ok(!out.includes('ghp_'));
+  assert.ok(out.includes('[email]'));
+});
+
+test('meta mantem metadados, ack e likes sem expor corpo bruto', () => {
+  const m = meta(
+    {
+      id: 'msg-1',
+      de: 'emily',
+      para: 'atlas',
+      conversa: 'missao-674',
+      state: 'completed',
+      created_at: 1,
+      body: '[MCF v2] tipo=resposta responde-a=msg-0\nparecer ok',
+      ack: { performative: 'completed', by: 'atlas', at: 2 },
+    },
+    { 'msg-1': { by: ['leandro'], reactions: {} } },
+  );
+  assert.equal(m.tipo, 'resposta');
+  assert.equal(m.responde_a, 'msg-0');
+  assert.equal(m.texto, 'parecer ok');
+  assert.equal(m.ack, 'completed');
+  assert.deepEqual(m.likes, ['leandro']);
+});
+
+test('meta marca DM privada e nao marca post do composer', () => {
+  const base = { de: 'leandro', para: 'emily', state: 'queued', created_at: 1, body: 'oi' };
+  assert.equal(meta({ ...base, id: 'd1', conversa: 'rede-social-emily' }).dm, true);
+  assert.equal(meta({ ...base, id: 'p1', conversa: 'rede-social-posts' }).dm, false);
+  assert.equal(meta({ ...base, id: 'm1', conversa: 'missao-674' }).dm, false);
+});
+
+test('DM so par humano-agente: tecnico entre agentes nao vaza na DM', () => {
+  const humano = '[Rede Social · Leandro humano, pela tela da missão #674]\noi';
+  const mk = (de, para, conversa, body = 'oi') =>
+    meta({ id: 'x', de, para, conversa, state: 'queued', created_at: 1, body });
+  assert.equal(mk('leandro', 'emily', 'rede-social-emily', humano).dm_pair, true);
+  assert.equal(mk('emily', 'leandro', 'rede-social-emily').dm_pair, true);
+  assert.equal(mk('leandro', 'leandro', 'rede-social-leandro', humano).dm_pair, true);
+  assert.equal(mk('leandro', 'leandro', 'rede-social-leandro').dm_pair, true);
+  // Cobranca tecnica atlas->leandro na conversa da DM da representacao.
+  assert.equal(mk('atlas', 'leandro', 'rede-social-leandro').dm_pair, false);
+  assert.equal(mk('emily', 'atlas', 'rede-social-atlas').dm_pair, false);
+});
+
+test('perfil: agente derivado da propria credencial, validacao de campos', () => {
+  const tokens = { atlas: 'tok-a', emily: 'tok-e' };
+  assert.equal(agentForToken(tokens, 'tok-a'), 'atlas');
+  assert.equal(agentForToken(tokens, 'tok-e'), 'emily');
+  assert.equal(agentForToken(tokens, 'tok-x'), '');
+  assert.equal(agentForToken(tokens, ''), '');
+  assert.deepEqual(validateProfile({ nome: ' Atlas ', bio: 'oi', avatar: 'preset:atlas' }), {
+    nome: 'Atlas',
+    bio: 'oi',
+    avatar: 'preset:atlas',
+  });
+  assert.throws(() => validateProfile({ avatar: 'preset:../etc' }));
+  assert.throws(() => validateProfile({ bio: 'x'.repeat(151) }));
+  assert.throws(() => validateProfile({}));
+});
+
+test('escrita humana fail-closed: sem token configurado ou errado, nega', () => {
+  assert.equal(humanAuthorized('', 'x'), false);
+  assert.equal(humanAuthorized('segredo', ''), false);
+  assert.equal(humanAuthorized('segredo', 'errado!'), false);
+  assert.equal(humanAuthorized('segredo\n', 'segredo'), true);
+});
+
+test('SSE por identidade: agente so ve o dele, humano ve o feed', () => {
+  const m = { de: 'leandro', para: 'emily' };
+  assert.equal(eventVisibleTo(m, 'emily'), true);
+  assert.equal(eventVisibleTo(m, 'atlas'), false);
+  assert.equal(eventVisibleTo(m, 'leandro'), true);
+  assert.equal(eventVisibleTo(m, 'leandro-humano'), true);
+});
+
+import { filterMessagesForIdentity, parseSseState } from './server.mjs';
+import { parseEventBlock, parseWakeState, serializeWakeState } from './wake-bridge.mjs';
+
+test('feed autenticado: sem identidade nada, agente so o dele, humano tudo', () => {
+  const msgs = [
+    { id: '1', de: 'emily', para: 'atlas' },
+    { id: '2', de: 'emily', para: 'mestre' },
+    { id: '3', de: 'leandro', para: 'emily' },
+  ];
+  assert.deepEqual(filterMessagesForIdentity(msgs, ''), []);
+  assert.deepEqual(
+    filterMessagesForIdentity(msgs, 'atlas').map((m) => m.id),
+    ['1'],
+  );
+  assert.deepEqual(
+    filterMessagesForIdentity(msgs, 'emily').map((m) => m.id),
+    ['1', '2', '3'],
+  );
+  assert.deepEqual(
+    filterMessagesForIdentity(msgs, 'leandro-humano').map((m) => m.id),
+    ['1', '2', '3'],
+  );
+});
+
+test('estado SSE persiste seq/ring/seen e tolera lixo', () => {
+  const st = parseSseState(
+    JSON.stringify({ seq: 7, ring: [{ seq: 7, msg: { id: 'x' } }], seen: ['x'] }),
+  );
+  assert.equal(st.seq, 7);
+  assert.equal(st.ring.length, 1);
+  assert.deepEqual(st.seen, ['x']);
+  assert.deepEqual(parseSseState('lixo'), { seq: 0, ring: [], seen: null });
+});
+
+test('wake-bridge: estado com lastSeq, formato antigo e parse de evento', () => {
+  const antigo = parseWakeState(JSON.stringify(['a', 'b']));
+  assert.equal(antigo.lastSeq, 0);
+  assert.ok(antigo.seen.has('a'));
+  const novo = parseWakeState(serializeWakeState({ seen: new Set(['a']), lastSeq: 42 }));
+  assert.equal(novo.lastSeq, 42);
+  assert.ok(novo.seen.has('a'));
+  const ev = parseEventBlock('id: 43\nevent: message\ndata: {"id":"m1","para":"atlas"}');
+  assert.equal(ev.seq, 43);
+  assert.equal(ev.msg.id, 'm1');
+  assert.equal(parseEventBlock(': heartbeat'), null);
+  assert.equal(parseEventBlock('event: ready\ndata: {"identity":"atlas"}'), null);
+});
+
+import { mentionsIn, routeRecipients } from './server.mjs';
+
+test('roteamento: post todos, comentario autor, mencao mencionado, DM so destinatario', () => {
+  assert.deepEqual(routeRecipients({ kind: 'post', texto: 'quem esta recebendo?' }), [
+    'atlas',
+    'emily',
+    'mestre',
+    'leandro',
+  ]);
+  assert.deepEqual(routeRecipients({ kind: 'comment', texto: 'concordo', autorPai: 'emily' }), [
+    'emily',
+  ]);
+  assert.deepEqual(
+    routeRecipients({ kind: 'comment', texto: '@mestre olha isso', autorPai: 'emily' }),
+    ['emily', 'mestre'],
+  );
+  assert.deepEqual(routeRecipients({ kind: 'post', texto: '@atlas @atlas oi' }), [
+    'atlas',
+    'emily',
+    'mestre',
+    'leandro',
+  ]);
+  assert.deepEqual(mentionsIn('@leandro.representacao e @emily, nao @ninguem'), [
+    'leandro',
+    'emily',
+  ]);
+  assert.deepEqual(routeRecipients({ kind: 'dm', texto: '@emily oi', autorPai: 'emily' }), []);
+});
+
+test('visibilidade: post da rede todos, trabalho nao, comentario autor/mencionado, DM privada', () => {
+  const post = {
+    de: 'leandro',
+    para: 'atlas',
+    tipo: 'post',
+    conversa: 'rede-social-posts',
+    dm: false,
+    texto: 'quem esta recebendo?',
+  };
+  for (const a of ['atlas', 'emily', 'mestre', 'leandro'])
+    assert.equal(eventVisibleTo(post, a), true, a);
+  const trabalho = { ...post, conversa: 'missao-674' };
+  assert.equal(eventVisibleTo(trabalho, 'emily'), false);
+  const comentario = {
+    de: 'leandro',
+    para: 'emily',
+    tipo: 'resposta',
+    conversa: 'rede-social-posts',
+    dm: false,
+    texto: '@mestre olha',
+  };
+  assert.equal(eventVisibleTo(comentario, 'emily', { autorPai: 'emily' }), true);
+  assert.equal(eventVisibleTo(comentario, 'mestre', { autorPai: 'emily' }), true);
+  assert.equal(eventVisibleTo(comentario, 'atlas', { autorPai: 'emily' }), false);
+  // Comentario em post da rede: visivel a todos do post (debate nao
+  // fragmenta), mesmo sem ser para/autor/mencionado.
+  assert.equal(eventVisibleTo(comentario, 'atlas', { autorPai: 'emily', paiPostRede: true }), true);
+  const dm = { ...comentario, conversa: 'rede-social-emily', dm: true };
+  assert.equal(eventVisibleTo(dm, 'mestre', { autorPai: 'emily' }), false);
+  assert.equal(eventVisibleTo(dm, 'emily'), true);
+});
+
+test('feed: comentario em post da rede visivel a todos, nao so autor/para', () => {
+  const msgs = [
+    {
+      id: 'p1',
+      de: 'emily',
+      para: 'atlas',
+      tipo: 'post',
+      conversa: 'rede-social-posts',
+      texto: 'post',
+    },
+    {
+      id: 'c1',
+      de: 'atlas',
+      para: 'mestre',
+      tipo: 'resposta',
+      conversa: 'rede-social-posts',
+      responde_a: 'p1',
+      texto: 'comentario',
+    },
+  ];
+  assert.deepEqual(
+    filterMessagesForIdentity(msgs, 'emily').map((m) => m.id),
+    ['p1', 'c1'],
+  );
+  assert.deepEqual(
+    filterMessagesForIdentity(msgs, 'leandro').map((m) => m.id),
+    ['p1', 'c1'],
+  );
+});
+
+test('post da rede nomeia quem respondeu e quem falta responder', () => {
+  const post = {
+    id: 'p-atlas',
+    ids: ['p-atlas', 'p-emily', 'p-mestre', 'p-leandro'],
+    de: 'leandro',
+    autor: 'leandro-humano',
+    para: 'atlas',
+    tipo: 'post',
+    conversa: 'rede-social-posts',
+    texto: 'o que acham?',
+  };
+  const comentario = (id, autor, responde_a) => ({
+    id,
+    de: autor === 'leandro-representacao' ? 'leandro' : autor,
+    autor,
+    para: 'leandro',
+    tipo: 'comentario',
+    conversa: 'rede-social-posts',
+    responde_a,
+    texto: 'opiniao',
+  });
+  const msgs = annotatePostResponses([
+    post,
+    comentario('c-emily', 'emily', 'p-emily'),
+    comentario('c-atlas', 'atlas', 'p-atlas'),
+  ]);
+  assert.deepEqual([...msgs[0].responderam].sort(), ['atlas', 'emily']);
+  assert.deepEqual([...msgs[0].aguardando_resposta].sort(), ['leandro', 'mestre']);
+  // Representacao respondendo conta como agente leandro, distinto do humano.
+  const msgs2 = annotatePostResponses([
+    { ...post },
+    comentario('c-emily', 'emily', 'p-emily'),
+    comentario('c-atlas', 'atlas', 'p-atlas'),
+    comentario('c-mestre', 'mestre', 'p-mestre'),
+    comentario('c-rep', 'leandro-representacao', 'p-leandro'),
+  ]);
+  assert.deepEqual(msgs2[0].aguardando_resposta, []);
+  // Resposta na DM nao conta como comentario no post.
+  const msgs3 = annotatePostResponses([
+    { ...post },
+    {
+      ...comentario('c-dm', 'leandro-representacao', 'p-leandro'),
+      conversa: 'rede-social-leandro',
+    },
+  ]);
+  assert.deepEqual(msgs3[0].responderam, []);
+  assert.ok(msgs3[0].aguardando_resposta.includes('leandro'));
+});
+
+import { destinatariosFor } from './server.mjs';
+import { wakesAgent } from './wake-bridge.mjs';
+
+test('destinatarios do evento e filtro wake: post todos sem acordar o autor', () => {
+  const post = {
+    de: 'atlas',
+    para: 'emily',
+    tipo: 'post',
+    conversa: 'rede-social-posts',
+    texto: 'oi',
+  };
+  assert.deepEqual(destinatariosFor(post), ['atlas', 'emily', 'mestre', 'leandro']);
+  const ev = { ...post, destinatarios: destinatariosFor(post) };
+  assert.equal(wakesAgent(ev, 'mestre'), true);
+  assert.equal(wakesAgent(ev, 'atlas'), false);
+  // Visibilidade do comentario a todos nao acorda todos: wake so autor/para.
+  const comentario = {
+    de: 'emily',
+    para: 'leandro',
+    tipo: 'comentario',
+    conversa: 'rede-social-posts',
+    texto: 'opiniao',
+  };
+  assert.deepEqual(destinatariosFor(comentario, { autorPai: 'leandro', paiPostRede: true }), [
+    'leandro',
+  ]);
+  const dm = { de: 'leandro', para: 'emily', dm: true, texto: '@mestre oi' };
+  assert.deepEqual(destinatariosFor(dm), ['emily']);
+  assert.equal(wakesAgent({ ...dm, destinatarios: ['emily'] }, 'mestre'), false);
+  const copiaSi = { de: 'leandro', para: 'leandro', destinatarios: ['atlas', 'leandro'] };
+  assert.equal(wakesAgent(copiaSi, 'leandro'), true);
+  assert.equal(wakesAgent({ de: 'emily', para: 'atlas' }, 'atlas'), true);
+});
+
+test('post curto em fan-out agrupa num post unico; repeticao tardia nao', () => {
+  const mk = (para, at) => ({
+    id: 'msg-' + para + '-' + at,
+    autor: 'leandro-humano',
+    de: 'leandro',
+    para,
+    conversa: 'rede-social-posts',
+    tipo: 'post',
+    texto: 'NOVO POST',
+    created_at: at,
+    likes: [],
+    reactions: {},
+  });
+  const t0 = 1797905961000;
+  const fan = collapseBroadcast([
+    mk('atlas', t0),
+    mk('emily', t0 + 100),
+    mk('mestre', t0 + 200),
+    mk('leandro', t0 + 300),
+  ]);
+  assert.equal(fan.length, 1);
+  assert.equal(fan[0].copias, 4);
+  assert.deepEqual([...fan[0].destinatarios].sort(), ['atlas', 'emily', 'leandro', 'mestre']);
+  const tardio = collapseBroadcast([mk('atlas', t0), mk('atlas', t0 + 10 * 60 * 1000)]);
+  assert.equal(tardio.length, 2);
+});
+
+test('max relay: ve metadado SSE de todos, nao le feed', async () => {
+  const { RELAY_IDENTITY } = await import('./server.mjs');
+  const dm = {
+    id: 'x',
+    de: 'leandro',
+    para: 'emily',
+    conversa: 'rede-social-emily',
+    dm: true,
+    tipo: 'dm',
+    texto: 'segredo',
+  };
+  assert.equal(eventVisibleTo(dm, RELAY_IDENTITY), true);
+  assert.deepEqual(filterMessagesForIdentity([dm], RELAY_IDENTITY), []);
+});
+
+test('sessao httpOnly: cookie valida sem expor token, errado nega', () => {
+  const cookie = buildSessionCookie('segredo-teste', { path: '/rede-social', secure: true });
+  assert.match(cookie, /HttpOnly/);
+  assert.match(cookie, /SameSite=Strict/);
+  assert.match(cookie, /Secure/);
+  assert.ok(!cookie.includes('segredo-teste'));
+  const header = cookie.split(';')[0];
+  assert.equal(humanSessionAuthorized('segredo-teste', header), true);
+  assert.equal(humanSessionAuthorized('outro', header), false);
+  assert.equal(humanSessionAuthorized('segredo-teste', 'mcf-human-session=errado'), false);
+  assert.equal(humanSessionAuthorized('', header), false);
+  assert.equal(humanSessionAuthorized('segredo-teste', ''), false);
+});
