@@ -21,7 +21,8 @@ const CACHE_MS = 4000;
 const STATE_DIR = process.env.STATE_DIR || path.join(os.homedir(), '.local/state/mcf-rede-social');
 const PROFILES_FILE = process.env.PROFILES_FILE || path.join(STATE_DIR, 'profiles.json');
 const PRESETS = ['atlas', 'emily', 'mestre', 'leandro-humano', 'leandro-representacao'];
-const APP_VERSION = '20261221-2030-instagram';
+const APP_VERSION = '20261221-2115-tempo-real-auth';
+const HUMAN_TOKEN_FILE = process.env.HUMAN_TOKEN_FILE || path.join(os.homedir(), '.config/mcf-rede-social/human-token');
 let cache = { at: 0, data: null };
 let rpcId = 0;
 let lastWrite = 0;
@@ -228,6 +229,56 @@ async function sendAsLeandro({ para, conversa, texto, respondeA }) {
   cache = { at: 0, data: null };
   return { id, queued: r.state || 'queued', duplicate: !!r.duplicate };
 }
+
+// Escrita humana fail-closed: sem token configurado no servidor (arquivo
+// 600 fora do repo), nenhuma escrita como Leandro humano acontece.
+export function humanAuthorized(configured, presented) {
+  if (!configured || !presented) return false;
+  const a = Buffer.from(String(configured).trim());
+  const b = Buffer.from(String(presented).trim());
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+function requireHuman(req, res) {
+  let configured = '';
+  try { configured = fs.readFileSync(HUMAN_TOKEN_FILE, 'utf8'); } catch { configured = ''; }
+  if (!configured.trim()) { json(res, 503, { error: 'escrita humana desativada: autenticacao nao configurada' }); return false; }
+  if (!humanAuthorized(configured, req.headers['x-mcf-human-token'] || '')) {
+    json(res, 401, { error: 'autenticacao humana necessaria' }); return false;
+  }
+  return true;
+}
+// Tempo real: SSE privado por identidade. Agente (token MCP proprio) so
+// recebe eventos destinados a ele ou dele; humano autenticado recebe o feed.
+// Banco/MCP continua fonte da verdade; SSE e a campainha, sem broadcast.
+export function eventVisibleTo(m, identity) {
+  if (identity === 'leandro-humano') return true;
+  return m.para === identity || m.de === identity;
+}
+const sseClients = new Set();
+let sseSeq = 0;
+const sseRing = []; // {seq, msg} replay curto p/ Last-Event-ID
+let sseSeen = null;
+async function sseTick() {
+  if (!sseClients.size) return;
+  try {
+    const data = await feed();
+    const ids = new Set(data.messages.map(m => m.id));
+    if (sseSeen) {
+      for (const m of [...data.messages].reverse()) {
+        if (sseSeen.has(m.id)) continue;
+        const ev = { seq: ++sseSeq, msg: { id: m.id, de: m.de, autor: m.autor, para: m.para,
+          conversa: m.conversa, dm: m.dm, state: m.state, created_at: m.created_at } };
+        sseRing.push(ev); if (sseRing.length > 200) sseRing.shift();
+        for (const c of sseClients)
+          if (eventVisibleTo(ev.msg, c.identity))
+            c.res.write(`id: ${ev.seq}\nevent: message\ndata: ${JSON.stringify(ev.msg)}\n\n`);
+      }
+    }
+    sseSeen = ids;
+  } catch { /* proximo tick tenta de novo; polling da tela e fallback */ }
+}
+setInterval(sseTick, 2000).unref?.();
+setInterval(() => { for (const c of sseClients) c.res.write(': heartbeat\n\n'); }, 15000).unref?.();
 const PAGE = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
 function json(res, code, obj) {
   res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
@@ -236,9 +287,29 @@ function json(res, code, obj) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
-    if (req.method === 'GET' && url.pathname.endsWith('/api/feed')) {
+    if (req.method === 'GET' && url.pathname.endsWith('/api/events')) {
+      const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+      let identity = agentForToken(JSON.parse(fs.readFileSync(TOKENS, 'utf8')), token);
+      if (!identity) {
+        let configured = '';
+        try { configured = fs.readFileSync(HUMAN_TOKEN_FILE, 'utf8'); } catch { configured = ''; }
+        if (humanAuthorized(configured, req.headers['x-mcf-human-token'] || '')) identity = 'leandro-humano';
+      }
+      if (!identity) { json(res, 401, { error: 'credencial invalida' }); return; }
+      res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store',
+        connection: 'keep-alive', 'x-accel-buffering': 'no' });
+      res.write(`event: ready\ndata: ${JSON.stringify({ identity })}\n\n`);
+      const last = Number(req.headers['last-event-id'] || 0);
+      for (const ev of sseRing)
+        if (ev.seq > last && eventVisibleTo(ev.msg, identity))
+          res.write(`id: ${ev.seq}\nevent: message\ndata: ${JSON.stringify(ev.msg)}\n\n`);
+      const client = { res, identity };
+      sseClients.add(client);
+      req.on('close', () => sseClients.delete(client));
+    } else if (req.method === 'GET' && url.pathname.endsWith('/api/feed')) {
       json(res, 200, await feed());
     } else if (req.method === 'POST' && url.pathname.endsWith('/api/like')) {
+      if (!requireHuman(req, res)) return;
       const b = await readBody(req);
       const id = String(b.id || '');
       if (!/^[\w-]{1,128}$/.test(id)) throw new Error('id invalido');
@@ -258,6 +329,7 @@ const server = http.createServer(async (req, res) => {
       cache = { at: 0, data: null };
       json(res, 200, { ok: true, id, likes: entry.by, reactions: entry.reactions });
     } else if (req.method === 'POST' && url.pathname.endsWith('/api/post')) {
+      if (!requireHuman(req, res)) return;
       const b = await readBody(req);
       // Post do perfil do Leandro: publicado no feed (canal atlas, conversa
       // rede-social-posts) identificado como Leandro humano.
@@ -265,6 +337,7 @@ const server = http.createServer(async (req, res) => {
         para: 'atlas', conversa: 'rede-social-posts',
         texto: cleanText(b.texto), respondeA: '' })) });
     } else if (req.method === 'POST' && url.pathname.endsWith('/api/comment')) {
+      if (!requireHuman(req, res)) return;
       const b = await readBody(req);
       const parent = String(b.parent_id || '');
       if (!/^[\w-]{1,128}$/.test(parent)) throw new Error('post invalido');
@@ -275,6 +348,7 @@ const server = http.createServer(async (req, res) => {
         para, conversa: String(b.conversa || 'missao-674'),
         texto: cleanText(b.texto), respondeA: parent })) });
     } else if (req.method === 'POST' && url.pathname.endsWith('/api/message')) {
+      if (!requireHuman(req, res)) return;
       const b = await readBody(req);
       const para = String(b.para || '');
       // DM: conversa derivada do único destinatário, nunca a do corpo —
@@ -307,7 +381,8 @@ const server = http.createServer(async (req, res) => {
       }
       json(res, 200, { ok: true, agente: agent, perfil: saveProfile(agent, patch, agent) });
     } else if (req.method === 'POST' && url.pathname.endsWith('/api/profile-humano')) {
-      // Tela do Leandro (tailnet): edita SO o perfil humano, sem campo agente.
+      if (!requireHuman(req, res)) return;
+      // Tela do Leandro autenticada: edita SO o perfil humano, sem campo agente.
       const b = await readBody(req);
       if (b.agente && b.agente !== 'leandro-humano') {
         json(res, 403, { error: 'tela so edita o perfil humano' }); return;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { agentForToken, excerpt, meta, validateProfile } from './server.mjs';
+import { agentForToken, eventVisibleTo, excerpt, humanAuthorized, meta, validateProfile } from './server.mjs';
 
 test('excerpt redige segredo, email, cpf, telefone e parametro de url', () => {
   const out = excerpt(
@@ -58,4 +58,19 @@ test('perfil: agente derivado da propria credencial, validacao de campos', () =>
   assert.throws(() => validateProfile({ avatar: 'preset:../etc' }));
   assert.throws(() => validateProfile({ bio: 'x'.repeat(151) }));
   assert.throws(() => validateProfile({}));
+});
+
+test('escrita humana fail-closed: sem token configurado ou errado, nega', () => {
+  assert.equal(humanAuthorized('', 'x'), false);
+  assert.equal(humanAuthorized('segredo', ''), false);
+  assert.equal(humanAuthorized('segredo', 'errado!'), false);
+  assert.equal(humanAuthorized('segredo\n', 'segredo'), true);
+});
+
+test('SSE por identidade: agente so ve o dele, humano ve o feed', () => {
+  const m = { de: 'leandro', para: 'emily' };
+  assert.equal(eventVisibleTo(m, 'emily'), true);
+  assert.equal(eventVisibleTo(m, 'atlas'), false);
+  assert.equal(eventVisibleTo(m, 'leandro'), true);
+  assert.equal(eventVisibleTo(m, 'leandro-humano'), true);
 });
