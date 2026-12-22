@@ -605,30 +605,56 @@ export function verifyResetRecord(record, token, now = Date.now()) {
     return false;
   }
 }
+const hasControl = (v) => /[\u0000-\u001f\u007f]/.test(String(v));
 export function parseResetConfig(raw) {
   try {
     const c = typeof raw === 'string' ? JSON.parse(raw) : raw;
     const smtp = c?.smtp || {};
     if (!c?.to || !c?.from || !c?.publicBaseUrl || !smtp.host || !smtp.port) return null;
+    const to = String(c.to);
+    const from = String(c.from);
+    const host = String(smtp.host);
+    const user = smtp.user ? String(smtp.user) : '';
+    const pass = smtp.pass ? String(smtp.pass) : '';
+    // Injecao de header/comando SMTP a partir da config: CR/LF/controle e
+    // espacos/<> em endereco e host sao recusados (fail-closed).
+    if ([to, from, host, user, pass].some(hasControl)) return null;
+    if (/[\s<>]/.test(to) || /[\s<>]/.test(from) || /[\s/]/.test(host)) return null;
+    if (!/^[^@\s]+@[^@\s]+$/.test(to) || !/^[^@\s]+@[^@\s]+$/.test(from)) return null;
+    const port = Number(smtp.port);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
+    // Link com token so sai https (http so localhost de teste declarado).
+    const base = new URL(String(c.publicBaseUrl));
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);
+    if (base.protocol !== 'https:' && !(base.protocol === 'http:' && local)) return null;
+    if (base.username || base.password || base.search || base.hash) return null;
+    const secure = Boolean(smtp.secure);
+    const starttls = smtp.starttls !== false;
+    // Texto claro so com opt-in inseguro explicito e nomeado; sem ele,
+    // sem TLS direto e sem STARTTLS a config nem carrega.
+    const allowInsecurePlaintext = smtp.allowInsecurePlaintext === true;
+    if (!secure && !starttls && !allowInsecurePlaintext) return null;
     return {
-      to: String(c.to),
-      from: String(c.from),
-      publicBaseUrl: String(c.publicBaseUrl).replace(/\/$/, ''),
-      smtp: {
-        host: String(smtp.host),
-        port: Number(smtp.port),
-        secure: Boolean(smtp.secure),
-        starttls: smtp.starttls !== false,
-        user: smtp.user ? String(smtp.user) : '',
-        pass: smtp.pass ? String(smtp.pass) : '',
-      },
+      to,
+      from,
+      publicBaseUrl: base.toString().replace(/\/$/, ''),
+      smtp: { host, port, secure, starttls, allowInsecurePlaintext, user, pass },
     };
   } catch {
     return null;
   }
 }
+export function loadResetConfigFile(file) {
+  try {
+    // Config com credencial SMTP: modo mais aberto que 600 nao carrega.
+    if (fs.statSync(file).mode & 0o077) return null;
+    return parseResetConfig(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+}
 export function buildResetEmail(config, token) {
-  const link = `${config.publicBaseUrl}/?reset=${encodeURIComponent(token)}`;
+  const link = `${config.publicBaseUrl}/#reset=${encodeURIComponent(token)}`;
   return {
     to: config.to,
     from: config.from,
@@ -641,14 +667,17 @@ export function buildResetEmail(config, token) {
 }
 function writeFile600(file, content) {
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-  const tmp = file + '.tmp';
-  fs.writeFileSync(tmp, content, { mode: 0o600 });
+  const tmp = `${file}.tmp-${crypto.randomBytes(8).toString('hex')}`;
+  fs.writeFileSync(tmp, content, { mode: 0o600, flag: 'wx' });
   fs.renameSync(tmp, file);
   fs.chmodSync(file, 0o600);
 }
 // Transporte SMTP minimo (sem dependencia): TLS direto ou STARTTLS,
 // AUTH LOGIN quando configurado. Injetavel nos testes via sendMail.
 export async function sendMailSmtp(config, mail) {
+  // Defesa em profundidade: header/comando nunca carrega CR/LF.
+  if ([mail.to, mail.from, mail.subject].some((v) => hasControl(v) || /[<>]/.test(String(v))))
+    throw new Error('smtp header invalido');
   const net = await import('node:net');
   const tls = await import('node:tls');
   const { smtp } = config;
@@ -693,17 +722,28 @@ export async function sendMailSmtp(config, mail) {
   try {
     await readReply();
     let ehlo = await cmd('EHLO mcf-rede-social');
-    if (!smtp.secure && smtp.starttls && ehlo.some((l) => /STARTTLS/i.test(l))) {
+    let tlsActive = Boolean(smtp.secure);
+    if (!smtp.secure && smtp.starttls) {
+      // Fail-closed (reprovacao Emily #683): STARTTLS requerido sem
+      // anuncio/upgrade aborta ANTES de AUTH/MAIL/DATA. Nunca credencial
+      // nem link de reset em texto claro por downgrade.
+      if (!ehlo.some((l) => /STARTTLS/i.test(l)))
+        throw new Error('smtp STARTTLS requerido nao anunciado');
       await cmd('STARTTLS');
       socket.removeListener('data', onData);
       socket = tls.connect({ socket, servername: smtp.host });
+      socket.setTimeout(15000);
       socket.on('data', onData);
       await new Promise((resolve, reject) => {
         socket.once('secureConnect', resolve);
         socket.once('error', reject);
       });
+      if (!socket.authorized) throw new Error('smtp certificado nao autorizado');
+      tlsActive = true;
       ehlo = await cmd('EHLO mcf-rede-social');
     }
+    if (!tlsActive && smtp.allowInsecurePlaintext !== true)
+      throw new Error('smtp sem TLS recusado');
     if (smtp.user) {
       await cmd('AUTH LOGIN', /^334/);
       await cmd(Buffer.from(smtp.user).toString('base64'), /^334/);
@@ -733,7 +773,10 @@ export function createPasswordResetService(deps) {
   const requestGlobal = createAttemptLimiter({ max: 10, windowMs: 60 * 60 * 1000 });
   const confirmOrigin = createAttemptLimiter({ max: 5, windowMs: 5 * 60 * 1000 });
   const confirmGlobal = createAttemptLimiter({ max: 20, windowMs: 15 * 60 * 1000 });
+  let pendingSend = Promise.resolve();
   return {
+    // Testes/prova aguardam o envio destacado terminar.
+    settled: () => pendingSend,
     // Resposta sempre generica: nao revela config, e-mail nem rate-limit.
     async request(origin) {
       const generic = { ok: true };
@@ -745,11 +788,13 @@ export function createPasswordResetService(deps) {
       if (!config) return generic; // fail-closed sem config 600
       const { token, record } = createResetRecord(now(), deps.random);
       deps.writeRecord(record); // invalida token anterior (um so ativo)
-      try {
-        await deps.sendMail(config, buildResetEmail(config, token));
-      } catch {
-        deps.writeRecord(null); // sem e-mail, sem token orfao
-      }
+      // Responde antes do SMTP: latencia nao revela config/falha. Falha
+      // limpa o record so se ele ainda for este (pedido novo nao e apagado).
+      pendingSend = Promise.resolve()
+        .then(() => deps.sendMail(config, buildResetEmail(config, token)))
+        .catch(() => {
+          if (deps.readRecord()?.hash === record.hash) deps.writeRecord(null);
+        });
       return generic;
     },
     async confirm(origin, token, password) {
@@ -770,13 +815,7 @@ export function createPasswordResetService(deps) {
   };
 }
 const passwordReset = createPasswordResetService({
-  loadConfig() {
-    try {
-      return parseResetConfig(fs.readFileSync(RESET_CONFIG_FILE, 'utf8'));
-    } catch {
-      return null;
-    }
-  },
+  loadConfig: () => loadResetConfigFile(RESET_CONFIG_FILE),
   readRecord() {
     try {
       return JSON.parse(fs.readFileSync(RESET_TOKEN_FILE, 'utf8'));

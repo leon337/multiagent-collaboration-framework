@@ -130,6 +130,14 @@ diretas para os agentes. Atualiza sozinha a cada 5s.
   (`~/.config/mcf-rede-social/password-reset.json`):
   `{"to":"...","from":"...","publicBaseUrl":"https://.../rede-social","smtp":{"host":"...","port":587,"secure":false,"starttls":true,"user":"...","pass":"..."}}`.
   Sem config, fail-closed com a mesma resposta generica e nenhum token.
+  STARTTLS requerido sem anuncio/upgrade aborta antes de AUTH/DATA
+  (fail-closed, sem downgrade; texto claro so com opt-in explicito
+  `allowInsecurePlaintext`), AUTH so sobre TLS com certificado
+  autorizado, `publicBaseUrl` so https (http so localhost), CR/LF em
+  to/from/host/user recusado, modo do arquivo de config conferido
+  (mais aberto que 600 nao carrega), link em fragmento `#reset=`
+  (fora de query/log de proxy) e resposta do request antes do envio
+  SMTP (latencia nao revela config).
   Provisionamento da config e gate de deploy de Leandro; nenhum e-mail ou
   senha em repo/chat/GitHub. Rollback: restaurar arquivos do head anterior
   aprovado, apagar config/token de reset se criados, reiniciar e provar.

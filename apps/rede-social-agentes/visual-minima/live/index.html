@@ -1219,13 +1219,15 @@
         if (!senha) return false;
         return exchangePassword(senha);
       }
-      // Link de redefinicao (?reset=token): senha mascarada dupla, token
-      // sai da URL/history ao abrir e apos uso; erro generico.
+      // Link de redefinicao (#reset=token, fragmento fora de log de
+      // proxy): senha mascarada dupla, token sai da URL/history ao abrir.
       async function handleResetLink() {
-        const token = new URLSearchParams(location.search).get('reset');
+        const token =
+          new URLSearchParams(location.hash.replace(/^#/, '')).get('reset') ||
+          new URLSearchParams(location.search).get('reset');
         if (!token) return;
         feedAuthPrompted = true;
-        history.replaceState(null, '', location.pathname + location.hash);
+        history.replaceState(null, '', location.pathname);
         const modal = document.createElement('div');
         modal.className = 'modal';
         modal.style.zIndex = '60';

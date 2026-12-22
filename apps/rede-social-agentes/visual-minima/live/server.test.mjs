@@ -16,6 +16,8 @@ import {
   createResetRecord,
   hashResetToken,
   parseResetConfig,
+  loadResetConfigFile,
+  sendMailSmtp,
   verifyResetRecord,
   RESET_TTL_MS,
   meta,
@@ -561,6 +563,7 @@ test('reset: request generico, e-mail com link, confirm troca e invalida sessao'
   const oldHash = hashHumanPassword('senha-antiga');
   const oldCookie = buildSessionCookie(oldHash).split(';')[0];
   assert.deepEqual(await svc.request('1.2.3.4'), { ok: true });
+  await svc.settled();
   assert.equal(state.sent.length, 1);
   const link = /reset=([\w-]+)/.exec(state.sent[0].text)[1];
   assert.ok(state.record.hash && !JSON.stringify(state.record).includes(link));
@@ -581,12 +584,16 @@ test('reset: sem config e com falha SMTP resposta generica sem token orfao', asy
   assert.equal(a.state.sent.length, 0);
   const b = fakeReset({ failMail: true });
   assert.deepEqual(await b.svc.request('1.1.1.1'), { ok: true });
+  await b.svc.settled();
   assert.equal(b.state.record, null);
 });
 
 test('reset: rate-limit request por origem e expiracao no confirm', async () => {
   const { svc, state, tick } = fakeReset();
-  for (let i = 0; i < 3; i++) await svc.request('9.9.9.9');
+  for (let i = 0; i < 3; i++) {
+    await svc.request('9.9.9.9');
+    await svc.settled();
+  }
   assert.equal(state.sent.length, 3);
   await svc.request('9.9.9.9'); // 4a na janela: nao envia, resposta igual
   assert.equal(state.sent.length, 3);
@@ -604,4 +611,101 @@ test('tela reset: esqueci a senha e link limpa token da URL', async () => {
   assert.ok(html.includes('/api/password-reset/confirm'));
   assert.ok(html.includes('history.replaceState'));
   assert.ok(html.includes("autocomplete = 'new-password'"));
+});
+
+test('reset: config http/CRLF/sem-TLS recusada, https e localhost ok', () => {
+  const base = {
+    to: 'destino@exemplo.test',
+    from: 'remetente@exemplo.test',
+    publicBaseUrl: 'https://exemplo.test/rede-social',
+    smtp: { host: 'smtp.exemplo.test', port: 587, user: 'u', pass: 'p' },
+  };
+  assert.ok(parseResetConfig(base));
+  assert.equal(parseResetConfig({ ...base, publicBaseUrl: 'http://exemplo.test/x' }), null);
+  assert.ok(parseResetConfig({ ...base, publicBaseUrl: 'http://localhost:8790/x' }));
+  assert.equal(parseResetConfig({ ...base, to: 'a@b.test\r\nBcc: x@y.test' }), null);
+  assert.equal(parseResetConfig({ ...base, from: 'a@b.test\nDATA' }), null);
+  assert.equal(parseResetConfig({ ...base, smtp: { ...base.smtp, host: 'h.test\r\nAUTH' } }), null);
+  assert.equal(parseResetConfig({ ...base, smtp: { ...base.smtp, user: 'u\r\nPASS x' } }), null);
+  // Sem TLS e sem STARTTLS: so com opt-in inseguro explicito nomeado.
+  assert.equal(parseResetConfig({ ...base, smtp: { ...base.smtp, starttls: false } }), null);
+  assert.ok(
+    parseResetConfig({
+      ...base,
+      smtp: { ...base.smtp, starttls: false, allowInsecurePlaintext: true },
+    }),
+  );
+});
+
+test('reset: config com modo aberto nao carrega (600 imposto)', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reset-cfg-'));
+  const file = path.join(dir, 'password-reset.json');
+  const raw = JSON.stringify({
+    to: 'destino@exemplo.test',
+    from: 'remetente@exemplo.test',
+    publicBaseUrl: 'https://exemplo.test/rede-social',
+    smtp: { host: 'smtp.exemplo.test', port: 587 },
+  });
+  fs.writeFileSync(file, raw, { mode: 0o644 });
+  fs.chmodSync(file, 0o644);
+  assert.equal(loadResetConfigFile(file), null);
+  fs.chmodSync(file, 0o600);
+  assert.ok(loadResetConfigFile(file));
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('reset: STARTTLS requerido sem anuncio aborta sem AUTH/DATA/token', async () => {
+  const net = await import('node:net');
+  const received = [];
+  const server = net.createServer((sock) => {
+    sock.write('220 fake\r\n');
+    sock.on('data', (d) => {
+      for (const line of d.toString().split('\r\n').filter(Boolean)) {
+        received.push(line);
+        if (line.startsWith('EHLO')) sock.write('250-fake\r\n250 AUTH LOGIN\r\n');
+        else sock.write('250 ok\r\n');
+      }
+    });
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const port = server.address().port;
+  try {
+    const config = parseResetConfig({
+      to: 'destino@exemplo.test',
+      from: 'remetente@exemplo.test',
+      publicBaseUrl: 'https://exemplo.test/rede-social',
+      smtp: { host: '127.0.0.1', port, secure: false, starttls: true, user: 'u', pass: 'p' },
+    });
+    assert.ok(config);
+    // Servico inteiro: falha de transporte nao deixa token ativo.
+    const state = { record: null };
+    const svc = createPasswordResetService({
+      loadConfig: () => config,
+      readRecord: () => state.record,
+      writeRecord: (r) => {
+        state.record = r;
+      },
+      writePasswordHash: () => {},
+      sendMail: sendMailSmtp,
+    });
+    assert.deepEqual(await svc.request('1.2.3.4'), { ok: true });
+    await svc.settled();
+    assert.equal(state.record, null); // nenhum token ativo
+    const wire = received.join('\n');
+    assert.ok(received.some((l) => l.startsWith('EHLO')));
+    assert.ok(!/AUTH|MAIL FROM|RCPT|DATA|reset=/.test(wire), wire);
+  } finally {
+    server.close();
+  }
+});
+
+test('reset: link em fragmento, fora de query', async () => {
+  const { svc, state } = fakeReset();
+  await svc.request('1.2.3.4');
+  await svc.settled();
+  assert.ok(state.sent[0].text.includes('/#reset='));
+  assert.ok(!state.sent[0].text.includes('/?reset='));
 });
