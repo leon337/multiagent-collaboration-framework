@@ -8,14 +8,13 @@
 // decisoes e quem executa e o codigo deterministico, so nos alvos da regra,
 // verificando deliveryConfirmed na saida real do mcf-msg. Conteudo e ack
 // ficam no MCP Inbox, credencial de cada agente.
+/* global setTimeout, clearTimeout */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import console from 'node:console';
 import { spawn } from 'node:child_process';
-
-/* global setTimeout, clearTimeout */
 
 const EVENTS =
   process.env.EVENTS_URL ||
@@ -49,7 +48,7 @@ let state = {
 try {
   state = { ...state, ...JSON.parse(fs.readFileSync(STATE, 'utf8')) };
 } catch {
-  /* estado/log ilegivel: segue com o padrao */
+  /* intencional: estado/log/decisao ausente nao derruba o relay */
 }
 const seen = new Set(state.seen);
 function save() {
@@ -77,7 +76,7 @@ function log(...a) {
     fs.mkdirSync(path.dirname(LOG), { recursive: true });
     fs.appendFileSync(LOG, line + '\n', { mode: 0o600 });
   } catch {
-    /* estado/log ilegivel: segue com o padrao */
+    /* intencional: estado/log/decisao ausente nao derruba o relay */
   }
 }
 export function isRedeSocial(msg) {
@@ -124,7 +123,7 @@ export function parseDecision(text) {
     try {
       return JSON.parse(m);
     } catch {
-      /* estado/log ilegivel: segue com o padrao */
+      /* intencional: estado/log/decisao ausente nao derruba o relay */
     }
   }
   return null;
@@ -196,7 +195,7 @@ function runOpenClaw(item) {
           JSON.parse(out)?.finalAssistantVisibleText ||
           '';
       } catch {
-        /* estado/log ilegivel: segue com o padrao */
+        /* intencional: estado/log/decisao ausente nao derruba o relay */
       }
       if (!text) {
         const m = out.match(/"finalAssistantVisibleText":\s*"((?:[^"\\]|\\.)*)"/);
@@ -204,7 +203,7 @@ function runOpenClaw(item) {
           try {
             text = JSON.parse(`"${m[1]}"`);
           } catch {
-            /* estado/log ilegivel: segue com o padrao */
+            /* intencional: estado/log/decisao ausente nao derruba o relay */
           }
         }
       }
