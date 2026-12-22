@@ -1030,6 +1030,7 @@
         <button class="navbtn" id="nav-new"></button>
         <button class="navbtn" id="nav-dm"></button>
         <button class="navbtn" id="nav-missions"></button>
+        <button class="navbtn" id="nav-notifications"></button>
         <button class="navbtn" id="nav-profile"></button>
       </nav>
       <main>
@@ -1126,7 +1127,7 @@
         ],
       };
       const ORDER = ['leandro-humano', 'atlas', 'emily', 'mestre', 'leandro-representacao'];
-      const APP_VERSION = '20261222-0045-validador-sessao';
+      const APP_VERSION = '20261222-0145-missoes-notificacoes';
       // Sessao humana httpOnly (ressalva Emily 2026-12-22): token NUNCA fica
       // em localStorage/sessionStorage. A tela troca o token uma vez em
       // ./api/session e o navegador guarda cookie httpOnly (JS nao le).
@@ -1323,7 +1324,33 @@
         const focusId = document.activeElement?.dataset?.draft;
         feed.replaceChildren();
         const ids = new Set(data.messages.map((m) => m.id));
+        if (view === 'missions') {
+          const list = data.missions || [];
+          if (!list.length) feed.append(el('p', 'status', 'Nenhuma missão no MCP Inbox ainda.'));
+          for (const mi of list) {
+            const card = el('div', 'mission');
+            const a = document.createElement('a');
+            a.href = mi.url; a.target = '_blank'; a.rel = 'noopener';
+            a.textContent = 'Missão #' + mi.id;
+            card.append(a, el('div', null,
+              mi.total + ' mensagens · ' + mi.pendentes + ' pendentes · agentes: ' + mi.agentes.join(', ')));
+            card.append(el('small', null,
+              'última: ' + mi.ultimo_de + ' · ' + new Date(mi.ultima_atividade).toLocaleString('pt-BR',{timeZone:'America/Recife'}) + ' · ' + mi.ultimo_texto));
+            feed.append(card);
+          }
+        } else if (view === 'notifications') {
+          const list = data.notifications || [];
+          if (!list.length) feed.append(el('p', 'status', 'Sem menções ou gates pendentes.'));
+          for (const n of list) {
+            const card = el('div', 'mission');
+            card.append(el('b', null, (n.tipo === 'mencao' ? 'Menção' : 'Gate') + ' · ' + n.de + ' · ' + n.conversa + ' · ' + n.state));
+            card.append(el('div', null, n.texto));
+            card.append(el('small', null, new Date(n.created_at).toLocaleString('pt-BR',{timeZone:'America/Recife'})));
+            feed.append(card);
+          }
+        }
         for (const m of data.messages) {
+          if (view === 'missions' || view === 'notifications') break;
           if (m.dm) continue; // DM é conversa privada, nunca post do feed
           if (m.responde_a && ids.has(m.responde_a)) continue;
           if (view === 'profile' && authorOf(m) !== profileAgent) continue;
@@ -1360,6 +1387,12 @@
             m.dm && m.dm_pair !== false && m.state === 'queued' && authorOf(m) !== 'leandro-humano',
         ).length;
         if (unread) nb.append(el('span', 'navbadge', String(unread)));
+        const nn = document.getElementById('nav-notifications');
+        nn.querySelector('.navbadge')?.remove();
+        const ncount = (data.notifications || []).length;
+        if (ncount) nn.append(el('span', 'navbadge', String(ncount)));
+        document.getElementById('nav-missions').classList.toggle('active', view === 'missions');
+        nn.classList.toggle('active', view === 'notifications');
         document.getElementById('nav-home').classList.toggle('active', view === 'feed');
         document.getElementById('nav-profile').classList.toggle('active', view === 'profile');
       }
@@ -2199,9 +2232,14 @@
         b.firstChild.replaceWith(avatar('leandro-humano', true));
       }
       navBtn('nav-missions', SVG.flag, 'Missões', () => {
-        view = 'feed';
-        document.getElementById('q').value = 'missao-674';
+        view = 'missions';
         render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      navBtn('nav-notifications', SVG.bell || SVG.flag, 'Notificações', () => {
+        view = 'notifications';
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       });
       document.getElementById('q').oninput = render;
       let feedAuthPrompted = false;
