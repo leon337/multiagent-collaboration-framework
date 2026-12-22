@@ -23,7 +23,7 @@ const CACHE_MS = 4000;
 const STATE_DIR = process.env.STATE_DIR || path.join(os.homedir(), '.local/state/mcf-rede-social');
 const PROFILES_FILE = process.env.PROFILES_FILE || path.join(STATE_DIR, 'profiles.json');
 const PRESETS = ['atlas', 'emily', 'mestre', 'leandro-humano', 'leandro-representacao'];
-const APP_VERSION = '20261222-reset-email-674';
+const APP_VERSION = '20261222-reset-email-feed-paginacao-674';
 // Max (OpenClaw) relay deterministico: identidade propria, so metadados SSE
 // (id/de/para/conversa/tipo/destinatarios, sem texto), feed negado. Ele
 // acorda o painel do destinatario; conteudo e ack seguem no MCP Inbox.
@@ -917,6 +917,52 @@ export function annotatePostResponses(messages) {
 // credencial nao entrega excerpt de conversa/DM nenhuma. Humano autenticado
 // ve o feed inteiro; agente (token MCP proprio) so ve mensagens de/para ele,
 // mesma regra do SSE. A pagina HTML e so a casca, sem dado.
+// Paginacao do feed (criterio Leandro 2026-12-22): cursor estavel por
+// (created_at,id) imutavel, ordem desc consistente. Post novo entrando
+// durante a rolagem fica antes do cursor: nao duplica nem pula item.
+// limit com teto; cursor invalido = erro nomeado (400 na rota).
+export const FEED_PAGE_DEFAULT = 30;
+export const FEED_PAGE_MAX = 100;
+export function encodeFeedCursor(m) {
+  return Buffer.from(JSON.stringify({ t: m.created_at || 0, id: String(m.id) })).toString(
+    'base64url',
+  );
+}
+export function decodeFeedCursor(cursor) {
+  try {
+    const j = JSON.parse(Buffer.from(String(cursor), 'base64url').toString('utf8'));
+    if (!Number.isFinite(j.t) || typeof j.id !== 'string' || !j.id) throw new Error('x');
+    return j;
+  } catch {
+    throw new Error('cursor invalido');
+  }
+}
+export function paginateMessages(messages, { limit, cursor } = {}) {
+  const lim = Math.min(FEED_PAGE_MAX, Math.max(1, Math.floor(Number(limit)) || FEED_PAGE_DEFAULT));
+  const sorted = [...messages].sort(
+    (a, b) => (b.created_at || 0) - (a.created_at || 0) || String(b.id).localeCompare(String(a.id)),
+  );
+  let rest = sorted;
+  if (cursor) {
+    const c = decodeFeedCursor(cursor);
+    rest = sorted.filter(
+      (m) =>
+        (m.created_at || 0) < c.t ||
+        ((m.created_at || 0) === c.t && String(m.id).localeCompare(c.id) < 0),
+    );
+  }
+  const page = rest.slice(0, lim);
+  const hasMore = rest.length > lim;
+  return {
+    messages: page,
+    page: {
+      limit: lim,
+      total: sorted.length,
+      has_more: hasMore,
+      next_cursor: hasMore && page.length ? encodeFeedCursor(page[page.length - 1]) : null,
+    },
+  };
+}
 export function filterMessagesForIdentity(messages, identity) {
   if (!identity || identity === RELAY_IDENTITY) return []; // relay nao le feed
   const byId = parentIndex(messages);
@@ -1069,13 +1115,24 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       const data = await feed();
-      const messages = filterMessagesForIdentity(data.messages, identity);
+      const all = filterMessagesForIdentity(data.messages, identity);
+      let paged;
+      try {
+        paged = paginateMessages(all, {
+          limit: url.searchParams.get('limit'),
+          cursor: url.searchParams.get('cursor') || '',
+        });
+      } catch (e) {
+        json(res, 400, { error: e.message });
+        return;
+      }
       json(res, 200, {
         ...data,
         identity,
-        messages,
-        missions: missionsFrom(messages),
-        notifications: notificationsFor(messages, identity),
+        messages: paged.messages,
+        page: paged.page,
+        missions: missionsFrom(all),
+        notifications: notificationsFor(all, identity),
       });
     } else if (req.method === 'POST' && url.pathname.endsWith('/api/session')) {
       const configured = configuredHumanPasswordHash();

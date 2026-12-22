@@ -141,3 +141,13 @@ diretas para os agentes. Atualiza sozinha a cada 5s.
   Provisionamento da config e gate de deploy de Leandro; nenhum e-mail ou
   senha em repo/chat/GitHub. Rollback: restaurar arquivos do head anterior
   aprovado, apagar config/token de reset se criados, reiniciar e provar.
+- Feed paginado/infinite scroll (critério Leandro 2026-12-22): `GET
+/api/feed?limit=30&cursor=...`, cursor estável por `(created_at,id)`,
+  teto 100, primeira página leve e próximas ao rolar (IntersectionObserver
+  - sentinela com estados carregando/fim/erro com nova tentativa). Polling e
+    SSE buscam só a primeira página e mesclam por id no topo, sem duplicar o
+    já paginado; post novo durante a rolagem não duplica nem pula item.
+    Missões/notificações seguem calculadas do conjunto completo no servidor.
+    Medição sintética (650 mensagens, texto 400 chars): payload inicial
+    376.904 → 17.483 bytes (-95%), serializar+parse mediana 2,54 → 0,07 ms.
+    Rollback: restaurar server.mjs/index.html do head anterior e reiniciar.

@@ -1128,7 +1128,7 @@
         ],
       };
       const ORDER = ['leandro-humano', 'atlas', 'emily', 'mestre', 'leandro-representacao'];
-      const APP_VERSION = '20261222-reset-email-674';
+      const APP_VERSION = '20261222-reset-email-feed-paginacao-674';
       // Acesso humano por SENHA (missao #674, 2026-12-22): a tela pede a
       // senha uma vez, troca em ./api/session por cookie httpOnly e nao
       // guarda credencial nenhuma (nem localStorage nem sessionStorage).
@@ -1348,6 +1348,51 @@
         saved = new Set();
       let dmAgent = null,
         lastSig = '';
+      // Paginacao/infinite scroll (criterio Leandro 2026-12-22): primeira
+      // pagina leve, proximas sob demanda ao rolar, dedupe por id e cursor
+      // estavel do servidor. Polling/SSE trazem so a primeira pagina e
+      // mesclam no topo sem duplicar o ja paginado.
+      const FEED_LIMIT = 30;
+      let feedCursor = null,
+        feedHasMore = false,
+        feedLoading = false,
+        feedError = '';
+      function mergeMessages(fresh, older) {
+        const byId = new Map();
+        for (const m of older || []) byId.set(m.id, m);
+        for (const m of fresh || []) byId.set(m.id, m);
+        return [...byId.values()].sort(
+          (a, b) => b.created_at - a.created_at || String(b.id).localeCompare(String(a.id)),
+        );
+      }
+      async function loadMoreFeed() {
+        if (feedLoading || !feedHasMore || !feedCursor) return;
+        feedLoading = true;
+        feedError = '';
+        render();
+        try {
+          const r = await fetch(
+            './api/feed?limit=' + FEED_LIMIT + '&cursor=' + encodeURIComponent(feedCursor),
+            { cache: 'no-store', credentials: 'same-origin' },
+          );
+          if (!r.ok) throw new Error('http ' + r.status);
+          const d = await r.json();
+          data = { ...data, ...d, messages: mergeMessages(d.messages, data.messages) };
+          feedCursor = d.page?.next_cursor || null;
+          feedHasMore = !!d.page?.has_more;
+        } catch (e) {
+          feedError = e.message;
+        } finally {
+          feedLoading = false;
+          render();
+        }
+      }
+      const feedObserver = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) loadMoreFeed();
+        },
+        { rootMargin: '600px' },
+      );
       function toast(msg) {
         const t = el('div', 'toast', msg);
         document.body.append(t);
@@ -1526,6 +1571,21 @@
           )
             continue;
           feed.append(postCard(m, replies[m.id] || []));
+        }
+        if (view === 'feed' || view === 'profile') {
+          const sentinel = el('div', 'status feed-sentinel');
+          sentinel.id = 'feed-sentinel';
+          if (feedLoading) sentinel.textContent = 'Carregando mais posts…';
+          else if (feedError) {
+            sentinel.textContent = 'Erro ao carregar mais posts: ' + feedError + ' ';
+            const retry = el('button', 'msg', 'Nova tentativa');
+            retry.onclick = () => loadMoreFeed();
+            sentinel.append(retry);
+          } else if (feedHasMore) sentinel.textContent = 'Role para carregar mais posts';
+          else sentinel.textContent = 'Fim do feed';
+          feed.append(sentinel);
+          feedObserver.disconnect();
+          if (feedHasMore && !feedError) feedObserver.observe(sentinel);
         }
         if (focusId) {
           const inp = document.querySelector('[data-draft="' + focusId + '"]');
@@ -2411,11 +2471,17 @@
       async function poll(force) {
         try {
           // Feed exige credencial (leitura autenticada): sessao httpOnly.
-          let r = await fetch('./api/feed', { cache: 'no-store', credentials: 'same-origin' });
+          let r = await fetch('./api/feed?limit=' + FEED_LIMIT, {
+            cache: 'no-store',
+            credentials: 'same-origin',
+          });
           if (r.status === 401 && !feedAuthPrompted) {
             feedAuthPrompted = true;
             if (await promptSession())
-              r = await fetch('./api/feed', { cache: 'no-store', credentials: 'same-origin' });
+              r = await fetch('./api/feed?limit=' + FEED_LIMIT, {
+                cache: 'no-store',
+                credentials: 'same-origin',
+              });
           }
           if (!r.ok)
             throw new Error(
@@ -2432,17 +2498,22 @@
             location.reload();
             return;
           }
+          const merged = mergeMessages(d.messages, data?.messages);
+          if (!data) {
+            feedCursor = d.page?.next_cursor || null;
+            feedHasMore = !!d.page?.has_more;
+          }
           const sig =
-            d.messages
+            merged
               .map((m) => m.id + m.state + m.likes.length + JSON.stringify(m.reactions))
               .join('|') + JSON.stringify(d.presence);
-          data = d;
+          data = { ...d, messages: merged };
           if (force || sig !== lastSig) {
             lastSig = sig;
             render();
           } else
             document.getElementById('status').textContent =
-              d.messages.filter((m) => !m.dm && !m.responde_a).length +
+              merged.filter((m) => !m.dm && !m.responde_a).length +
               ' posts reais do MCP Inbox · ao vivo';
         } catch (e) {
           document.getElementById('status').textContent =
