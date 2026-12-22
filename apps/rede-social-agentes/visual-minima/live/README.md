@@ -116,3 +116,28 @@ diretas para os agentes. Atualiza sozinha a cada 5s.
   gate direto de Leandro, com auditoria da Emily no head exato antes.
   Rollback: restaurar os arquivos do head anterior aprovado e o token
   humano anterior, reiniciar o serviço e provar feed/escrita.
+
+- Redefinicao de senha por e-mail (criterio Leandro 2026-12-22, #674):
+  "Esqueci a senha" no modal mascarado chama
+  `POST /api/password-reset/request` (resposta sempre generica, rate-limit
+  por origem e global) e envia link de uso unico com expiracao de
+  15 minutos ao e-mail configurado; servidor guarda so o hash sha256 do
+  token em arquivo 600 fora do repo
+  (`~/.config/mcf-rede-social/password-reset-token.json`). Confirmar em
+  `POST /api/password-reset/confirm` grava so o hash scrypt da nova senha,
+  invalida o token e todas as sessoes; erro sempre generico. Config 600
+  obrigatoria no servidor, fora do repo
+  (`~/.config/mcf-rede-social/password-reset.json`):
+  `{"to":"...","from":"...","publicBaseUrl":"https://.../rede-social","smtp":{"host":"...","port":587,"secure":false,"starttls":true,"user":"...","pass":"..."}}`.
+  Sem config, fail-closed com a mesma resposta generica e nenhum token.
+  STARTTLS requerido sem anuncio/upgrade aborta antes de AUTH/DATA
+  (fail-closed, sem downgrade; texto claro so com opt-in explicito
+  `allowInsecurePlaintext`), AUTH so sobre TLS com certificado
+  autorizado, `publicBaseUrl` so https (http so localhost), CR/LF em
+  to/from/host/user recusado, modo do arquivo de config conferido
+  (mais aberto que 600 nao carrega), link em fragmento `#reset=`
+  (fora de query/log de proxy) e resposta do request antes do envio
+  SMTP (latencia nao revela config).
+  Provisionamento da config e gate de deploy de Leandro; nenhum e-mail ou
+  senha em repo/chat/GitHub. Rollback: restaurar arquivos do head anterior
+  aprovado, apagar config/token de reset se criados, reiniciar e provar.

@@ -1128,7 +1128,7 @@
         ],
       };
       const ORDER = ['leandro-humano', 'atlas', 'emily', 'mestre', 'leandro-representacao'];
-      const APP_VERSION = '20261222-senha-humana-674';
+      const APP_VERSION = '20261222-reset-email-674';
       // Acesso humano por SENHA (missao #674, 2026-12-22): a tela pede a
       // senha uma vez, troca em ./api/session por cookie httpOnly e nao
       // guarda credencial nenhuma (nem localStorage nem sessionStorage).
@@ -1174,6 +1174,24 @@
           const ok = document.createElement('button');
           ok.type = 'submit';
           ok.textContent = 'Entrar';
+          const forgot = document.createElement('button');
+          forgot.type = 'button';
+          forgot.textContent = 'Esqueci a senha';
+          const note = document.createElement('p');
+          note.style.cssText = 'margin:12px 0 0;font-size:13px;color:#a8a8a8;text-align:center';
+          forgot.onclick = async () => {
+            forgot.disabled = true;
+            try {
+              await fetch('./api/password-reset/request', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'content-type': 'application/json' },
+                body: '{}',
+              });
+            } catch (e) {}
+            note.textContent =
+              'Se o e-mail estiver configurado, o link de redefinicao foi enviado (expira em 15 minutos).';
+          };
           const done = (value) => {
             input.value = '';
             modal.remove();
@@ -1188,8 +1206,8 @@
             e.preventDefault();
             done(input.value || null);
           };
-          row.append(cancel, ok);
-          card.append(title, input, row);
+          row.append(forgot, cancel, ok);
+          card.append(title, input, row, note);
           modal.append(card);
           document.body.append(modal);
           input.focus();
@@ -1200,6 +1218,69 @@
         const senha = await askPassword();
         if (!senha) return false;
         return exchangePassword(senha);
+      }
+      // Link de redefinicao (#reset=token, fragmento fora de log de
+      // proxy): senha mascarada dupla, token sai da URL/history ao abrir.
+      async function handleResetLink() {
+        const token =
+          new URLSearchParams(location.hash.replace(/^#/, '')).get('reset') ||
+          new URLSearchParams(location.search).get('reset');
+        if (!token) return;
+        feedAuthPrompted = true;
+        history.replaceState(null, '', location.pathname);
+        const modal = document.createElement('div');
+        modal.className = 'modal';
+        modal.style.zIndex = '60';
+        const card = document.createElement('form');
+        card.className = 'card';
+        const title = document.createElement('h2');
+        title.textContent = 'Redefinir senha';
+        const mk = (label) => {
+          const i = document.createElement('input');
+          i.type = 'password';
+          i.autocomplete = 'new-password';
+          i.placeholder = label;
+          i.setAttribute('aria-label', label);
+          return i;
+        };
+        const first = mk('Nova senha');
+        const second = mk('Repita a nova senha');
+        const note = document.createElement('p');
+        note.style.cssText = 'margin:12px 0 0;font-size:13px;color:#a8a8a8;text-align:center';
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;gap:10px;justify-content:flex-end';
+        const cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.textContent = 'Cancelar';
+        cancel.onclick = () => modal.remove();
+        const ok = document.createElement('button');
+        ok.type = 'submit';
+        ok.textContent = 'Redefinir';
+        card.onsubmit = async (e) => {
+          e.preventDefault();
+          if (first.value.length < 6 || first.value !== second.value) {
+            note.textContent = 'Senhas diferentes ou curtas demais (minimo 6).';
+            return;
+          }
+          const r = await fetch('./api/password-reset/confirm', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ token, password: first.value }),
+          }).catch(() => null);
+          first.value = '';
+          second.value = '';
+          if (r && r.ok) {
+            modal.remove();
+            feedAuthPrompted = false;
+            poll(true);
+          } else note.textContent = 'Link invalido ou expirado. Peca um novo em Esqueci a senha.';
+        };
+        row.append(cancel, ok);
+        card.append(title, first, second, row, note);
+        modal.append(card);
+        document.body.append(modal);
+        first.focus();
       }
       const authorOf = (m) => m.autor || m.de;
       const agent = (k) =>
@@ -2380,6 +2461,7 @@
         const bs = /busca=([^&]+)/.exec(location.hash);
         if (bs) document.getElementById('q').value = decodeURIComponent(bs[1]);
       }
+      handleResetLink();
       migrateLegacyToken()
         .then(() => poll())
         .then(() => {
