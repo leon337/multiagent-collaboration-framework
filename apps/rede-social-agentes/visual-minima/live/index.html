@@ -527,7 +527,8 @@
         text-align: center;
       }
       .card select,
-      .card textarea {
+      .card textarea,
+      .card input[type='password'] {
         width: 100%;
         background: #121212;
         border: 1px solid #363636;
@@ -1127,37 +1128,78 @@
         ],
       };
       const ORDER = ['leandro-humano', 'atlas', 'emily', 'mestre', 'leandro-representacao'];
-      const APP_VERSION = '20261222-0145-missoes-notificacoes';
-      // Sessao humana httpOnly (ressalva Emily 2026-12-22): token NUNCA fica
-      // em localStorage/sessionStorage. A tela troca o token uma vez em
-      // ./api/session e o navegador guarda cookie httpOnly (JS nao le).
-      // Token antigo guardado por versao anterior: troca pela sessao e apaga.
-      async function exchangeToken(t) {
+      const APP_VERSION = '20261222-senha-humana-674';
+      // Acesso humano por SENHA (missao #674, 2026-12-22): a tela pede a
+      // senha uma vez, troca em ./api/session por cookie httpOnly e nao
+      // guarda credencial nenhuma (nem localStorage nem sessionStorage).
+      // Token de versao anterior guardado no navegador: so apaga, nao usa.
+      async function exchangePassword(senha) {
         const r = await fetch('./api/session', {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ token: t }),
+          body: JSON.stringify({ password: senha }),
         });
         return r.ok;
       }
       async function migrateLegacyToken() {
         try {
-          const t =
-            localStorage.getItem('mcf-human-token') ||
-            sessionStorage.getItem('mcf-human-token') ||
-            '';
           localStorage.removeItem('mcf-human-token');
           sessionStorage.removeItem('mcf-human-token');
-          if (t) await exchangeToken(t);
         } catch (e) {}
       }
+      // Senha mascarada (ressalva Emily PR #682): input type=password em
+      // modal proprio, nunca prompt() em texto claro. Uma pergunta por vez.
+      let passwordAsk = null;
+      function askPassword() {
+        if (passwordAsk) return passwordAsk;
+        passwordAsk = new Promise((resolve) => {
+          const modal = document.createElement('div');
+          modal.className = 'modal';
+          modal.style.zIndex = '60';
+          const card = document.createElement('form');
+          card.className = 'card';
+          const title = document.createElement('h2');
+          title.textContent = 'Senha do Leandro humano';
+          const input = document.createElement('input');
+          input.type = 'password';
+          input.autocomplete = 'current-password';
+          input.placeholder = 'Senha';
+          input.setAttribute('aria-label', 'Senha do Leandro humano');
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;gap:10px;justify-content:flex-end';
+          const cancel = document.createElement('button');
+          cancel.type = 'button';
+          cancel.textContent = 'Cancelar';
+          const ok = document.createElement('button');
+          ok.type = 'submit';
+          ok.textContent = 'Entrar';
+          const done = (value) => {
+            input.value = '';
+            modal.remove();
+            passwordAsk = null;
+            resolve(value);
+          };
+          cancel.onclick = () => done(null);
+          modal.onclick = (e) => {
+            if (e.target === modal) done(null);
+          };
+          card.onsubmit = (e) => {
+            e.preventDefault();
+            done(input.value || null);
+          };
+          row.append(cancel, ok);
+          card.append(title, input, row);
+          modal.append(card);
+          document.body.append(modal);
+          input.focus();
+        });
+        return passwordAsk;
+      }
       async function promptSession() {
-        const novo = prompt(
-          'Token do Leandro humano (vira sessao httpOnly, nao fica salvo na pagina):',
-        );
-        if (!novo) return false;
-        return exchangeToken(novo.trim());
+        const senha = await askPassword();
+        if (!senha) return false;
+        return exchangePassword(senha);
       }
       const authorOf = (m) => m.autor || m.de;
       const agent = (k) =>
@@ -2298,7 +2340,7 @@
             throw new Error(
               'http ' +
                 r.status +
-                (r.status === 401 ? ' (sem credencial: recarregue e informe o token)' : ''),
+                (r.status === 401 ? ' (sem sessao: recarregue e informe a senha)' : ''),
             );
           const d = await r.json();
           if (d.version && d.version !== APP_VERSION) {
@@ -2347,7 +2389,7 @@
       setInterval(poll, 5000);
       (async () => {
         // tempo real: SSE autenticado pela sessao httpOnly; sem sessao,
-        // polling continua (e o poll pede o token uma vez).
+        // polling continua (e o poll pede a senha uma vez).
         try {
           const r = await fetch('./api/events', { credentials: 'same-origin' });
           if (!r.ok || !r.body) return;

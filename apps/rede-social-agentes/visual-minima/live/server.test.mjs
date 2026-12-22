@@ -7,7 +7,9 @@ import {
   eventVisibleTo,
   buildSessionCookie,
   excerpt,
-  humanAuthorized,
+  createAttemptLimiter,
+  hashHumanPassword,
+  verifyHumanPassword,
   humanSessionAuthorized,
   meta,
   validateProfile,
@@ -84,11 +86,28 @@ test('perfil: agente derivado da propria credencial, validacao de campos', () =>
   assert.throws(() => validateProfile({}));
 });
 
-test('escrita humana fail-closed: sem token configurado ou errado, nega', () => {
-  assert.equal(humanAuthorized('', 'x'), false);
-  assert.equal(humanAuthorized('segredo', ''), false);
-  assert.equal(humanAuthorized('segredo', 'errado!'), false);
-  assert.equal(humanAuthorized('segredo\n', 'segredo'), true);
+test('senha humana: so hash scrypt guardado, certa aceita, resto nega', () => {
+  const stored = hashHumanPassword('senha-de-teste-674');
+  assert.match(stored, /^scrypt\$16384\$8\$1\$/);
+  assert.ok(!stored.includes('senha-de-teste-674'));
+  assert.equal(verifyHumanPassword(stored, 'senha-de-teste-674'), true);
+  assert.equal(verifyHumanPassword(stored + '\n', 'senha-de-teste-674'), true);
+  assert.equal(verifyHumanPassword(stored, 'errada'), false);
+  assert.equal(verifyHumanPassword(stored, ''), false);
+  assert.equal(verifyHumanPassword('', 'senha-de-teste-674'), false);
+  assert.equal(verifyHumanPassword('token-antigo-em-claro', 'token-antigo-em-claro'), false);
+  assert.equal(verifyHumanPassword('scrypt$lixo', 'x'), false);
+});
+
+test('rate-limit de senha: bloqueia apos 5 falhas na janela, sucesso limpa', () => {
+  const lim = createAttemptLimiter({ max: 5, windowMs: 1000 });
+  for (let i = 0; i < 5; i++) lim.recordFailure('origem', 100 + i);
+  assert.equal(lim.blocked('origem', 200), true);
+  assert.equal(lim.blocked('outra', 200), false);
+  assert.equal(lim.blocked('origem', 2000), false);
+  lim.recordFailure('origem', 3000);
+  lim.reset('origem');
+  assert.equal(lim.blocked('origem', 3001), false);
 });
 
 test('SSE por identidade: agente so ve o dele, humano ve o feed', () => {
@@ -363,7 +382,7 @@ test('max relay: ve metadado SSE de todos, nao le feed', async () => {
   assert.deepEqual(filterMessagesForIdentity([dm], RELAY_IDENTITY), []);
 });
 
-test('sessao httpOnly: cookie valida sem expor token, errado nega', () => {
+test('sessao httpOnly: cookie valida sem expor hash/senha, errado nega', () => {
   const cookie = buildSessionCookie('segredo-teste', { path: '/rede-social', secure: true });
   assert.match(cookie, /HttpOnly/);
   assert.match(cookie, /SameSite=Strict/);
@@ -462,4 +481,13 @@ test('notificacoes: mencao e gate pendente, nao concluido nem proprio', async ()
   );
   assert.equal(ns[0].tipo, 'mencao');
   assert.equal(ns[1].tipo, 'gate');
+});
+
+test('tela pede senha mascarada, sem prompt em texto claro', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { URL } = await import('node:url');
+  const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes("input.type = 'password'"));
+  assert.ok(html.includes("autocomplete = 'current-password'"));
+  assert.ok(!/(^|[^.\w])prompt\(/.test(html.replace(/\/\/.*$/gm, '')));
 });
