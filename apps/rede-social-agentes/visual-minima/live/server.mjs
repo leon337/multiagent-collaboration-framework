@@ -23,7 +23,7 @@ const CACHE_MS = 4000;
 const STATE_DIR = process.env.STATE_DIR || path.join(os.homedir(), '.local/state/mcf-rede-social');
 const PROFILES_FILE = process.env.PROFILES_FILE || path.join(STATE_DIR, 'profiles.json');
 const PRESETS = ['atlas', 'emily', 'mestre', 'leandro-humano', 'leandro-representacao'];
-const APP_VERSION = '20261222-0145-missoes-notificacoes';
+const APP_VERSION = '20261222-senha-humana-674';
 // Max (OpenClaw) relay deterministico: identidade propria, so metadados SSE
 // (id/de/para/conversa/tipo/destinatarios, sem texto), feed negado. Ele
 // acorda o painel do destinatario; conteudo e ack seguem no MCP Inbox.
@@ -31,8 +31,14 @@ export const RELAY_IDENTITY = 'max-relay';
 const RELAY_TOKEN_FILE =
   process.env.RELAY_TOKEN_FILE || path.join(os.homedir(), '.config/mcf-rede-social/relay-token');
 const SSE_STATE_FILE = process.env.SSE_STATE_FILE || path.join(STATE_DIR, 'sse-state.json');
-const HUMAN_TOKEN_FILE =
-  process.env.HUMAN_TOKEN_FILE || path.join(os.homedir(), '.config/mcf-rede-social/human-token');
+// Acesso humano por SENHA (ordem Leandro 2026-12-22, missao #674): o
+// servidor guarda SO o hash scrypt da senha, em arquivo 600 fora do repo.
+// Sem hash configurado, acesso humano nega (fail-closed, sem fallback
+// para token nem senha padrao). Provisionar: set-human-password.mjs lendo
+// a senha de stdin (cofre/local seguro), nunca argv/chat/MCP/GitHub.
+const HUMAN_PASSWORD_HASH_FILE =
+  process.env.HUMAN_PASSWORD_HASH_FILE ||
+  path.join(os.homedir(), '.config/mcf-rede-social/human-password-hash');
 let cache = { at: 0, data: null };
 let rpcId = 0;
 let lastWrite = 0;
@@ -457,18 +463,63 @@ async function sendRouted({ kind, conversa, texto, respondeA = '', autorPai = ''
   };
 }
 
-// Escrita humana fail-closed: sem token configurado no servidor (arquivo
-// 600 fora do repo), nenhuma escrita como Leandro humano acontece.
-export function humanAuthorized(configured, presented) {
+// Comparacao timing-safe de segredo interno (relay). NAO e login humano.
+export function secretEquals(configured, presented) {
   if (!configured || !presented) return false;
   const a = Buffer.from(String(configured).trim());
   const b = Buffer.from(String(presented).trim());
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-// Sessao humana httpOnly (ressalva Emily 2026-12-22: token fora do
-// localStorage). A tela troca o token UMA vez em POST /api/session e recebe
-// cookie httpOnly SameSite=Strict com HMAC do token (nunca o token); JS nao
-// le nem guarda credencial. Header x-mcf-human-token segue aceito p/ API.
+// Senha humana: scrypt (N=16384,r=8,p=1), salt aleatorio 16B, hash 64B.
+// Formato guardado: scrypt$N$r$p$saltB64$hashB64 (so hash, nunca a senha).
+export function hashHumanPassword(password, salt = crypto.randomBytes(16)) {
+  const derived = crypto.scryptSync(String(password), salt, 64, { N: 16384, r: 8, p: 1 });
+  return ['scrypt', 16384, 8, 1, salt.toString('base64'), derived.toString('base64')].join('$');
+}
+export function verifyHumanPassword(storedHash, presented) {
+  try {
+    if (!storedHash || !presented) return false;
+    const [scheme, n, r, p, saltB64, hashB64] = String(storedHash).trim().split('$');
+    if (scheme !== 'scrypt' || !saltB64 || !hashB64) return false;
+    const expected = Buffer.from(hashB64, 'base64');
+    if (!expected.length) return false;
+    const derived = crypto.scryptSync(
+      String(presented),
+      Buffer.from(saltB64, 'base64'),
+      expected.length,
+      {
+        N: Number(n),
+        r: Number(r),
+        p: Number(p),
+      },
+    );
+    return derived.length === expected.length && crypto.timingSafeEqual(derived, expected);
+  } catch {
+    return false; /* hash malformado: nega (fail-closed) */
+  }
+}
+// Rate-limit de tentativas de senha: max falhas por janela, por origem.
+export function createAttemptLimiter({ max = 5, windowMs = 5 * 60 * 1000 } = {}) {
+  const attempts = new Map();
+  const fresh = (key, now) => (attempts.get(key) || []).filter((t) => now - t < windowMs);
+  return {
+    blocked(key, now = Date.now()) {
+      return fresh(key, now).length >= max;
+    },
+    recordFailure(key, now = Date.now()) {
+      attempts.set(key, [...fresh(key, now), now]);
+    },
+    reset(key) {
+      attempts.delete(key);
+    },
+  };
+}
+const passwordAttempts = createAttemptLimiter();
+// Sessao humana httpOnly: a tela troca a SENHA uma vez em POST /api/session
+// e recebe cookie httpOnly SameSite=Strict com HMAC do hash guardado
+// (nunca a senha); JS nao le nem guarda credencial. Sem header de token:
+// sessao e a unica via humana apos o login por senha. Trocar a senha
+// (novo hash) revoga as sessoes anteriores.
 export const SESSION_COOKIE = 'mcf-human-session';
 export function sessionValueFor(configured) {
   return crypto
@@ -498,21 +549,18 @@ export function buildSessionCookie(configured, { path: cookiePath = '/', secure 
     (secure ? '; Secure' : '')
   );
 }
-function humanRequestAuthorized(req, configured) {
-  return (
-    humanAuthorized(configured, req.headers['x-mcf-human-token'] || '') ||
-    humanSessionAuthorized(configured, req.headers.cookie || '')
-  );
+function humanRequestAuthorized(req, configuredHash) {
+  return humanSessionAuthorized(configuredHash, req.headers.cookie || '');
 }
-function configuredHumanToken() {
+function configuredHumanPasswordHash() {
   try {
-    return fs.readFileSync(HUMAN_TOKEN_FILE, 'utf8');
+    return fs.readFileSync(HUMAN_PASSWORD_HASH_FILE, 'utf8');
   } catch {
-    return ''; /* sem arquivo: escrita nega (fail-closed) */
+    return ''; /* sem hash: acesso humano nega (fail-closed) */
   }
 }
 function requireHuman(req, res) {
-  const configured = configuredHumanToken();
+  const configured = configuredHumanPasswordHash();
   if (!configured.trim()) {
     json(res, 503, { error: 'escrita humana desativada: autenticacao nao configurada' });
     return false;
@@ -622,11 +670,11 @@ function identityForRequest(req) {
   }
   try {
     const relay = fs.readFileSync(RELAY_TOKEN_FILE, 'utf8');
-    if (humanAuthorized(relay, token)) return RELAY_IDENTITY;
+    if (secretEquals(relay, token)) return RELAY_IDENTITY;
   } catch {
     /* sem token relay: identidade relay desligada (fail-closed) */
   }
-  if (humanRequestAuthorized(req, configuredHumanToken())) return 'leandro-humano';
+  if (humanRequestAuthorized(req, configuredHumanPasswordHash())) return 'leandro-humano';
   return '';
 }
 const sseClients = new Set();
@@ -768,17 +816,24 @@ const server = http.createServer(async (req, res) => {
         notifications: notificationsFor(messages, identity),
       });
     } else if (req.method === 'POST' && url.pathname.endsWith('/api/session')) {
-      const configured = configuredHumanToken();
+      const configured = configuredHumanPasswordHash();
       if (!configured.trim()) {
         json(res, 503, { error: 'autenticacao humana nao configurada' });
         return;
       }
-      const b = await readBody(req).catch(() => ({}));
-      const presented = req.headers['x-mcf-human-token'] || b.token || '';
-      if (!humanAuthorized(configured, presented)) {
-        json(res, 401, { error: 'token invalido' });
+      const origin = req.socket?.remoteAddress || 'desconhecida';
+      if (passwordAttempts.blocked(origin)) {
+        json(res, 429, { error: 'muitas tentativas, aguarde e tente de novo' });
         return;
       }
+      const b = await readBody(req).catch(() => ({}));
+      const presented = b.password || b.senha || '';
+      if (!verifyHumanPassword(configured, presented)) {
+        passwordAttempts.recordFailure(origin);
+        json(res, 401, { error: 'senha invalida' });
+        return;
+      }
+      passwordAttempts.reset(origin);
       const prefix = url.pathname.slice(0, -'/api/session'.length) || '/';
       const secure =
         req.headers['x-forwarded-proto'] === 'https' ||
