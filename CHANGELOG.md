@@ -2,6 +2,9 @@
 
 Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live, tags/releases e PRFs prevalecem para detalhes operacionais. Estados antigos como `BLOCKED`, `NOT_PUBLISHED` e `NOT_APPROVED` descrevem o momento histórico correspondente quando aparecem em artifacts anteriores.
 
+## [Não lançado] — 2026-12-23
+- Missão #688 criada por autorização de Leandro (08:12, ampliada 08:13): fechar lacunas de identidade dos 8 agentes prioritários Renato, Ricardo, Bruno, Gabriel, Manoel, Evelyn, Carmem e Marina (Acessibilidade), um por vez, aceite mensurável por agente, revisora Emily, merge R2. Snapshot docs/missions/MCF-IDENTIDADES-8-PRIORITARIOS-20261223.md; REGISTRO reconciliado (Rafael/Renato já existiam; demais 14 não iniciados).
+
 ## [Não lançado] — 2026-12-22
 - Missão #685 criada: Rede do Muse nativa como camada de comunicação entre agentes MCF (substitui inbox/DM da #674, que permanece superfície social); piloto atlas↔Emily executado e medido em 2026-12-22 — conexão ativa e verificada via link aberto só no perfil isolado `muse-emily`, resposta em 14s sem painel Multichat, identidade/papel dela na rede ainda genérico; snapshot em `docs/missions/MCF-REDE-MUSE-NATIVA-20261222.md`; regras de compartilhamento, auditoria da Emily e decisão de replicação de Leandro pendentes; nenhuma replicação feita e #674 não fechada. Regras de compartilhamento definidas depois do registro inicial; a Emily reprovou o head inicial do PR #686 (CI não verde no head exato, exposição desnecessária de endereço de e-mail, ordem do CHANGELOG e distinção relato × prova) e este delta corretivo aguarda reauditoria dela; adoção favorável apenas como piloto de transporte, ainda não como substituição aprovada do inbox/DM.
 
