@@ -30,7 +30,7 @@ Inventário público das contas de cada agente. Registrar somente endereços e h
 | Atlas | — (operador; sem Gmail próprio) | `atlas-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
 | Carlos | `mcf.carlos.agent@gmail.com` | `carlos-mcf-agent[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
 | Rafael | mcf.rafael.agent@gmail.com | rafael-mcf[bot] (GitHub App) | a criar | a criar | identidade registrada (PR #613); social pendente |
-| Renato | mcf.renato.agent@gmail.com | renato-mcf[bot] (GitHub App 6258135) | a criar | a criar | missão #688: Gmail/Muse criados 2026-12-17; painel/PR/bridge/rede pendentes; recuperação expira 2026-12-24 |
+| Renato | mcf.renato.agent@gmail.com | renato-mcf[bot] (GitHub App 6258135) | a criar | a criar | missão #688: Gmail/Muse criados 2026-12-17; sessão Muse provada no perfil renato-data 2026-12-23; token atlas-bridge gerado 2026-12-23 (prova pendente de colagem por Leandro); convite rede nativa aceito no perfil, aguardando confirmação de Leandro; painel cockpit renato-mcf aberto sem sessão (login = passo Leandro); recuperação expira 2026-12-24 |
 | Ricardo | a criar | ricardo-mcf[bot] (GitHub App 6258167) | a criar | a criar | missão #688: só GitHub App |
 | Bruno | a criar | bruno-mcf[bot] (GitHub App 6258204) | a criar | a criar | missão #688: só GitHub App |
 | Gabriel | a criar | gabriel-mcf[bot] (GitHub App 6258237) | a criar | a criar | missão #688: só GitHub App |
