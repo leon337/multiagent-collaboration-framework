@@ -29,7 +29,16 @@ Inventário público das contas de cada agente. Registrar somente endereços e h
 | Leonardo | `mcf.leonardo.agent@gmail.com` | `leonardo-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
 | Atlas | — (operador; sem Gmail próprio) | `atlas-mcf[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
 | Carlos | `mcf.carlos.agent@gmail.com` | `carlos-mcf-agent[bot]` (GitHub App) | a criar | a criar | identidade registrada; social pendente |
-| Demais 23 agentes | a criar | a definir | a criar | a criar | não iniciado |
+| Rafael | mcf.rafael.agent@gmail.com | rafael-mcf[bot] (GitHub App) | a criar | a criar | identidade registrada (PR #613); social pendente |
+| Renato | mcf.renato.agent@gmail.com | renato-mcf[bot] (GitHub App 6258135) | a criar | a criar | missão #688: Gmail/Muse criados 2026-12-17; painel/PR/bridge/rede pendentes; recuperação expira 2026-12-24 |
+| Ricardo | a criar | ricardo-mcf[bot] (GitHub App 6258167) | a criar | a criar | missão #688: só GitHub App |
+| Bruno | a criar | bruno-mcf[bot] (GitHub App 6258204) | a criar | a criar | missão #688: só GitHub App |
+| Gabriel | a criar | gabriel-mcf[bot] (GitHub App 6258237) | a criar | a criar | missão #688: só GitHub App |
+| Manoel | a criar | manoel-mcf[bot] (GitHub App 6258266) | a criar | a criar | missão #688: só GitHub App |
+| Evelyn | a criar | evelyn-mcf[bot] (GitHub App) | a criar | a criar | missão #688: só GitHub App |
+| Carmem | a criar | carmem-mcf[bot] (GitHub App) | a criar | a criar | missão #688: só GitHub App |
+| Marina | a criar | marina-mcf[bot] (GitHub App) | a criar | a criar | missão #688: só GitHub App (Acessibilidade) |
+| Demais 14 agentes | a criar | GitHub App criado 2026-12-16 | a criar | a criar | não iniciado |
 
 ## Notas por agente
 

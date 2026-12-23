@@ -2,6 +2,9 @@
 
 Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live, tags/releases e PRFs prevalecem para detalhes operacionais. Estados antigos como `BLOCKED`, `NOT_PUBLISHED` e `NOT_APPROVED` descrevem o momento histórico correspondente quando aparecem em artifacts anteriores.
 
+## [Não lançado] — 2026-12-23
+- Missão #688 criada por autorização de Leandro (08:12, ampliada 08:13): fechar lacunas de identidade dos 8 agentes prioritários Renato, Ricardo, Bruno, Gabriel, Manoel, Evelyn, Carmem e Marina (Acessibilidade), um por vez, aceite mensurável por agente, revisora Emily, merge R2. Snapshot docs/missions/MCF-IDENTIDADES-8-PRIORITARIOS-20261223.md; REGISTRO reconciliado (Rafael/Renato já existiam; demais 14 não iniciados).
+
 ## [Não lançado] — 2026-12-19
 - Missão #627, registro final das missões #10–#17 do MCF Browser Connector (repo privado do conector): 0.21.0 implantada e provada Chrome+Brave — multi-navegador, rename/ícone, frames/cards/screenshot, desenho de prints, estresse do painel com foco do dono prioritário e arrasto verificado, tutorial com vídeo/capítulos/marcação, painel multiagente com destinos de envio, skills versionadas do Gemini do painel fiscalizadas pelo servidor; evidências versionadas `prova-011`…`prova-017`, PR #18 empilhado sobre a frente 2 (PR #3, merge na main segue gate separado), CI com 177 testes Python + 25 smokes JS; snapshot `docs/missions/MCF-GEMINI-BROWSER-CONNECTOR-MELHORIAS-20261217.md` atualizado; isolamento/ACL por aba e ícone aguardam decisão de Leandro.
 
