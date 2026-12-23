@@ -3,6 +3,7 @@
 Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live, tags/releases e PRFs prevalecem para detalhes operacionais. Estados antigos como `BLOCKED`, `NOT_PUBLISHED` e `NOT_APPROVED` descrevem o momento histórico correspondente quando aparecem em artifacts anteriores.
 
 ## [Não lançado] — 2026-12-23
+- Missão #688, Renato: sessão Muse provada no perfil isolado, token atlas-bridge próprio gerado (prova pendente de colagem por Leandro), convite da Rede nativa aceito no perfil aguardando confirmação de Leandro, painel cockpit renato-mcf aberto sem sessão (login é passo de Leandro); registro empilhado sobre o PR #689, merge R2.
 - Missão #688 criada por autorização de Leandro (08:12, ampliada 08:13): fechar lacunas de identidade dos 8 agentes prioritários Renato, Ricardo, Bruno, Gabriel, Manoel, Evelyn, Carmem e Marina (Acessibilidade), um por vez, aceite mensurável por agente, revisora Emily, merge R2. Snapshot docs/missions/MCF-IDENTIDADES-8-PRIORITARIOS-20261223.md; REGISTRO reconciliado (Rafael/Renato já existiam; demais 14 não iniciados).
 
 ## [Não lançado] — 2026-12-22
