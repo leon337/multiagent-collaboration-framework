@@ -5,6 +5,9 @@ import { DatabaseModule } from '../database.module.js';
 import { DatabaseService } from '../database.service.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { AdapterRegistry } from './adapter-registry.js';
+import { BrowserMissionController } from './browser-mission.controller.js';
+import { BrowserMissionAuthorizationService } from './browser-mission-authorization.service.js';
+import { LocalCockpitMcpTransport } from './cockpit-mcp.transport.js';
 import { AgentExecutionService } from './agent-execution.service.js';
 import { ProviderAdapterRegistry } from './provider-adapter.registry.js';
 import { BoundStagingDeployReconciliationService } from './bound-staging-deploy-reconciliation.service.js';
@@ -79,6 +82,7 @@ function codeBuddyExecutorConfig(): CodeBuddyExecutorConfig {
     SocialTimelineController,
     ProductionAuthorizationController,
     MissionControlController,
+    BrowserMissionController,
   ],
   providers: [
     AgentExecutionService,
@@ -86,6 +90,34 @@ function codeBuddyExecutorConfig(): CodeBuddyExecutorConfig {
     SkillRegistryLoader,
     PermissionEngine,
     EvidenceValidator,
+    LocalCockpitMcpTransport,
+    {
+      provide: BrowserMissionAuthorizationService,
+      useFactory: (
+        repository: McfRuntimeRepository,
+        db: DatabaseService,
+        permissions: PermissionEngine,
+        skills: SkillRegistryLoader,
+        evidence: EvidenceValidator,
+        transport: LocalCockpitMcpTransport,
+      ) =>
+        new BrowserMissionAuthorizationService(
+          repository,
+          db,
+          permissions,
+          skills,
+          evidence,
+          transport,
+        ),
+      inject: [
+        MCF_RUNTIME_REPOSITORY,
+        DatabaseService,
+        PermissionEngine,
+        SkillRegistryLoader,
+        EvidenceValidator,
+        LocalCockpitMcpTransport,
+      ],
+    },
     {
       provide: GitHubExecutionIdentityRegistry,
       useFactory: () => new GitHubExecutionIdentityRegistry(),
