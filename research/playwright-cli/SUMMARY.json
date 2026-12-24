@@ -1,0 +1,21 @@
+{
+  "source": "https://playwright.dev",
+  "pages_discovered": 23,
+  "pages_success": 23,
+  "pages_failed": [],
+  "skill_topics": [
+    "Running and Debugging Playwright tests",
+    "Request mocking",
+    "Running Playwright code",
+    "Browser session management",
+    "Storage state",
+    "Test generation",
+    "Tracing",
+    "Video recording",
+    "Inspecting element attributes"
+  ],
+  "output_files": [
+    "pages.json",
+    "PLAYWRIGHT-CLI-DOCUMENTACAO.md"
+  ]
+}

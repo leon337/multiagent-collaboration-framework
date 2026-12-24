@@ -29,6 +29,7 @@ import { GitHubPullCollaborationAdapter } from './github-pr-collaboration.adapte
 import { GitHubActionsStagingDeployAdapter } from './github-staging-deploy.adapter.js';
 import { MCF_RUNTIME_REPOSITORY, type McfRuntimeRepository } from './mcf-runtime.repository.js';
 import { LocalAgentTeamAdapter } from './local-agent-team.adapter.js';
+import { PlaywrightMcpInspectionAdapter } from './playwright-mcp-inspection.adapter.js';
 import { MissionObservabilityController } from './mission-observability.controller.js';
 import { MissionControlController } from './mission-control.controller.js';
 import { MissionControlRepository } from './mission-control.repository.js';
@@ -171,6 +172,11 @@ function codeBuddyExecutorConfig(): CodeBuddyExecutorConfig {
       inject: [EvidenceValidator],
     },
     {
+      provide: PlaywrightMcpInspectionAdapter,
+      useFactory: (evidence: EvidenceValidator) => new PlaywrightMcpInspectionAdapter(evidence),
+      inject: [EvidenceValidator],
+    },
+    {
       provide: AdapterRegistry,
       useFactory: (
         githubReview: GitHubCodeReviewAdapter,
@@ -179,6 +185,7 @@ function codeBuddyExecutorConfig(): CodeBuddyExecutorConfig {
         githubPrCollaboration: GitHubPullCollaborationAdapter,
         codeBuddy: CodeBuddyExecutorAdapter,
         localAgentTeam: LocalAgentTeamAdapter,
+        playwrightMcpInspection: PlaywrightMcpInspectionAdapter,
       ) =>
         new AdapterRegistry([
           githubReview,
@@ -187,6 +194,7 @@ function codeBuddyExecutorConfig(): CodeBuddyExecutorConfig {
           githubPrCollaboration,
           codeBuddy,
           localAgentTeam,
+          playwrightMcpInspection,
         ]),
       inject: [
         GitHubCodeReviewAdapter,
@@ -195,6 +203,7 @@ function codeBuddyExecutorConfig(): CodeBuddyExecutorConfig {
         GitHubPullCollaborationAdapter,
         CodeBuddyExecutorAdapter,
         LocalAgentTeamAdapter,
+        PlaywrightMcpInspectionAdapter,
       ],
     },
     {

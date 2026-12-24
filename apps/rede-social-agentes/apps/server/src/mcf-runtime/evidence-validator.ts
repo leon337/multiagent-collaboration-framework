@@ -1343,6 +1343,30 @@ export class EvidenceValidator {
       validateCiQueryReceiptDomain(receipt, skill, current);
     }
 
+    if (skill.skillId === 'MCF-INSPECT-PLAYWRIGHT-MCP') {
+      const m = receipt.metadata;
+      if (
+        expected.provider !== 'playwright-mcp' ||
+        operation !== 'inspect-bridge' ||
+        expected.resource !== 'local-staging' ||
+        m.schema !== 'mcf-playwright-mcp-staging-inspection/v1' ||
+        m.packageName !== '@playwright/mcp' ||
+        typeof m.packageDetected !== 'boolean' ||
+        (m.packageDetected
+          ? typeof m.packageVersion !== 'string' ||
+            !/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/u.test(m.packageVersion)
+          : m.packageVersion !== null) ||
+        m.inspectionMode !== 'MANIFEST_ONLY' ||
+        m.browserStarted !== false ||
+        m.cockpitAttached !== false ||
+        m.executionEnabled !== false ||
+        m.mutationEnabled !== false ||
+        m.effects !== 'none'
+      ) {
+        reject('Playwright MCP inspection receipt violates read-only staging contract');
+      }
+    }
+
     switch (skill.skillId) {
       case 'MCF-IMPLEMENT-CHANGE':
         if (operation === 'implement-change')

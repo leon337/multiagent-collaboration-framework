@@ -367,6 +367,27 @@ function assertVisualDesktopAuditBoundary(
   }
 }
 
+function assertPlaywrightMcpInspectionBoundary(
+  skillId: string,
+  profile: McfSkillDefinition['permissionProfile'],
+  provider: string,
+  operation: string,
+  resource: string,
+): void {
+  if (provider !== 'playwright-mcp' && skillId !== 'MCF-INSPECT-PLAYWRIGHT-MCP') return;
+  if (
+    skillId !== 'MCF-INSPECT-PLAYWRIGHT-MCP' ||
+    profile !== 'READ_ONLY' ||
+    provider !== 'playwright-mcp' ||
+    operation !== 'inspect-bridge' ||
+    resource !== 'local-staging'
+  ) {
+    throw new McfPermissionDeniedError(
+      'Playwright MCP is restricted to read-only MCF-INSPECT-PLAYWRIGHT-MCP/inspect-bridge/local-staging',
+    );
+  }
+}
+
 function assertCodeBuddyBoundary(
   skillId: string,
   provider: string,
@@ -457,6 +478,7 @@ export class PermissionEngine {
     assertCodeBuddyBoundary(skill.skillId, provider, operation, tool.resource);
     assertCodeBuddyImplementationBoundary(skill.skillId, provider, operation, tool.resource);
     assertLocalAgentTeamBoundary(skill.skillId, provider, operation, resource);
+    assertPlaywrightMcpInspectionBoundary(skill.skillId, skill.permissionProfile, provider, operation, resource);
 
     if (operation === 'query-ci' && skill.skillId !== 'MCF-RUN-TESTS') {
       throw new McfPermissionDeniedError('query-ci is restricted to MCF-RUN-TESTS');

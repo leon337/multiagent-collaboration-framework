@@ -369,6 +369,24 @@ skills:
     fallback: Falhar fechado e retornar ao Mestre sem alegar execução cognitiva independente.
     handoff_to: Mestre
 
+  - skill_id: MCF-INSPECT-PLAYWRIGHT-MCP
+    name: Inspecionar prontidão do Playwright MCP local sem executar navegação
+    version: 0.1.0
+    purpose: Inspecionar staging isolado e registrar receipt governado, sem navegador ou acesso ao Cockpit.
+    owner_agents: [Mestre]
+    trigger_phrases: ["inspecionar Playwright MCP", "verificar bridge MCP"]
+    required_inputs: []
+    optional_inputs: []
+    allowed_tools: [playwright-mcp]
+    forbidden_tools: [browser_navigate, browser_click, browser_type, browser_run_code, credentials]
+    permission_profile: READ_ONLY
+    execution_steps: [validar_escopo_exato, consultar_manifesto_staging, gerar_receipt_assinado, validar_evidencia]
+    required_evidence: [packageDetected, packageVersion, browserStarted, executionEnabled, effects]
+    acceptance_criteria: [scope_exact, no_browser_process, signed_receipt, no_side_effects]
+    failure_modes: [package_missing, invalid_manifest, external_action_unauthorized]
+    fallback: Falhar fechado e impedir navegação ate autorizacao canonica verificavel.
+    handoff_to: Mestre
+
   - skill_id: MCF-OPERATE-DUAL-BROWSER
     name: Operar MCF Dual Browser Cockpit
     version: 1.0.0
