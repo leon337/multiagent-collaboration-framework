@@ -1,0 +1,17 @@
+{
+  "engine": {
+    "totalFrames": 728,
+    "durationSec": 24.267,
+    "segments": 10
+  },
+  "motion": {
+    "totalFrames": 754,
+    "durationSec": 25.133,
+    "segments": 9
+  },
+  "editor": {
+    "totalFrames": 820,
+    "durationSec": 27.333,
+    "segments": 10
+  }
+}
