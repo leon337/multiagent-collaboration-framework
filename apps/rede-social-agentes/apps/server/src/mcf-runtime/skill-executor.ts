@@ -60,6 +60,7 @@ const executableSkills = new Set([
   'MCF-DEBUG-INCIDENT',
   'MCF-CLOSE-PHASE',
   'MCF-AUDIT-VISUAL-DESKTOP',
+  'MCF-GOOGLE-WORKSPACE-READ',
 ]);
 
 const internalSkills = new Set([

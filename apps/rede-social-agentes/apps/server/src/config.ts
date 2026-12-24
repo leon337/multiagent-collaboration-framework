@@ -56,8 +56,53 @@ const runtimeConfigSchema = z
     MCF_LOCAL_AGENT_TEAM_ENABLED: booleanEnvironmentValue,
     MCF_LOCAL_AGENT_TEAM_TIMEOUT_MS: z.coerce.number().int().min(500).max(120_000).default(10_000),
     MCF_LOCAL_AGENT_TEAM_MAX_PARALLELISM: z.coerce.number().int().min(1).max(8).default(4),
+    MCF_GOOGLE_BRIDGE_ENABLED: booleanEnvironmentValue,
+    MCF_GOOGLE_BRIDGE_URL: z.string().default('http://127.0.0.1:8755'),
+    MCF_GOOGLE_BRIDGE_TOKEN_FILE: z.string().default(''),
+    MCF_GOOGLE_BRIDGE_TIMEOUT_MS: z.coerce.number().int().min(500).max(15_000).default(7_500),
   })
   .superRefine((config, context) => {
+    if (config.MCF_GOOGLE_BRIDGE_ENABLED) {
+      // The first phase supports only a co-located, loopback-only bridge.
+      if (config.NODE_ENV === 'production') {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['MCF_GOOGLE_BRIDGE_ENABLED'],
+          message:
+            'Google Bridge central runtime is pilot-only until independent production authorization.',
+        });
+      }
+      try {
+        const url = new URL(config.MCF_GOOGLE_BRIDGE_URL);
+        if (
+          url.protocol !== 'http:' ||
+          url.hostname !== '127.0.0.1' ||
+          !url.port ||
+          url.origin + '/' !== url.href ||
+          url.username ||
+          url.password
+        )
+          throw new Error('Not an exact loopback origin');
+      } catch {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['MCF_GOOGLE_BRIDGE_URL'],
+          message: 'Google Bridge URL must be an exact http://127.0.0.1:PORT origin.',
+        });
+      }
+      if (
+        config.MCF_GOOGLE_BRIDGE_TOKEN_FILE.length > 0 &&
+        (!isAbsolute(config.MCF_GOOGLE_BRIDGE_TOKEN_FILE) ||
+          config.MCF_GOOGLE_BRIDGE_TOKEN_FILE ===
+            parsePath(config.MCF_GOOGLE_BRIDGE_TOKEN_FILE).root)
+      ) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['MCF_GOOGLE_BRIDGE_TOKEN_FILE'],
+          message: 'Google Bridge token file must be an absolute non-root path.',
+        });
+      }
+    }
     if (config.MCF_LOCAL_AGENT_TEAM_ENABLED && config.NODE_ENV === 'production') {
       context.addIssue({
         code: z.ZodIssueCode.custom,

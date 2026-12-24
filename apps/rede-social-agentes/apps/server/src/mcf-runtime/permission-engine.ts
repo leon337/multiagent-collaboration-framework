@@ -391,6 +391,53 @@ function assertCodeBuddyBoundary(
   }
 }
 
+const googleReadOperations = new Set([
+  'get-status',
+  'search-gmail',
+  'search-drive',
+  'list-calendar',
+]);
+
+function assertGoogleWorkspaceBoundary(
+  skill: McfSkillDefinition,
+  provider: string,
+  operation: string,
+  resource: string,
+  inputs: Record<string, unknown>,
+): void {
+  if (provider !== 'google-bridge' && skill.skillId !== 'MCF-GOOGLE-WORKSPACE-READ') return;
+  if (
+    provider !== 'google-bridge' ||
+    skill.skillId !== 'MCF-GOOGLE-WORKSPACE-READ' ||
+    skill.permissionProfile !== 'READ_ONLY' ||
+    resource !== 'google-workspace' ||
+    !googleReadOperations.has(operation)
+  ) {
+    throw new McfPermissionDeniedError(
+      'Google Bridge requires MCF-GOOGLE-WORKSPACE-READ with scoped read-only operation',
+    );
+  }
+  const requiredQuery = operation === 'search-gmail' || operation === 'search-drive';
+  const supportsLimit = operation !== 'get-status';
+  const allowed = new Set(['idempotency_key']);
+  if (requiredQuery) allowed.add('query');
+  if (supportsLimit) allowed.add('limit');
+  if (Object.keys(inputs).some((key) => !allowed.has(key))) {
+    throw new McfPermissionDeniedError('Google Bridge forbids unknown or mutation inputs');
+  }
+  if (
+    (requiredQuery &&
+      (typeof inputs.query !== 'string' ||
+        inputs.query.length === 0 ||
+        inputs.query.length > 200 ||
+        inputs.query.trim().length === 0)) ||
+    (inputs.limit !== undefined &&
+      (!Number.isInteger(inputs.limit) || Number(inputs.limit) < 1 || Number(inputs.limit) > 25))
+  ) {
+    throw new McfPermissionDeniedError('Google Bridge read query or limit is invalid');
+  }
+}
+
 const readOperations = ['read', 'get', 'list', 'search', 'inspect', 'status', 'fetch'];
 const proposalOperations = [
   ...readOperations,
@@ -457,6 +504,7 @@ export class PermissionEngine {
     assertCodeBuddyBoundary(skill.skillId, provider, operation, tool.resource);
     assertCodeBuddyImplementationBoundary(skill.skillId, provider, operation, tool.resource);
     assertLocalAgentTeamBoundary(skill.skillId, provider, operation, resource);
+    assertGoogleWorkspaceBoundary(skill, provider, operation, resource, inputs);
 
     if (operation === 'query-ci' && skill.skillId !== 'MCF-RUN-TESTS') {
       throw new McfPermissionDeniedError('query-ci is restricted to MCF-RUN-TESTS');

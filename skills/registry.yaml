@@ -604,3 +604,22 @@ skills:
     fallback: Usar provider alternativo aprovado; se nenhum existir, registrar plano não executado e dependência externa.
     handoff_to: Augusto
 
+
+  - skill_id: MCF-GOOGLE-WORKSPACE-READ
+    name: Consultar Google Workspace sob governança
+    version: 0.1.0
+    purpose: Consultar a Google Bridge em missões com registros mínimos, sem expor mensagens ou nomes de arquivos em recibos.
+    owner_agents: [Mestre, Miriam]
+    trigger_phrases: ["consultar Google Workspace", "buscar no Gmail", "pesquisar no Drive", "verificar Calendar"]
+    required_inputs: []
+    optional_inputs: [query, limit, idempotency_key]
+    allowed_tools: [Google_Bridge]
+    forbidden_tools: [send, create, update, delete, modify, publish, billing, iam]
+    permission_profile: READ_ONLY
+    execution_steps: [verificar_autorizacao, executar_consulta, validar_receipt, registrar_evidencia, continuar_missao]
+    required_evidence: [bridgeTraceId, requestBinding, resultCount, readOnly]
+    expected_outputs: [read_summary, audit_trace]
+    acceptance_criteria: [no_external_write, receipt_bound_to_mission, sensitive_data_not_persisted]
+    failure_modes: [bridge_disabled, oauth_expired, bridge_unavailable, ledger_failure]
+    fallback: Registrar erro seguro e recuperar sem tentar uma operação de escrita.
+    handoff_to: Mestre

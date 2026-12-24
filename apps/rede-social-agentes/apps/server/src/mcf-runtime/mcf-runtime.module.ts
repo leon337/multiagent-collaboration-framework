@@ -1,3 +1,6 @@
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+
 import { Module } from '@nestjs/common';
 
 import { loadRuntimeConfig } from '../config.js';
@@ -23,6 +26,7 @@ import { ExternalActionDispatcher } from './external-action-dispatcher.js';
 import { ExternalActionLedger } from './external-action-ledger.js';
 import { GitHubBranchPullRequestAdapter } from './github-branch-pr.adapter.js';
 import { GitHubCiQueryAdapter } from './github-ci-query.adapter.js';
+import { GoogleWorkspaceReadAdapter } from './google-workspace-read.adapter.js';
 import { GitHubCodeReviewAdapter } from './github-code-review.adapter.js';
 import { GitHubExecutionIdentityRegistry } from './github-execution-identity.js';
 import { GitHubPullCollaborationAdapter } from './github-pr-collaboration.adapter.js';
@@ -130,6 +134,21 @@ function codeBuddyExecutorConfig(): CodeBuddyExecutorConfig {
       inject: [EvidenceValidator],
     },
     {
+      provide: GoogleWorkspaceReadAdapter,
+      useFactory: (evidence: EvidenceValidator) => {
+        const config = loadRuntimeConfig();
+        return new GoogleWorkspaceReadAdapter(evidence, {
+          enabled: config.MCF_GOOGLE_BRIDGE_ENABLED,
+          url: config.MCF_GOOGLE_BRIDGE_URL,
+          tokenFile:
+            config.MCF_GOOGLE_BRIDGE_TOKEN_FILE ||
+            join(homedir(), '.config', 'mcf-google-bridge', 'http-token'),
+          timeoutMs: config.MCF_GOOGLE_BRIDGE_TIMEOUT_MS,
+        });
+      },
+      inject: [EvidenceValidator],
+    },
+    {
       provide: GitHubBranchPullRequestAdapter,
       useFactory: (evidence: EvidenceValidator, identities: GitHubExecutionIdentityRegistry) =>
         new GitHubBranchPullRequestAdapter(evidence, undefined, identities),
@@ -179,6 +198,7 @@ function codeBuddyExecutorConfig(): CodeBuddyExecutorConfig {
         githubPrCollaboration: GitHubPullCollaborationAdapter,
         codeBuddy: CodeBuddyExecutorAdapter,
         localAgentTeam: LocalAgentTeamAdapter,
+        googleWorkspace: GoogleWorkspaceReadAdapter,
       ) =>
         new AdapterRegistry([
           githubReview,
@@ -187,6 +207,7 @@ function codeBuddyExecutorConfig(): CodeBuddyExecutorConfig {
           githubPrCollaboration,
           codeBuddy,
           localAgentTeam,
+          googleWorkspace,
         ]),
       inject: [
         GitHubCodeReviewAdapter,
@@ -195,6 +216,7 @@ function codeBuddyExecutorConfig(): CodeBuddyExecutorConfig {
         GitHubPullCollaborationAdapter,
         CodeBuddyExecutorAdapter,
         LocalAgentTeamAdapter,
+        GoogleWorkspaceReadAdapter,
       ],
     },
     {

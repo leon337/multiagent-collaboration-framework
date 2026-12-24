@@ -6,6 +6,7 @@ import type { McfSkillDefinition, McfToolReceipt, McfToolReceiptStatus } from '@
 import { loadRuntimeConfig } from '../config.js';
 import type { ExternalActionExecutionContext } from './external-action.contracts.js';
 import { McfEvidenceRejectedError } from './mcf-runtime.errors.js';
+import { verifyGoogleWorkspaceReadEvidence } from './google-workspace-read.evidence.js';
 import {
   canonicalizeProvider,
   canonicalizeToolValue,
@@ -1364,6 +1365,9 @@ export class EvidenceValidator {
         break;
       case 'MCF-AUDIT-VISUAL-DESKTOP':
         validateVisualDesktopAuditReceipt(receipt, inputs);
+        break;
+      case 'MCF-GOOGLE-WORKSPACE-READ':
+        verifyGoogleWorkspaceReadEvidence(receipt, skill, expected, inputs ?? {}, current);
         break;
       default:
         break;
