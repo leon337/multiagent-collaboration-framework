@@ -16,11 +16,10 @@ function block(text, id) {
   return lines.slice(start, end).join('\n').trimEnd() + '\n';
 }
 const web = await readFile(webPatch, 'utf8');
-const provider = block(web, 'llm-pi-ai');
 const model = block(web, 'agent-default-model');
-const selectedModel = 'nvidia/stepfun-ai/step-5-preview';
-if (!provider.includes('- id: ' + selectedModel)) throw Error('step5_not_registered_in_9router');
-if (!provider.includes('mcf-9router') || !model.includes('provider: mcf-9router')) throw Error('9router_not_configured_in_dsh_web');
+const selectedModel = 'stepfun-ai/step-5-preview';
+if (!model.includes('provider: nvidia')) throw Error('nvidia_provider_not_configured_in_dsh_web');
+if (!model.includes('model: ' + selectedModel)) throw Error('nvidia_step5_not_selected_in_dsh_web');
 const selected = model.match(/^\s*model:\s*([^\s#]+)/m)?.[1];
 if (!selected) throw Error('dsh_web_default_model_missing');
 const pinnedModel = model.replace(/^([ \t]*model:)[^\n]+/m, '$1 ' + selectedModel);
@@ -29,6 +28,22 @@ await mkdir(target, { recursive: true, mode: 0o700 });
 await writeFile(join(target, 'package.json'), await readFile(join(app, 'dsh/package.json')), { mode: 0o600 });
 const policy = await readFile(join(app, 'dsh/cordis.patch.yml'), 'utf8');
 // Provider credentials stay on this computer in a mode 0600 private file; never in Git.
-await writeFile(join(target, 'cordis.patch.yml'), policy + '\n# Local 9Router provider material copied from the installed DSH Web profile.\n' + provider + pinnedModel, { mode: 0o600 });
+const provider = [
+  "- id: llm-pi-ai",
+  "  name: '@deepseek-ai/dsh-llm-pi-ai'",
+  "  config:",
+  "    providers:",
+  "      nvidia:",
+  "        displayName: NVIDIA NIM",
+  "        apiKeyEnv: NVIDIA_API_KEY",
+  "        api: openai-completions",
+  "        baseURL: https://integrate.api.nvidia.com/v1",
+  "        models:",
+  "          - id: stepfun-ai/step-5-preview",
+  "            name: Step 5 Preview (NVIDIA)",
+  "            contextWindow: 1048576",
+  "            maxTokens: 4096"
+].join('\\n') + '\\n';
+await writeFile(join(target, 'cordis.patch.yml'), policy + '\\n' + provider + pinnedModel, { mode: 0o600 });
 await chmod(join(target, 'cordis.patch.yml'), 0o600);
-console.log('Installed private mcf-whatsapp-dsh profile using the current DSH Web 9Router provider.');
+console.log('Installed private mcf-whatsapp-dsh profile using the NVIDIA NIM Step 5 Preview route.');

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>MCF • Bastidores ao vivo</title>
+<style>
+:root{color-scheme:dark;background:#0a111c;color:#edf4ff;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}body{padding:14px}
+main{max-width:1180px;margin:auto}.head{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:23px;letter-spacing:-.6px;margin:0 0 4px;font-weight:740}.sub{font-size:11px;color:#aab9cb}
+.status{display:flex;align-items:center;gap:7px;background:#17253a;padding:8px 12px;border:1px solid #2a3b53;border-radius:999px;font-size:11px;color:#b7d0e7}
+.dot{width:8px;height:8px;border-radius:50%;background:#efbf5e;flex-shrink:0}.dot.good{background:#36d69b;box-shadow:0 0 9px #36d69b55}.dot.bad{background:#fb7383}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:13px}
+.card{background:#111d2e;border:1px solid #27364c;border-radius:12px;padding:13px;min-width:0}
+.stat{font-size:28px;line-height:1.2;font-weight:750;font-variant-numeric:tabular-nums}.stat.good{color:#4ddca9}.stat.bad{color:#ff8293}
+.label{font-size:10px;letter-spacing:1px;color:#9fb1c9;text-transform:uppercase;margin-bottom:6px;font-weight:700}
+.meta{font-size:11px;color:#a3b6ce;margin-top:4px;line-height:1.5}
+.section{margin:18px 0 9px;display:flex;align-items:center;gap:9px;justify-content:space-between}
+h2{font-size:13px;margin:0;color:#e9f2ff;letter-spacing:.1px}
+.hint{font-size:10px;color:#88a0bb}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.step{border-radius:9px;border:1px solid #2c3e55;background:#142236;padding:9px 6px;min-width:0}
+.step .n{font-size:10px;color:#8ea6c0;letter-spacing:.2px}.step .t{font-size:12px;font-weight:750;margin-top:4px;word-break:break-word}.step .desc{font-size:10px;line-height:1.35;color:#9db0c6;margin-top:5px;min-height:27px}
+.step.online{border-color:#367960;background:#112d2a}.step.warn{border-color:#a15d62;background:#2d1d2a}.step.busy{border-color:#af9351;background:#302a1b}
+.services{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.svc{padding:9px 10px;background:#101c2b;border:1px solid #27364c;border-radius:9px;display:flex;gap:8px;align-items:center;font-size:11px}
+.svc b{display:block;font-size:11px;font-weight:680}.svc span:last-child{color:#89a5bf;font-size:10px}
+.model{font-size:12px;color:#cdddf1;overflow-wrap:anywhere}.small-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.chip{border:1px solid #344961;background:#15283d;padding:4px 7px;border-radius:6px;font-size:10px;color:#b6c9de}
+.events{height:245px;overflow:auto;background:#0c1726;border:1px solid #28384f;border-radius:10px;padding:6px 10px;font-variant-numeric:tabular-nums}
+.event{display:grid;grid-template-columns:65px 11px 1fr;gap:9px;align-items:start;padding:8px 0;border-bottom:1px solid #243149;font-size:11px}
+.event:last-child{border:0}.event time{color:#8396ae;font-size:10px}.event .event-label{line-height:1.35}.event .event-code{display:block;color:#788fa9;font-size:9px;margin-top:2px;overflow-wrap:anywhere}.ball{width:7px;height:7px;border-radius:50%;background:#6f8da8;margin-top:4px}.ball.good{background:#36d69b}.ball.danger{background:#fb7383}.ball.warning{background:#f5bd66}
+.foot{color:#90a8c2;font-size:10px;line-height:1.5;margin:12px 0 8px;padding-top:10px;border-top:1px solid #28364a}
+.warnbox{border:1px solid #5d4d2a;border-radius:8px;background:#242315;color:#e3c889;padding:10px;font-size:10px;line-height:1.45;margin-top:12px}
+.pill{padding:2px 6px;background:#162b31;border-radius:5px;color:#4bdcb0;font-size:10px}
+a{color:#a3c9ff;text-decoration:none}
+@media(min-width:960px){body{padding:22px}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.services{grid-template-columns:repeat(4,minmax(0,1fr))}.events{height:360px}}
+@media(max-width:510px){.flow{grid-template-columns:repeat(3,minmax(0,1fr))}.head h1{font-size:20px}}
+
+@media(max-width:959px){
+ body{padding:9px}
+ .head h1{font-size:18px}
+ .head .status{padding:5px 8px}
+ .grid{gap:6px;margin-top:7px}
+ .card{padding:8px}
+ .stat{font-size:21px}
+ .meta{font-size:9px;margin-top:2px;line-height:1.35}
+ .label{margin-bottom:3px;font-size:9px}
+ .section{margin:10px 0 6px}
+ .flow{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+ .step{padding:6px 4px;border-radius:6px}
+ .step .n{font-size:8px}
+ .step .t{font-size:10px;margin-top:3px}
+ .step .desc{font-size:9px;line-height:1.2;min-height:0;margin-top:4px}
+ .events{height:252px}
+}
+</style>
+</head>
+<body>
+<main>
+<div class="head">
+ <div><h1>MCF <span style="color:#51d8b7">/ Bastidores</span></h1><div class="sub">WhatsApp ↔ MESTRE ↔ DeepSeek Harness ↔ NVIDIA NIM</div><div class="small-row" style="margin-top:6px"><a href="http://127.0.0.1:20128/dashboard" rel="noopener noreferrer" target="_blank">Abrir 9Router</a><a href="http://127.0.0.1:3080/" rel="noopener noreferrer" target="_blank">Abrir DSH</a></div></div>
+ <div class="status"><span class="dot" id="liveDot"></span><span id="live">Conectando...</span><span id="clock" style="color:#859eb8"></span></div>
+</div>
+
+<div class="grid">
+ <section class="card"><div class="label">Canal WhatsApp</div><div id="channel" class="stat">—</div><div id="armed" class="meta">Validando a sessão...</div></section>
+ <section class="card"><div class="label">Respostas concluídas*</div><div id="sent" class="stat good">—</div><div class="meta">Contador persistente da ponte</div></section>
+ <section class="card"><div class="label">Falhas acumuladas</div><div id="failed" class="stat bad">—</div><div class="meta">Inclui problemas de envio e modelo</div></section>
+ <section class="card"><div class="label">MESTRE no DSH</div><div id="agent" class="stat">—</div><div id="agentMeta" class="meta">Checando subprocessos...</div></section>
+</div>
+
+<div class="section"><h2>Fluxo da conversa em tempo real</h2><span class="hint">Atualização a cada 2 segundos</span></div>
+<div class="flow">
+ <div id="f1" class="step"><div class="n">01 · Entrada</div><div class="t">WhatsApp</div><div class="desc" id="f1s">...</div></div>
+ <div id="f2" class="step"><div class="n">02 · Ponte</div><div class="t">MCF</div><div class="desc" id="f2s">...</div></div>
+ <div id="f3" class="step"><div class="n">03 · Agente</div><div class="t">DSH</div><div class="desc" id="f3s">...</div></div>
+ <div id="f4" class="step"><div class="n">04 · Modelo</div><div class="t">Provider</div><div class="desc" id="f4s">...</div></div>
+ <div id="f5" class="step"><div class="n">05 · Retorno</div><div class="t">Brave Web</div><div class="desc" id="f5s">...</div></div>
+</div>
+
+<div class="section"><h2>Eventos reais do MCF</h2><span class="hint">Apenas metadados · sem conteúdo das mensagens</span></div>
+<div class="events" id="events"><div class="meta">Preparando linha do tempo...</div></div>
+
+<div class="section"><h2>Rastreamento por solicitação</h2><span class="hint">Trace ID liga recebimento, DSH, modelo e entrega · sem texto da conversa</span></div>
+<div class="events" id="traceEvents"><div class="meta">Aguardando rastros...</div></div>
+
+<div class="section"><h2>Infraestrutura ativa</h2><span class="hint">Somente leitura</span></div>
+<div class="services" id="services"></div>
+
+<div class="section"><h2>Brave / sessão observada</h2><span class="hint">Metadados CDP · sem conteúdo do chat</span></div>
+<section class="card"><div class="model" id="browserStatus">Consultando CDP...</div><div class="meta" id="browserMeta">Aguardando metadados da página autenticada.</div></section>
+
+<div class="section"><h2>Modelo e processos</h2><span class="hint">Sem dados pessoais</span></div>
+<section class="card">
+ <div class="model" id="model">Modelo: consultando...</div>
+ <div class="small-row"><span class="chip" id="modelStat">9Router</span><span class="chip" id="dshProcess">DSH ocioso</span><span class="chip" id="routerStats">Solicitações</span></div>
+ <div class="meta" id="memory">...</div>
+</section>
+
+<div class="warnbox" id="warning">O envio pelo navegador pode falhar mesmo quando a inferência é concluída. A ponte não confirma leitura no celular.</div>
+<div class="foot"><span class="pill">PRIVADO · 127.0.0.1</span> Não exibe chaves, contatos, texto das mensagens nem credenciais. Um processo ativo não significa que o modelo respondeu. A interface DSH Web pode ter sessões diferentes do perfil headless que atende ao WhatsApp.</div>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const set=(id,value)=>{$(id).textContent=value};
+const ago=iso=>{if(!iso)return 'sem evento';const ms=Date.now()-Date.parse(iso);if(!Number.isFinite(ms))return 'sem horário';if(ms<15000)return 'agora';return Math.round(ms/60000)+' min atrás'};
+const dot=(online)=>online?'good':'bad';
+let lastData=null, lastRefresh=0;
+function render(s){
+ lastData=s;lastRefresh=Date.now();
+ const wa=s.whatsapp||{},ch=s.channels||{},units=s.services||{},browser=s.browser||{};
+ $("liveDot").className='dot good';set('live','Atualizando');set('clock',new Date(s.now).toLocaleTimeString('pt-BR'));
+ set('channel',wa.connected?'CONECTADO':'OFFLINE');$('channel').className='stat '+(wa.connected?'good':'bad');
+ set('armed',wa.armed?(wa.natural?'Conversação natural habilitada':'Modo de comandos'):'ATENDIMENTO PAUSADO');
+ set('sent',String(wa.sent??'—'));set('failed',String(wa.failed??'—'));
+ const busy=!!wa.processing, processes=s.dsh_processes||[];
+ set('agent',busy?'OCUPADO':'OCIOSO');$('agent').className='stat '+(busy?'good':'');
+ set('agentMeta',busy?(processes.length?'DSH executando · PID '+processes[0].pid:'Processando uma solicitação'):'Nenhuma pergunta em execução agora');
+ const p=s.last_prompt,a=s.last_answer;const events=s.events||[];
+ const failureCode=a?.code?.startsWith('reply_failed:')?a.code.slice('reply_failed:'.length):'';
+ const modelFailed=failureCode.startsWith('dsh_');
+ const deliveryFailed=failureCode.startsWith('brave_')||failureCode==='browser_target_not_self';
+ function step(num,active,warning,message){
+   const e=$('f'+num);e.className='step '+(warning?'warn':active?'online':'');
+   set('f'+num+'s',message);
+ }
+ step(1,wa.connected,!wa.connected,wa.connected?'Dispositivo vinculado':'Sem conexão');
+ const promptText=p?'Última pergunta: '+p.time:'Aguardando mensagem';
+ step(2,wa.connected&&wa.armed,!wa.armed,wa.armed?promptText:'Pausado');
+ step(3,busy,modelFailed,modelFailed?'Falha DSH · '+failureCode:busy?'Turno em execução':'Pronto para nova mensagem');
+ step(4,!!s.model?.provider,!s.model?.provider,'Ativo: '+(s.model?.provider||'não identificado')+' · 9Router '+(ch.router_models?'online':'indisponível'));
+ step(5,ch.brave_web,deliveryFailed,deliveryFailed?'Falha de entrega · '+failureCode:a?.code==='reply_success'?'Última resposta confirmada pela ponte':'Monitorando entrega');
+ const serv=[['WhatsApp Bridge','mcf-wa-local-link.service'],['Brave Supervisor','mcf-wa-brave.service'],['DSH Runtime','mcf-dsh-runtime.service'],['9Router (alternativa)','mcf-9router.service'],['Observatório','mcf-wa-observatory.service']];
+ const root=$('services');root.replaceChildren();
+ for(const [name,key] of serv){
+   const d=document.createElement('div');d.className='svc';
+   const v=units[key]||{};
+   const indicator=document.createElement('span');indicator.className='dot '+dot(v.running);
+   const right=document.createElement('div');
+   const b=document.createElement('b');b.textContent=name;
+   const small=document.createElement('span');small.textContent=v.running?'Ativo · PID '+v.pid:'Fora do ar';
+   right.append(b,small);d.append(indicator,right);root.append(d);
+ }
+ set('model','Provider ativo: '+(s.model?.provider||'não identificado')+' · Modelo: '+(s.model?.model||'Não identificado'));
+ set('modelStat',ch.router_models?'9Router configurado · HTTP '+ch.router_models_http_code:'9Router indisponível');
+ set('dshProcess',processes.length?processes.length+' processo(s) headless ativo(s)':'DSH headless sem execução');
+ const router=s.router_activity||{};
+ set('routerStats','9Router histórico · '+(router.recent_done||0)+' DONE / '+(router.recent_timeout||0)+' TIMEOUT · não é o provider ativo');
+ const bstate=browser.target_state||'unavailable';
+ set('browserStatus',bstate==='unique'?'Uma página WhatsApp identificada':bstate==='ambiguous'?'ATENÇÃO · múltiplas páginas WhatsApp':bstate==='missing'?'Nenhuma página WhatsApp no CDP':'CDP indisponível');
+ set('browserMeta',(browser.page_title||'Sem título')+' · '+(browser.whatsapp_pages??0)+' página(s) · '+(browser.worker_count??0)+' workers · Brave PID '+(browser.browser_pid||'não identificado'));
+ $('browserStatus').style.color=bstate==='unique'?'#4ddca9':bstate==='ambiguous'?'#ff8293':'#f5bd66';
+ set('memory','Memória disponível: '+(s.machine?.memory?.available_gib??'?')+' GiB · carga: '+(s.machine?.load_1min??'?')+' · sessão DSH persistida: '+(wa.has_persistent_dsh_session?'sim':'não'));
+ const log=$('events');const scrollNearBottom=(log.scrollHeight-log.scrollTop-log.clientHeight)<65;log.replaceChildren();
+ const rows=events.slice(-32).reverse();
+ for(const item of rows){
+   const row=document.createElement('div');row.className='event';
+   const t=document.createElement('time');t.textContent=item.time;
+   const color=document.createElement('span');color.className='ball '+item.level;
+   const text=document.createElement('div');text.className='event-label';
+   const label=document.createElement('span');label.textContent=item.label;
+   const code=document.createElement('small');code.className='event-code';code.textContent=item.code;
+   text.append(label,code);row.append(t,color,text);log.append(row);
+ }
+ if(!rows.length)set('events','Sem eventos recentes.');
+ if(scrollNearBottom)log.scrollTop=0;
+ const traceLog=$('traceEvents');const traceNearBottom=(traceLog.scrollHeight-traceLog.scrollTop-traceLog.clientHeight)<65;traceLog.replaceChildren();
+ const traceRows=(s.traces||[]).slice(-120).reverse();
+ for(const item of traceRows){
+   const row=document.createElement('div');row.className='event';
+   const t=document.createElement('time');t.textContent=item.time||'—';
+   const color=document.createElement('span');
+   const bad=['failed','expired','blocked','spawn_failed'].includes(item.outcome)||item.outcome==='error';
+   const good=['completed','success','forwarded','confirmed_in_web','accepted','received','started','observed'].includes(item.outcome);
+   color.className='ball '+(bad?'danger':good?'good':'');
+   const text=document.createElement('div');text.className='event-label';
+   const label=document.createElement('span');label.textContent=(item.component||'?')+' · '+(item.stage||'?')+' · '+(item.outcome||'?');
+   const details=[];
+   if(item.traceId)details.push('ID '+item.traceId);
+   for(const key of ['profile','model','provider','purpose','phase','errorCode','durationMs','timeoutMs','inputChars','outputChars','stderrBytes','exitCode'])if(item[key]!==undefined)details.push(key+'='+item[key]);
+   const code=document.createElement('small');code.className='event-code';code.textContent=details.join(' · ');
+   text.append(label,code);row.append(t,color,text);traceLog.append(row);
+ }
+ if(!traceRows.length)traceLog.innerHTML='<div class="meta">Nenhuma solicitação rastreada desde a ativação deste recurso.</div>';
+ if(traceNearBottom)traceLog.scrollTop=0;
+}
+async function tick(){
+ try {
+   const ctrl=new AbortController();const timeout=setTimeout(()=>ctrl.abort(),2200);
+   const r=await fetch('/api/state',{cache:'no-store',signal:ctrl.signal});
+   clearTimeout(timeout);
+   if(!r.ok)throw Error('HTTP '+r.status);
+   const data=await r.json();render(data);
+ } catch {
+   $('liveDot').className='dot bad';set('live','Sem dados do monitor');
+ }
+}
+tick();setInterval(tick,2500);
+</script>
+</body>
+</html>

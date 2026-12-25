@@ -76,3 +76,8 @@ Leia [META-TEST-STEP5-HANDOFF.md](META-TEST-STEP5-HANDOFF.md). O callback públi
 - **Meta teste:** a etapa de reivindicar número no app legado Caldinho da Lu retorna erro da Meta e nenhum Phone Number ID. O gateway Meta permanece fail-closed (`WA_ACTIVATE_CHAT=0`).
 - **Alternativa externa preferida:** Vonage Messages API Sandbox 100 mensagens/mês sem WABA própria, exigindo cadastro e opt-in do telefone. **Fallback:** Twilio WhatsApp Sandbox (100 mensagens de trial e limite 30 dias). Nenhuma conta/sandbox vinculada ainda; não inferir funcionamento.
 - Matriz completa: `artifacts/phases/PHASE-WHATSAPP-DSH-001/PHASE-WHATSAPP-DSH-001-ALTERNATIVAS-20261025.md`.
+
+
+## Correção de stream DSH — recuperação 28/11/2026
+
+Algumas execuções do DSH podem emitir eventos do tipo text com o conteúdo visível e, em seguida, um evento final com text vazio. O runner agora acumula os chunks text como fallback, mas sempre prefere final.text quando não vazio. Não repete automaticamente chamadas ou entregas incertas. Teste de regressão com stream final vazio incluído; suíte atual: 16/16 testes aprovados.

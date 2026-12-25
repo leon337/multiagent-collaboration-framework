@@ -11,4 +11,5 @@ if (prompt.includes('FAIL_QUOTA')) { console.log(JSON.stringify({type:'status',p
 if (prompt.includes('FAIL_UNAVAILABLE')) { console.log(JSON.stringify({type:'status',phase:'turn_end',reason:{kind:'error',error:{code:'INVALID_REQUEST',message:'400: Upstream request failed: Model is unavailable.'}}})); process.exit(1); }
 if (prompt.includes('FAIL_EXIT')) process.exit(1);
 console.log(JSON.stringify({type:'status',phase:'turn_end',reason:{kind:'completed'}}));
-console.log(JSON.stringify({ type: 'final', text: 'ECO:' + prompt.trim() }));
+if (prompt.includes('STREAM_TEXT_ONLY')) { console.log(JSON.stringify({type:'text',text:'STREAM:' + prompt.trim()})); console.log(JSON.stringify({type:'final',text:''})); }
+else console.log(JSON.stringify({ type: 'final', text: 'ECO:' + prompt.trim() }));

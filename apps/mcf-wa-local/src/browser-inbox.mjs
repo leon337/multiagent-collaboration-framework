@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { openBrowserSession, selectOwnChat, selfPhone } from './browser-sender.mjs';
 
 const POLL_INTERVAL_MS = 2500;
@@ -23,11 +24,13 @@ export function inspectWebItem(item, now=Date.now()) {
 }
 
 export class BraveSelfChatInbox {
-  constructor({ getOwnJid, onEvent, log=()=>{}, sessionFactory=openBrowserSession, intervalMs=POLL_INTERVAL_MS }) {
+  constructor({ getOwnJid, getTraceId=()=>randomUUID(), onEvent, log=()=>{}, trace=()=>{}, sessionFactory=openBrowserSession, intervalMs=POLL_INTERVAL_MS }) {
     if(typeof getOwnJid!=='function'||typeof onEvent!=='function')throw Error('browser_inbox_configuration_invalid');
     this.getOwnJid=getOwnJid;
+    this.getTraceId=getTraceId;
     this.onEvent=onEvent;
     this.log=log;
+    this.trace=trace;
     this.sessionFactory=sessionFactory;
     this.intervalMs=intervalMs;
     this.seen=new Set();
@@ -64,14 +67,24 @@ export class BraveSelfChatInbox {
         this.seen.add(item.id);
         const msg=inspectWebItem(item,now);
         if(!msg)continue;
-        const event={type:'notify',messages:[{
+        const traceId=this.getTraceId(msg.id);
+        this.trace({traceId,component:'browser_inbox',stage:'message_detected',outcome:'observed',source:'brave_web',inputChars:msg.text.length});
+        const event={type:'notify',traceId,messages:[{
           key:{fromMe:true,remoteJid:jid,id:msg.id},
           // DOM timestamp has minute resolution; record the actual observed time after the freshness check.
           messageTimestamp:Math.floor(Date.now()/1000),
           message:{conversation:msg.text}
         }]};
-        await this.onEvent(event);
-        this.log('browser_inbox_forwarded');
+        const forwardedAt=Date.now();
+        try {
+          await this.onEvent(event);
+          this.trace({traceId,component:'browser_inbox',stage:'conversation_handoff',outcome:'forwarded',durationMs:Date.now()-forwardedAt});
+          this.log('browser_inbox_forwarded');
+        } catch(error) {
+          const errorCode=String(error?.message||'unknown').replace(/[^a-zA-Z0-9_:-]/g,'').slice(0,60);
+          this.trace({traceId,component:'browser_inbox',stage:'conversation_handoff',outcome:'failed',durationMs:Date.now()-forwardedAt,errorCode});
+          throw error;
+        }
       }
       if(this.seen.size>750)this.seen=new Set([...this.seen].slice(-500));
     } catch(error) {

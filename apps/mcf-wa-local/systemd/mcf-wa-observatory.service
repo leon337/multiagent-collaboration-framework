@@ -1,0 +1,20 @@
+[Unit]
+Description=MCF WhatsApp backstage read-only local dashboard (no chat content)
+After=default.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/leo/Projetos/mcf-whatsapp-dsh-20261025/apps/mcf-wa-local/observatory
+ExecStart=/usr/bin/python3 /home/leo/Projetos/mcf-whatsapp-dsh-20261025/apps/mcf-wa-local/observatory/server.py
+Environment=PYTHONDONTWRITEBYTECODE=1
+UMask=0077
+NoNewPrivileges=true
+StandardOutput=null
+StandardError=journal
+Restart=on-failure
+RestartSec=8
+MemoryMax=180M
+
+[Install]
+WantedBy=default.target

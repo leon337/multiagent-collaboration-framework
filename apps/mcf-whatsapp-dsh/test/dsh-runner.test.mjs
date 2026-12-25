@@ -20,3 +20,9 @@ test('recusa invocação de ferramenta e falha de subprocesso', async () => {
   await assert.rejects(invokeDeepSeek('FAIL_UNAVAILABLE', null, config), /dsh_model_unavailable/);
   await assert.rejects(invokeDeepSeek('', null, config), /invalid_prompt/);
 });
+
+
+test('usa texto dos eventos de streaming quando final.text vem vazio', async () => {
+  const result = await invokeDeepSeek('STREAM_TEXT_ONLY', null, config);
+  assert.equal(result.answer, 'STREAM:STREAM_TEXT_ONLY');
+});

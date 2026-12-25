@@ -5,10 +5,17 @@ set -euo pipefail
 export DISPLAY="${DISPLAY:-:0}"
 export XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}"
 profile="$HOME/.config/mcf-wa-browser"
-mkdir -p "$profile"
-chmod 700 "$profile"
+control_dir="$HOME/.config/mcf-wa-local"
+pause_file="$control_dir/browser.paused"
+mkdir -p "$profile" "$control_dir"
+chmod 700 "$profile" "$control_dir"
 
 while true; do
+  # An explicit pause marker prevents relaunch after an intentional browser close.
+  if [[ -e "$pause_file" ]]; then
+    sleep 2
+    continue
+  fi
   # Respect the existing authenticated Brave instance; do not open a second tab.
   if curl -fsS --connect-timeout 1 --max-time 3 http://127.0.0.1:9227/json/version >/dev/null 2>&1; then
     sleep 10

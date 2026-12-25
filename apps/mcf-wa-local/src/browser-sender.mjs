@@ -33,13 +33,43 @@ export function validateOutbound(jid, ownJid, body, verifiedOwnAliases = []) {
   return digits;
 }
 
+export function selectWhatsAppPageTarget(targets) {
+  if (!Array.isArray(targets)) throw Error('brave_debug_targets_invalid');
+  const pages = targets.filter(x => {
+    if (x?.type !== 'page' || typeof x.url !== 'string' || typeof x.webSocketDebuggerUrl !== 'string') return false;
+    try {
+      const url = new URL(x.url);
+      return url.protocol === 'https:' && url.hostname === 'web.whatsapp.com' && url.pathname.startsWith('/');
+    } catch { return false; }
+  });
+  if (pages.length > 1) throw Error('brave_whatsapp_target_ambiguous');
+  if (pages.length === 0) throw Error('brave_whatsapp_target_not_found');
+  return pages[0];
+}
+
 export async function openBrowserSession() {
-  const response = await fetch(debugOrigin + '/json/list', { signal: AbortSignal.timeout(4000) });
-  if (!response.ok) throw Error('brave_debug_http_unavailable');
-  const targets = await response.json();
-  const pages = targets.filter(x => x.type === 'page' && x.url?.startsWith('https://web.whatsapp.com/') && x.webSocketDebuggerUrl);
-  if (pages.length !== 1) throw Error('brave_whatsapp_target_ambiguous');
-  const target = pages[0];
+  // A new tab can appear briefly while Brave restores its profile. Require the
+  // same unique WhatsApp page in two consecutive CDP snapshots before attaching.
+  let target = null;
+  let previousId = null;
+  let lastError = null;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const response = await fetch(debugOrigin + '/json/list', { signal: AbortSignal.timeout(4000) });
+    if (!response.ok) throw Error('brave_debug_http_unavailable');
+    const targets = await response.json();
+    try {
+      const candidate = selectWhatsAppPageTarget(targets);
+      if (candidate.id && candidate.id === previousId) { target = candidate; break; }
+      previousId = candidate.id || null;
+      target = null;
+    } catch (error) {
+      lastError = error;
+      previousId = null;
+      if (error?.message === 'brave_whatsapp_target_ambiguous') throw error;
+    }
+    if (attempt < 4) await sleep(250);
+  }
+  if (!target) throw Error(lastError?.message || 'brave_whatsapp_target_unstable');
   const ws = await new Promise((resolve, reject) => {
     const sock = new WebSocket(target.webSocketDebuggerUrl, { handshakeTimeout: 4000 });
     const timer = setTimeout(() => { sock.terminate(); reject(Error('brave_debug_open_timeout')); }, 4500);
@@ -88,6 +118,17 @@ export async function openBrowserSession() {
 
 function composerProbe(digits) {
   return `(()=>{const c=document.querySelector('[contenteditable="true"][role="textbox"]');const a=c?.getAttribute('aria-label')||'';return {present:!!c,ownNumber:(a.replace(/\\D/g,'').includes(${JSON.stringify(digits)})),empty:!c?.innerText?.trim(),hasSelfTitle:document.body?.innerText?.includes('(você)')===true}})()`;
+}
+
+export async function waitForDelivery(cdp, text, { timeoutMs = 5000, intervalMs = 250 } = {}) {
+  const deadline = Date.now() + timeoutMs;
+  let state = null;
+  do {
+    state = await cdp.evaluate(`(()=>{const e=document.querySelector('[contenteditable="true"][role="textbox"]');return {empty:!e?.innerText?.trim(),self:document.body?.innerText?.includes('(você)')===true,visible:document.body?.innerText?.includes(${JSON.stringify(text)})===true}})()`);
+    if (state?.empty && state?.self && state?.visible) return state;
+    if (Date.now() < deadline) await sleep(intervalMs);
+  } while (Date.now() < deadline);
+  throw Error('brave_delivery_not_verified_in_web');
 }
 
 export async function selectOwnChat(cdp, digits) {
@@ -143,9 +184,9 @@ export class BraveSelfChatSender {
           if (type === 'char') payload.text = '\r';
           await cdp.command('Input.dispatchKeyEvent', payload);
         }
-        await sleep(900);
-        const state = await cdp.evaluate(`(()=>{const e=document.querySelector('[contenteditable="true"][role="textbox"]');return {empty:!e?.innerText?.trim(),own:(e?.getAttribute('aria-label')||'').replace(/\\D/g,'').includes(${JSON.stringify(digits)}),visible:document.body?.innerText?.includes(${JSON.stringify(text)})===true}})()`);
-        if (!state?.empty || !state?.own || !state?.visible) throw Error('brave_delivery_not_verified_in_web');
+        // WhatsApp may render the sent bubble after the composer clears. Poll
+        // for a bounded period to avoid a false negative and duplicate fallback.
+        await waitForDelivery(cdp, text);
         return { key: { id: 'brave_' + randomUUID() }, browserVisible: true };
       } finally { cdp.close(); }
     };

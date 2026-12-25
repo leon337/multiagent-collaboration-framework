@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { selfPhone, composerIsSelf, validateOutbound } from '../src/browser-sender.mjs';
+import { selfPhone, composerIsSelf, validateOutbound, selectWhatsAppPageTarget, waitForDelivery } from '../src/browser-sender.mjs';
 
 const me='5511999999999@s.whatsapp.net';
 test('browser sending allows only owned device JID',()=>{
@@ -41,4 +41,33 @@ test('a sender never accepts arbitrary aliases or external group/contacts',()=>{
   assert.throws(()=>validateOutbound('5511888888888@s.whatsapp.net',me,'MESTRE: resposta',trusted),/browser_target_not_self/);
   assert.throws(()=>validateOutbound('123456789012345@g.us',me,'MESTRE: resposta',trusted),/browser_target_not_self/);
   assert.throws(()=>validateOutbound('not-a-jid',me,'MESTRE: resposta',trusted),/browser_target_not_self/);
+});
+
+test('CDP selector accepts only the canonical WhatsApp page and ignores workers',()=>{
+  const page={id:'page-1',type:'page',url:'https://web.whatsapp.com/',webSocketDebuggerUrl:'ws://127.0.0.1/page-1'};
+  const worker={id:'sw-1',type:'service_worker',url:'https://web.whatsapp.com/sw.js',webSocketDebuggerUrl:'ws://127.0.0.1/sw-1'};
+  assert.equal(selectWhatsAppPageTarget([worker,page]).id,'page-1');
+  assert.throws(()=>selectWhatsAppPageTarget([worker]),/brave_whatsapp_target_not_found/);
+});
+test('CDP selector refuses duplicate WhatsApp tabs and lookalike domains',()=>{
+  const a={id:'a',type:'page',url:'https://web.whatsapp.com/',webSocketDebuggerUrl:'ws://a'};
+  const b={id:'b',type:'page',url:'https://web.whatsapp.com/login/',webSocketDebuggerUrl:'ws://b'};
+  const lookalike={id:'x',type:'page',url:'https://web.whatsapp.com.evil.test/',webSocketDebuggerUrl:'ws://x'};
+  assert.throws(()=>selectWhatsAppPageTarget([a,b]),/brave_whatsapp_target_ambiguous/);
+  assert.throws(()=>selectWhatsAppPageTarget([lookalike]),/brave_whatsapp_target_not_found/);
+});
+
+test('delivery verification waits for WhatsApp bubble to render before failing',async()=>{
+  const states=[
+    {empty:true,self:true,visible:false},
+    {empty:true,self:true,visible:false},
+    {empty:true,self:true,visible:true}
+  ];
+  const cdp={evaluate:async()=>states.shift()};
+  const result=await waitForDelivery(cdp,'MESTRE: resposta',{timeoutMs:500,intervalMs:1});
+  assert.deepEqual(result,{empty:true,self:true,visible:true});
+});
+test('delivery verification fails closed when the sent bubble never appears',async()=>{
+  const cdp={evaluate:async()=>({empty:true,self:true,visible:false})};
+  await assert.rejects(()=>waitForDelivery(cdp,'MESTRE: resposta',{timeoutMs:5,intervalMs:1}),/brave_delivery_not_verified_in_web/);
 });

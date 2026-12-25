@@ -55,7 +55,7 @@ Credenciais locais: `~/.local/share/mcf-wa-local/auth/` (Signal) e `~/.config/mc
 
 ## Provas e limitações
 
-- 30/30 testes de contrato e segurança, incluindo self-JID, replay/histórico, isolamento grupos/contatos, STOP, autorização e proteção do QR, além da confirmação de processamento e ausência de mensagem tardia após resposta rápida.
+- 34/34 testes Node de contrato e segurança, incluindo self-JID, replay/histórico, isolamento grupos/contatos, STOP, autorização e proteção do QR, além da confirmação de processamento e ausência de mensagem tardia após resposta rápida.
 - `npm audit --omit=dev`: 0 vulnerabilidades registradas no módulo no momento da validação.
 - QR de pareamento WhatsApp real gerado na máquina; portal local 200 e QR não autenticado administrativo 401; Host proxy remoto recebe 401.
 - **PASS conversacional (26/10/2026):** QR escaneado pelo titular; WhatsApp conectado, comandos reais recebidos e respondidos com `reply_success`, e sessão DSH persistida. Após corrigir o modo natural, o serviço registrou **7 respostas concluídas, 1 falha histórica por `dsh_timeout`** e reconexão automática. O Step 5 continua sujeito a latência variável; não afirmar disponibilidade garantida.\n- **Segurança:** o serviço foi configurado com `StandardOutput=null` e `StandardError=null` para impedir que dumps criptográficos da biblioteca entrem no journal; somente eventos mínimos e higienizados são armazenados em `~/.local/share/mcf-wa-local/events.log` (0600). Históricos anteriores do journal não foram apagados para não impactar outros serviços.
@@ -77,4 +77,30 @@ curl -fsS http://127.0.0.1:38766/api/local-status
 
 Teste após reinício em 26/10: comando `/mestre status` enviado exclusivamente no chat `Mensagem para você`; recebido pelo MCF e resposta nova confirmada no WhatsApp Web. **A inferência Step 5 ainda não foi testada depois desse reinício** e continua sujeita a limites e atrasos do 9Router. Históricos antigos de criptografia `Aguardando mensagem` não são reparados por esta atualização.
 
-A falha `browser_target_not_self` foi corrigida para reconhecer apenas aliases PN/LID provenientes da identidade autenticada do próprio dispositivo, mantendo a verificação do número e `'(você)'` na interface antes do envio. O leitor também reduz a repetição de erros quando o navegador não está disponível. Os 30 testes locais passaram; o reinício futuro completo ainda deve ser observado. Detalhes em `artifacts/phases/PHASE-WHATSAPP-DSH-001/MCF-BOOT-RECOVERY-20261026.md`.
+A falha `browser_target_not_self` foi corrigida para reconhecer apenas aliases PN/LID provenientes da identidade autenticada do próprio dispositivo, mantendo a verificação do número e `'(você)'` na interface antes do envio. O leitor também reduz a repetição de erros quando o navegador não está disponível. Os 34 testes Node locais passaram; a reabertura completa do Brave foi validada em 28/11/2026. Detalhes em `artifacts/phases/PHASE-WHATSAPP-DSH-001/MCF-BOOT-RECOVERY-20261026.md`.
+
+
+## Controle explícito do Brave dedicado — recuperação 28/11/2026
+
+O supervisor respeita um marcador privado em ~/.config/mcf-wa-local/browser.paused.
+Para fechar intencionalmente o Brave sem que ele seja reaberto automaticamente, execute:
+  bash scripts/pause-browser.sh
+Depois feche normalmente a janela Brave dedicada, se desejar.
+Para voltar a permitir a inicialização automática, execute:
+  bash scripts/resume-browser.sh
+
+O script pause-browser.sh não encerra o Brave, não apaga sessão, cookies ou credenciais. O marcador é criado com permissão 0600; o diretório de controle fica 0700. O supervisor verifica o marcador antes de iniciar o navegador. O serviço systemd permanece ativo durante a pausa.
+
+
+## Provider e modelo efetivamente selecionados — auditoria 28/11/2026
+
+O perfil privado instalado em ~/.dsh/profiles/mcf-whatsapp-dsh seleciona provider nvidia e model stepfun-ai/step-5-preview, com endpoint NVIDIA NIM direto. A configuração também contém o provider local 9Router em 127.0.0.1:20128, mas ele não é o provider default ativo. Não documentar a rota 9Router como caminho efetivo até que o perfil seja explicitamente alterado e a chamada real seja comprovada. O observatório expõe somente identificadores sanitizados de provider/modelo, nunca credenciais.
+
+
+## Resultado da recuperação 28/11/2026
+
+- Supervisor Brave agora respeita o marcador browser.paused; pause/resume foi exercitado em ambiente isolado e no serviço real. A sessão autenticada foi reaberta com uma página WhatsApp única.
+- Seletor CDP valida domínio, tipo page e estabilidade do target; workers não são tratados como páginas.
+- Confirmação de envio aguarda o balão aparecer no DOM por até 5s, evitando fallback falso-negativo.
+- Teste E2E real: mensagem própria → Inbox → DSH → NVIDIA NIM → Brave → confirmação no WhatsApp; processed=15, failed=19 (histórico acumulado).
+- Testes: 34/34 Node e 7/7 Python do observatório.
