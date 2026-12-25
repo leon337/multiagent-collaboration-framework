@@ -1,0 +1,57 @@
+schema_version: 1
+
+project:
+  id: her-companions
+  lifecycle: REGISTERED
+  category: conversational_agent_ecosystem
+
+identity:
+  canonical_repository: leon337/her-agent-core
+  aliases:
+    - HER Ecosystem
+    - HER Companions
+
+ownership:
+  project_owner: LEANDRO
+  coordinator: MESTRE
+
+context:
+  capsule_path: .mcf/project-capsule.yaml
+  canonical_entrypoints:
+    - README.md
+    - governance/PROJECT-HER.md
+    - governance/MISSION-HER-LIVE-RELIABILITY.md
+  mission_id: MCF-HER-LIVE-RELIABILITY-20261028-001
+  repository_visibility: private
+  github_registry_issue: https://github.com/leon337/multiagent-collaboration-framework/issues/490
+  github_private_mission_issue: https://github.com/leon337/her-agent-core/issues/1
+
+application_agents:
+  note: "Four conversational apps, not additional official MCF coordination agents."
+  entries:
+    - id: her-original
+      name: HER Original
+      code_path: agents/HER
+      memory: independent_private_sqlite
+    - id: sedutora
+      name: Sedutora
+      code_path: agents/Sedutora
+      memory: independent_private_sqlite
+    - id: romantica
+      name: Romantica
+      code_path: agents/Romantica
+      memory: independent_private_sqlite
+    - id: dominante
+      name: Dominante
+      code_path: agents/Dominante
+      memory: independent_private_sqlite
+
+freshness:
+  operational_state: LIVE_REQUIRED
+  project_identity: DURABLE
+
+governance:
+  code_snapshot_only: true
+  no_production_mutations_from_registration: true
+  no_export_of_sqlite_audio_or_credentials: true
+  rollout_per_agent_requires_separate_go: true

@@ -1,0 +1,115 @@
+{
+  "mission_id": "MCF-HER-LIVE-RELIABILITY-20261028-001",
+  "project_id": "her-companions",
+  "title": "HER: reliable memory commit, controlled voice output, safe turn interruption",
+  "phase_id": "PHASE-HER-LIVE-RELIABILITY",
+  "risk_class": "C",
+  "current_state": "PLANEJADO",
+  "coordinator": "MESTRE",
+  "human_authority": "LEANDRO",
+  "decision_authority": "LEANDRO",
+  "live_mutation_authorized": false,
+  "github_private_issue": "https://github.com/leon337/her-agent-core/issues/1",
+  "github_registry_issue": "https://github.com/leon337/multiagent-collaboration-framework/issues/490",
+  "application_agents": [
+    {
+      "id": "her-original",
+      "name": "HER Original",
+      "source_local": "/home/leo/Aplicativos/HER",
+      "production_changes_authorized": false
+    },
+    {
+      "id": "sedutora",
+      "name": "Sedutora",
+      "source_local": "/home/leo/Aplicativos/Agente-Sedutora",
+      "production_changes_authorized": false
+    },
+    {
+      "id": "romantica",
+      "name": "Romântica",
+      "source_local": "/home/leo/Aplicativos/Agente-Romantica",
+      "production_changes_authorized": false
+    },
+    {
+      "id": "dominante",
+      "name": "Dominante",
+      "source_local": "/home/leo/Aplicativos/Agente-Dominante",
+      "production_changes_authorized": false
+    }
+  ],
+  "scope": [
+    "Atomic verified memory commit receipts and idempotence by operation",
+    "Controlled voice egress: reject unaudited Gemini PCM and block premature memory confirmations",
+    "RevocableEgress: no text/audio for previous turn after cancellation",
+    "Benchmark Piper vs Gemini native voice, cold/warm p50/p95/p99 and spoken-content fidelity",
+    "Natural conversational initiative and lower nickname repetition",
+    "Mobile microphone, VAD, disconnect, reconnection, failure and rollback tests"
+  ],
+  "baseline": {
+    "date": "2026-10-28",
+    "T15": "Seven adversarial E2E tests passed with temporary SQLite",
+    "T36": "30 send-revoke races passed; real Gemini+Piper interrupted A and released only B controlled PCM",
+    "controlled_flag": "HER_CONTROLLED_LIVE_OUTPUT=1 - lab only, absent from production",
+    "verified_memory_commit": "Sedutora private controlled pilot",
+    "latest_b_example": "90 Piper PCM chunks and approximately 14 seconds after B",
+    "production_status": "P0_OPEN / NO_GO"
+  },
+  "phases": [
+    {
+      "id": "G0",
+      "title": "Read-only inventory and safe backups",
+      "priority": "P0",
+      "status": "PENDING"
+    },
+    {
+      "id": "G1",
+      "title": "Idempotence per operation, COMMIT-verifiable receipts",
+      "priority": "P0",
+      "status": "PENDING"
+    },
+    {
+      "id": "G2",
+      "title": "Consolidated controlled audio gate and revocable egress",
+      "priority": "P0",
+      "status": "LAB_PASSED_PROD_NO_GO"
+    },
+    {
+      "id": "G3",
+      "title": "Audio fidelity and latency percentiles",
+      "priority": "P1",
+      "status": "PENDING"
+    },
+    {
+      "id": "G4",
+      "title": "Less nickname repetition and better initiative",
+      "priority": "P1",
+      "status": "PENDING"
+    },
+    {
+      "id": "G5",
+      "title": "Sedutora isolated production pilot",
+      "priority": "P0",
+      "status": "NO_GO"
+    },
+    {
+      "id": "G6",
+      "title": "Independently gated HER/Romântica/Dominante rollout",
+      "priority": "P0",
+      "status": "NO_GO"
+    }
+  ],
+  "acceptance_criteria": [
+    "No saved=true without committed receipt checked in independent SQLite read",
+    "Same operation replay cannot create duplicate memory, distinct operations remain distinguishable",
+    "No native Gemini PCM escapes the controlled mode and no stale output after turn revocation",
+    "Benchmark p50/p95/p99 on meaningful cold/warm samples; evaluate spoken fidelity independently",
+    "Test interruptions, late transcript, VAD, Android mic, reconnections and TTS failures",
+    "Do not mutate production or share user histories, memory SQLite, credentials, audio",
+    "Arquiteta, Engenheiro and human approval required before per-agent production rollouts"
+  ],
+  "rollback": "Feature flags and version-controlled code only; never restore old SQLite over new user messages",
+  "governance": {
+    "official_mcf_agent_roster_unchanged": true,
+    "source_snapshot_only": true
+  }
+}
