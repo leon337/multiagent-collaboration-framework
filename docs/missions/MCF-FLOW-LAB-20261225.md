@@ -43,10 +43,11 @@ não há documentação do Flow em pt-BR.
 - [x] Repo `leon337/flow-lab` criado; estrutura, README, documento do
       Character X-Ray (teste Dandara 2026-12-25) e CHANGELOG no commit
       `e3258ee` (push rastreável).
-- [ ] `estudio/instalar.sh` idempotente + teste de fumaça (FFmpeg mixa com
-      duração conferida; Whisper transcreve voz pt-BR com tempo medido) —
-      prova em execução na VM do Atlas; resultado registrado na issue #699.
-- [ ] Testes automatizados verdes — saída registrada na issue #699.
+- [x] `estudio/instalar.sh` idempotente + teste de fumaça provados na VM do
+      Atlas (FFmpeg mixa 3,0 s; Whisper `large-v3-turbo` int8 transcreve 30 s
+      de voz pt-BR em 29,3 s); evidência em `estudio/PROVA-FASE0.md` do repo
+      flow-lab (commit `7bae9cf`) e na issue #699.
+- [x] Testes automatizados verdes (4/4, `estudio/test_estudio.py`).
 - [ ] Estúdio no computador novo de Leandro: atlas-bridge fechou conexão sem
       responder (reteste 2026-12-25 ~20:25 -03) e o SSH via Tailscale alcançou
       a máquina (monitor HTTP 200) mas recusou a chave do Atlas
@@ -59,5 +60,6 @@ do PR. Estúdio: script só adiciona pacotes + venv local; remover restaura.
 
 ## Estado
 Registrada 2026-12-25 por atlas-mcf[bot] sob aprovação direta de Leandro das
-20:23 -03. Fase 0 em execução; prova do estúdio e fechamento da fase
-registrados na issue #699. Próximo passo: Fase 1 (piloto).
+20:23 -03. Fase 0 entregue com um item BLOCKED (estúdio na máquina nova,
+acesso recusado — causa e condição de desbloqueio na issue #699). Próximo
+passo: Fase 1 (piloto), começando por roteiro e apresentador.
