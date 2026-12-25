@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type {
-  McfCapabilityRegistryEntry,
-  McfCapabilityRegistrySnapshot,
-} from '@rsa/contracts';
+import type { McfCapabilityRegistryEntry, McfCapabilityRegistrySnapshot } from '@rsa/contracts';
 
 import { McfCapabilityGapAnalyzer } from './capability-gap-analyzer.js';
 
@@ -36,7 +33,12 @@ function entry(overrides: Record<string, unknown> = {}): McfCapabilityRegistryEn
       required_gate: 'HUMAN_GATE',
       expiration: null,
     },
-    evidence: [{ source_ref: 'context/capabilities/mcf-google-cloud-provision.yaml', evidence_type: 'registry' }],
+    evidence: [
+      {
+        source_ref: 'context/capabilities/mcf-google-cloud-provision.yaml',
+        evidence_type: 'registry',
+      },
+    ],
     ...overrides,
   } as unknown as McfCapabilityRegistryEntry;
 }
@@ -73,18 +75,24 @@ describe('McfCapabilityGapAnalyzer', () => {
   it('marks a capability READY only with implementation, authorization, scope and fresh live evidence', () => {
     const report = analyzer.analyze(
       snapshot([entry()]),
-      { project_id: 'agente-logistica-obras-v1', requirements: [requirement], live_verifications: [live] },
+      {
+        project_id: 'agente-logistica-obras-v1',
+        requirements: [requirement],
+        live_verifications: [live],
+      },
       now,
     );
     expect(report).toMatchObject({
       read_only: true,
       evidence_only: true,
       summary: { total: 1, ready: 1, missing: 0, blocked: 0, needs_verification: 0 },
-      requirements: [{
-        capability_id: 'mcf.google.cloud.provision',
-        status: 'READY',
-        provider_project_id: 'multiagent-collaboration-framework',
-      }],
+      requirements: [
+        {
+          capability_id: 'mcf.google.cloud.provision',
+          status: 'READY',
+          provider_project_id: 'multiagent-collaboration-framework',
+        },
+      ],
     });
   });
 
@@ -104,7 +112,9 @@ describe('McfCapabilityGapAnalyzer', () => {
       now,
     );
     expect(report.requirements[0]?.status).toBe('NEEDS_VERIFICATION');
-    expect(report.requirements[0]?.gaps.map((item) => item.code)).toContain('LIVE_VERIFICATION_REQUIRED');
+    expect(report.requirements[0]?.gaps.map((item) => item.code)).toContain(
+      'LIVE_VERIFICATION_REQUIRED',
+    );
   });
 
   it('marks missing capabilities separately from blocked capabilities', () => {
@@ -119,19 +129,25 @@ describe('McfCapabilityGapAnalyzer', () => {
 
   it('blocks unauthorized, out-of-scope and prohibited operations', () => {
     const restricted = entry({
-      governance: { authorization_state: 'NOT_AUTHORIZED', required_gate: 'OWNER_APPROVAL', expiration: null },
+      governance: {
+        authorization_state: 'NOT_AUTHORIZED',
+        required_gate: 'OWNER_APPROVAL',
+        expiration: null,
+      },
       scope: { environments: ['lab'], resources: ['google-cloud/projects/other-*'] },
     });
     const report = analyzer.analyze(
       snapshot([restricted]),
       {
         project_id: 'agente-logistica-obras-v1',
-        requirements: [{
-          ...requirement,
-          required_operations: ['billing.link'],
-          environment: 'dev',
-          resource: 'google-cloud/projects/mcf-obras-logistica-v1',
-        }],
+        requirements: [
+          {
+            ...requirement,
+            required_operations: ['billing.link'],
+            environment: 'dev',
+            resource: 'google-cloud/projects/mcf-obras-logistica-v1',
+          },
+        ],
         live_verifications: [live],
       },
       now,
@@ -159,13 +175,19 @@ describe('McfCapabilityGapAnalyzer', () => {
         now,
       );
       expect(report.requirements[0]?.status).toBe('NEEDS_VERIFICATION');
-      expect(report.requirements[0]?.gaps.map((item) => item.code)).toContain('LIVE_VERIFICATION_STALE');
+      expect(report.requirements[0]?.gaps.map((item) => item.code)).toContain(
+        'LIVE_VERIFICATION_STALE',
+      );
     }
   });
 
   it('blocks expired authorization and runtime-blocked capabilities', () => {
     const expired = entry({
-      governance: { authorization_state: 'AUTHORIZED', required_gate: 'OWNER_APPROVAL', expiration: '2026-11-24T18:00:00.000Z' },
+      governance: {
+        authorization_state: 'AUTHORIZED',
+        required_gate: 'OWNER_APPROVAL',
+        expiration: '2026-11-24T18:00:00.000Z',
+      },
       lifecycle: {
         implementation_state: 'IMPLEMENTED',
         connection_state: 'CONNECTED',
@@ -176,7 +198,11 @@ describe('McfCapabilityGapAnalyzer', () => {
     });
     const report = analyzer.analyze(
       snapshot([expired]),
-      { project_id: 'agente-logistica-obras-v1', requirements: [requirement], live_verifications: [live] },
+      {
+        project_id: 'agente-logistica-obras-v1',
+        requirements: [requirement],
+        live_verifications: [live],
+      },
       now,
     );
     expect(report.requirements[0]?.status).toBe('BLOCKED');

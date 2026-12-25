@@ -89,7 +89,6 @@ describe('McfCapabilityRegistryApiService', () => {
     );
   });
 
-
   it('analyzes capability gaps using current live verification evidence', () => {
     const service = McfCapabilityRegistryApiService.fromEnvironment(
       { MCF_CONTEXT_CONFIG_JSON: configuration() },
@@ -97,21 +96,25 @@ describe('McfCapabilityRegistryApiService', () => {
     );
     const report = service.analyzeGaps({
       project_id: 'triview-workspace-linux',
-      requirements: [{
-        capability_id: 'mcf.context.recovery.read',
-        required_operations: ['context.recover'],
-        environment: 'lab',
-        resource: 'context/projects/triview-workspace-linux.yaml',
-        mode: 'READ_ONLY',
-      }],
-      live_verifications: [{
-        capability_id: 'mcf.context.recovery.read',
-        connection_state: 'CONNECTED',
-        runtime_state: 'ACTIVE',
-        verification_state: 'VERIFIED',
-        observed_at: '2026-11-25T17:59:30.000Z',
-        source_ref: 'receipt://mcf-context/live-check-001',
-      }],
+      requirements: [
+        {
+          capability_id: 'mcf.context.recovery.read',
+          required_operations: ['context.recover'],
+          environment: 'lab',
+          resource: 'context/projects/triview-workspace-linux.yaml',
+          mode: 'READ_ONLY',
+        },
+      ],
+      live_verifications: [
+        {
+          capability_id: 'mcf.context.recovery.read',
+          connection_state: 'CONNECTED',
+          runtime_state: 'ACTIVE',
+          verification_state: 'VERIFIED',
+          observed_at: '2026-11-25T17:59:30.000Z',
+          source_ref: 'receipt://mcf-context/live-check-001',
+        },
+      ],
     });
     expect(report).toMatchObject({
       project_id: 'triview-workspace-linux',
@@ -141,18 +144,24 @@ describe('McfCapabilityRegistryApiService', () => {
       evidence_only: true,
       execution_started: false,
     });
-    expect(plan.tasks.find((task) => task.id === 'bootstrap-05-provisioning')?.status).toBe('SKIPPED');
-    expect(plan.tasks.find((task) => task.id === 'bootstrap-11-deployment')?.status).toBe('SKIPPED');
+    expect(plan.tasks.find((task) => task.id === 'bootstrap-05-provisioning')?.status).toBe(
+      'SKIPPED',
+    );
+    expect(plan.tasks.find((task) => task.id === 'bootstrap-11-deployment')?.status).toBe(
+      'SKIPPED',
+    );
   });
 
   it('keeps analysis disabled when capability sources are not configured', () => {
     const service = McfCapabilityRegistryApiService.fromEnvironment({
       MCF_CONTEXT_CONFIG_JSON: configuration(false),
     });
-    expect(() => service.analyzeGaps({
-      project_id: 'triview-workspace-linux',
-      requirements: [{ capability_id: 'mcf.context.recovery.read' }],
-    })).toThrow(McfCapabilityRegistryUnavailableError);
+    expect(() =>
+      service.analyzeGaps({
+        project_id: 'triview-workspace-linux',
+        requirements: [{ capability_id: 'mcf.context.recovery.read' }],
+      }),
+    ).toThrow(McfCapabilityRegistryUnavailableError);
   });
 
   it('stays disabled unless explicit capability sources are configured', () => {

@@ -26,7 +26,11 @@ function matchesResource(pattern: string, resource: string): boolean {
     if (segment.length === 0) continue;
     const found = resource.indexOf(segment, cursor);
     if (found < 0) return false;
-    if (index === segments.length - 1 && !pattern.endsWith('*') && found + segment.length !== resource.length) {
+    if (
+      index === segments.length - 1 &&
+      !pattern.endsWith('*') &&
+      found + segment.length !== resource.length
+    ) {
       return false;
     }
     cursor = found + segment.length;
@@ -58,84 +62,184 @@ function evaluateEntry(
   const requiredGate = entry.governance.required_gate;
 
   if (entry.lifecycle.implementation_state !== 'IMPLEMENTED') {
-    gaps.push(gap('IMPLEMENTATION_NOT_READY', 'Implement and register the provider adapter', requiredGate));
+    gaps.push(
+      gap('IMPLEMENTATION_NOT_READY', 'Implement and register the provider adapter', requiredGate),
+    );
   }
 
   if (entry.governance.authorization_state !== 'AUTHORIZED') {
-    gaps.push(gap('AUTHORIZATION_REQUIRED', 'Request explicit authorization for this capability and scope', requiredGate));
+    gaps.push(
+      gap(
+        'AUTHORIZATION_REQUIRED',
+        'Request explicit authorization for this capability and scope',
+        requiredGate,
+      ),
+    );
   } else if (entry.governance.expiration !== null) {
     const expiresAt = Date.parse(entry.governance.expiration);
     if (!Number.isFinite(expiresAt) || expiresAt <= nowMs) {
-      gaps.push(gap('AUTHORIZATION_EXPIRED', 'Renew the capability authorization through its human gate', requiredGate));
+      gaps.push(
+        gap(
+          'AUTHORIZATION_EXPIRED',
+          'Renew the capability authorization through its human gate',
+          requiredGate,
+        ),
+      );
     }
   }
 
   if (requirement.mode === 'BOUNDED_WRITE' && entry.capability.mode !== 'BOUNDED_WRITE') {
-    gaps.push(gap('MODE_INSUFFICIENT', 'Implement a separately governed bounded-write capability', requiredGate));
+    gaps.push(
+      gap(
+        'MODE_INSUFFICIENT',
+        'Implement a separately governed bounded-write capability',
+        requiredGate,
+      ),
+    );
   }
 
   if (
     requirement.environment !== undefined &&
     !entry.scope.environments.includes(requirement.environment)
   ) {
-    gaps.push(gap('ENVIRONMENT_OUT_OF_SCOPE', 'Extend the capability scope through a reviewed registry change', requiredGate));
+    gaps.push(
+      gap(
+        'ENVIRONMENT_OUT_OF_SCOPE',
+        'Extend the capability scope through a reviewed registry change',
+        requiredGate,
+      ),
+    );
   }
 
   if (
     requirement.resource !== undefined &&
     !entry.scope.resources.some((pattern) => matchesResource(pattern, requirement.resource!))
   ) {
-    gaps.push(gap('RESOURCE_OUT_OF_SCOPE', 'Add the exact resource to the reviewed capability scope', requiredGate));
+    gaps.push(
+      gap(
+        'RESOURCE_OUT_OF_SCOPE',
+        'Add the exact resource to the reviewed capability scope',
+        requiredGate,
+      ),
+    );
   }
 
   for (const operation of requirement.required_operations ?? []) {
     if (entry.contract.prohibited_operations.includes(operation)) {
-      gaps.push(gap('OPERATION_PROHIBITED', 'Do not use this capability; choose an explicitly permitted provider', requiredGate));
+      gaps.push(
+        gap(
+          'OPERATION_PROHIBITED',
+          'Do not use this capability; choose an explicitly permitted provider',
+          requiredGate,
+        ),
+      );
     } else if (!entry.contract.allowed_operations.includes(operation)) {
-      gaps.push(gap('OPERATION_NOT_ALLOWED', 'Add the operation only after security review and explicit scope approval', requiredGate));
+      gaps.push(
+        gap(
+          'OPERATION_NOT_ALLOWED',
+          'Add the operation only after security review and explicit scope approval',
+          requiredGate,
+        ),
+      );
     }
   }
 
   if (live === undefined && entry.lifecycle.runtime_state === 'BLOCKED') {
-    gaps.push(gap('RUNTIME_BLOCKED', 'Resolve the provider runtime block and re-verify', requiredGate));
+    gaps.push(
+      gap('RUNTIME_BLOCKED', 'Resolve the provider runtime block and re-verify', requiredGate),
+    );
   }
 
   if (live === undefined && requirement.require_live_verification !== false) {
-    gaps.push(gap('LIVE_VERIFICATION_REQUIRED', 'Run a live provider health and permission check', requiredGate));
+    gaps.push(
+      gap(
+        'LIVE_VERIFICATION_REQUIRED',
+        'Run a live provider health and permission check',
+        requiredGate,
+      ),
+    );
   } else if (live === undefined) {
     if (entry.lifecycle.connection_state !== 'CONNECTED') {
-      gaps.push(gap('CONNECTION_NOT_READY', 'Connect the provider using its approved authentication flow', requiredGate));
+      gaps.push(
+        gap(
+          'CONNECTION_NOT_READY',
+          'Connect the provider using its approved authentication flow',
+          requiredGate,
+        ),
+      );
     }
     if (entry.lifecycle.runtime_state !== 'ACTIVE') {
-      gaps.push(gap('RUNTIME_NOT_READY', 'Activate the provider runtime on its authorized host', requiredGate));
+      gaps.push(
+        gap(
+          'RUNTIME_NOT_READY',
+          'Activate the provider runtime on its authorized host',
+          requiredGate,
+        ),
+      );
     }
     if (entry.lifecycle.verification_state !== 'VERIFIED') {
-      gaps.push(gap('LIVE_VERIFICATION_REQUIRED', 'Verify the provider against the current runtime', requiredGate));
+      gaps.push(
+        gap(
+          'LIVE_VERIFICATION_REQUIRED',
+          'Verify the provider against the current runtime',
+          requiredGate,
+        ),
+      );
     } else if (entry.lifecycle.last_verified_at === null) {
-      gaps.push(gap('LIVE_VERIFICATION_STALE', 'Record a timestamped verification receipt', requiredGate));
+      gaps.push(
+        gap('LIVE_VERIFICATION_STALE', 'Record a timestamped verification receipt', requiredGate),
+      );
     } else {
       const lastVerified = Date.parse(entry.lifecycle.last_verified_at);
       const maxAge = (requirement.max_verification_age_seconds ?? 3600) * 1000;
       if (!Number.isFinite(lastVerified) || lastVerified > nowMs || nowMs - lastVerified > maxAge) {
-        gaps.push(gap('LIVE_VERIFICATION_STALE', 'Refresh the provider verification receipt', requiredGate));
+        gaps.push(
+          gap('LIVE_VERIFICATION_STALE', 'Refresh the provider verification receipt', requiredGate),
+        );
       }
     }
   } else {
     const observedAt = Date.parse(live.observed_at);
     const maxAge = (requirement.max_verification_age_seconds ?? 300) * 1000;
     if (!Number.isFinite(observedAt) || observedAt > nowMs || nowMs - observedAt > maxAge) {
-      gaps.push(gap('LIVE_VERIFICATION_STALE', 'Refresh the live provider verification evidence', requiredGate));
+      gaps.push(
+        gap(
+          'LIVE_VERIFICATION_STALE',
+          'Refresh the live provider verification evidence',
+          requiredGate,
+        ),
+      );
     }
     if (live.connection_state !== 'CONNECTED') {
-      gaps.push(gap('LIVE_CONNECTION_NOT_READY', 'Reconnect the provider using its approved authentication flow', requiredGate));
+      gaps.push(
+        gap(
+          'LIVE_CONNECTION_NOT_READY',
+          'Reconnect the provider using its approved authentication flow',
+          requiredGate,
+        ),
+      );
     }
     if (live.runtime_state === 'BLOCKED') {
-      gaps.push(gap('RUNTIME_BLOCKED', 'Resolve the provider runtime block and re-verify', requiredGate));
+      gaps.push(
+        gap('RUNTIME_BLOCKED', 'Resolve the provider runtime block and re-verify', requiredGate),
+      );
     } else if (live.runtime_state !== 'ACTIVE') {
-      gaps.push(gap('LIVE_RUNTIME_NOT_READY', 'Activate the provider runtime on its authorized host', requiredGate));
+      gaps.push(
+        gap(
+          'LIVE_RUNTIME_NOT_READY',
+          'Activate the provider runtime on its authorized host',
+          requiredGate,
+        ),
+      );
     }
     if (live.verification_state !== 'VERIFIED') {
-      gaps.push(gap('LIVE_VERIFICATION_NOT_CONFIRMED', 'Obtain a current provider verification receipt', requiredGate));
+      gaps.push(
+        gap(
+          'LIVE_VERIFICATION_NOT_CONFIRMED',
+          'Obtain a current provider verification receipt',
+          requiredGate,
+        ),
+      );
     }
   }
 
@@ -164,7 +268,8 @@ function statusFor(gaps: readonly McfCapabilityGap[]): McfCapabilityGapItem['sta
         'MODE_INSUFFICIENT',
       ].includes(item.code),
     )
-  ) return 'BLOCKED';
+  )
+    return 'BLOCKED';
   return 'NEEDS_VERIFICATION';
 }
 
@@ -178,7 +283,10 @@ export class McfCapabilityGapAnalyzer {
     if (!Number.isFinite(nowMs)) throw new Error('CAPABILITY_GAP_CLOCK_INVALID');
     const entries = new Map(snapshot.entries.map((entry) => [entry.capability.id, entry]));
     const liveVerifications = new Map(
-      (request.live_verifications ?? []).map((verification) => [verification.capability_id, verification]),
+      (request.live_verifications ?? []).map((verification) => [
+        verification.capability_id,
+        verification,
+      ]),
     );
 
     const requirements: McfCapabilityGapItem[] = request.requirements
@@ -192,7 +300,7 @@ export class McfCapabilityGapAnalyzer {
           );
           return {
             capability_id: requirement.capability_id,
-            status: 'MISSING',
+            status: 'MISSING' as const,
             gaps: [missing],
             provider_project_id: null,
             mode: null,
@@ -229,7 +337,8 @@ export class McfCapabilityGapAnalyzer {
         ready: requirements.filter((item) => item.status === 'READY').length,
         missing: requirements.filter((item) => item.status === 'MISSING').length,
         blocked: requirements.filter((item) => item.status === 'BLOCKED').length,
-        needs_verification: requirements.filter((item) => item.status === 'NEEDS_VERIFICATION').length,
+        needs_verification: requirements.filter((item) => item.status === 'NEEDS_VERIFICATION')
+          .length,
       },
       requirements,
     };

@@ -154,22 +154,22 @@ function validateGoogleCloudProvisionReceipt(
 
   if (operation === 'create-maps-key' || operation === 'inspect-maps-key') {
     const restrictions = metadata.apiRestrictions;
-    const expectedRestrictions = [
-      'geocoding-backend.googleapis.com',
-      'routes.googleapis.com',
-    ];
+    const expectedRestrictions = ['geocoding-backend.googleapis.com', 'routes.googleapis.com'];
     if (
       metadata.keyId !== 'mcf-obras-maps-v1' ||
       typeof metadata.projectNumber !== 'string' ||
       !/^\d{6,20}$/u.test(metadata.projectNumber) ||
-      metadata.keyResourceName !== `projects/${metadata.projectNumber}/locations/global/keys/mcf-obras-maps-v1` ||
+      metadata.keyResourceName !==
+        `projects/${metadata.projectNumber}/locations/global/keys/mcf-obras-maps-v1` ||
       !Array.isArray(restrictions) ||
       restrictions.length !== expectedRestrictions.length ||
       restrictions.some((service) => typeof service !== 'string') ||
       [...restrictions].sort().join('|') !== expectedRestrictions.sort().join('|') ||
       metadata.secretStored !== true
     ) {
-      reject('Google Cloud Maps key receipt does not prove exact API restrictions and local secret storage');
+      reject(
+        'Google Cloud Maps key receipt does not prove exact API restrictions and local secret storage',
+      );
     }
     if (
       operation === 'create-maps-key' &&
@@ -185,10 +185,7 @@ function validateGoogleCloudProvisionReceipt(
   reject('Google Cloud provisioning evidence operation is not allowlisted');
 }
 
-function validateMcfCapabilityGapReport(
-  reportValue: unknown,
-  projectId: unknown,
-): void {
+function validateMcfCapabilityGapReport(reportValue: unknown, projectId: unknown): void {
   const report = requireRecord(reportValue, 'MCF capability analysis requires a gap report');
   if (
     report.schema_version !== 1 ||
@@ -197,9 +194,14 @@ function validateMcfCapabilityGapReport(
     report.project_id !== projectId ||
     typeof report.analyzed_at !== 'string' ||
     !Number.isFinite(Date.parse(report.analyzed_at))
-  ) reject('MCF capability gap report must be read-only and bound to the requested project');
+  )
+    reject('MCF capability gap report must be read-only and bound to the requested project');
   const summary = requireRecord(report.summary, 'MCF capability gap report requires summary');
-  const requirements = requireArray(report, 'requirements', 'MCF capability gap report requires requirements');
+  const requirements = requireArray(
+    report,
+    'requirements',
+    'MCF capability gap report requires requirements',
+  );
   const total = requireNonNegativeInteger(summary, 'total', 'MCF gap summary requires total');
   const ready = requireNonNegativeInteger(summary, 'ready', 'MCF gap summary requires ready');
   const missing = requireNonNegativeInteger(summary, 'missing', 'MCF gap summary requires missing');
@@ -215,14 +217,23 @@ function validateMcfCapabilityGapReport(
   const ids = new Set<string>();
   for (const itemValue of requirements) {
     const item = requireRecord(itemValue, 'MCF capability gap entries must be objects');
-    const capabilityId = recordString(item, 'capability_id', 'MCF gap entry requires capability_id');
-    if (ids.has(capabilityId)) reject('MCF capability gap report contains duplicate capability ids');
+    const capabilityId = recordString(
+      item,
+      'capability_id',
+      'MCF gap entry requires capability_id',
+    );
+    if (ids.has(capabilityId))
+      reject('MCF capability gap report contains duplicate capability ids');
     ids.add(capabilityId);
     if (!['READY', 'MISSING', 'BLOCKED', 'NEEDS_VERIFICATION'].includes(String(item.status))) {
       reject('MCF capability gap entry has an unsupported status');
     }
     requireArray(item, 'gaps', 'MCF capability gap entry requires gaps');
-    requireArray(item, 'allowed_operations', 'MCF capability gap entry requires allowed_operations');
+    requireArray(
+      item,
+      'allowed_operations',
+      'MCF capability gap entry requires allowed_operations',
+    );
     requireArray(item, 'source_refs', 'MCF capability gap entry requires source_refs');
   }
 }
@@ -242,7 +253,8 @@ function validateMcfCapabilityGapReceipt(
     receipt.metadata.evidenceOnly !== true ||
     receipt.metadata.executionStarted !== false ||
     receipt.metadata.externalActionsStarted !== false
-  ) reject('MCF capability gap receipt must prove a read-only analysis with no external actions');
+  )
+    reject('MCF capability gap receipt must prove a read-only analysis with no external actions');
   if (receipt.metadata.projectId !== inputs.project_id) {
     reject('MCF capability gap receipt project must match the current request');
   }
@@ -264,8 +276,12 @@ function validateMcfProjectBootstrapReceipt(
     receipt.metadata.evidenceOnly !== true ||
     receipt.metadata.executionStarted !== false ||
     receipt.metadata.externalActionsStarted !== false
-  ) reject('MCF project bootstrap receipt must prove plan-only execution');
-  const plan = requireRecord(receipt.metadata.bootstrapPlan, 'MCF bootstrap receipt requires bootstrapPlan');
+  )
+    reject('MCF project bootstrap receipt must prove plan-only execution');
+  const plan = requireRecord(
+    receipt.metadata.bootstrapPlan,
+    'MCF bootstrap receipt requires bootstrapPlan',
+  );
   if (
     plan.schema_version !== 1 ||
     plan.read_only !== true ||
@@ -274,7 +290,8 @@ function validateMcfProjectBootstrapReceipt(
     plan.project_id !== inputs.project_id ||
     plan.project_name !== inputs.project_name ||
     plan.objective !== inputs.objective
-  ) reject('MCF bootstrap plan must be read-only and bound to the current project request');
+  )
+    reject('MCF bootstrap plan must be read-only and bound to the current project request');
   validateMcfCapabilityGapReport(plan.capability_gaps, inputs.project_id);
 
   const tasks = requireArray(plan, 'tasks', 'MCF bootstrap plan requires tasks');
@@ -295,32 +312,58 @@ function validateMcfProjectBootstrapReceipt(
     }
   }
   for (const taskItem of taskById.values()) {
-    const dependencies = requireArray(taskItem, 'depends_on', 'MCF bootstrap task requires dependencies');
-    if (dependencies.some((dependency) => typeof dependency !== 'string' || !taskIds.has(dependency))) {
+    const dependencies = requireArray(
+      taskItem,
+      'depends_on',
+      'MCF bootstrap task requires dependencies',
+    );
+    if (
+      dependencies.some((dependency) => typeof dependency !== 'string' || !taskIds.has(dependency))
+    ) {
       reject('MCF bootstrap task dependency references an unknown task');
     }
   }
 
   const summary = requireRecord(plan.summary, 'MCF bootstrap plan requires summary');
   if (
-    requireNonNegativeInteger(summary, 'total_tasks', 'MCF bootstrap summary requires total_tasks') !== tasks.length ||
+    requireNonNegativeInteger(
+      summary,
+      'total_tasks',
+      'MCF bootstrap summary requires total_tasks',
+    ) !== tasks.length ||
     requireNonNegativeInteger(summary, 'ready', 'MCF bootstrap summary requires ready') !==
       tasks.filter((item) => (item as Record<string, unknown>).status === 'READY').length ||
     requireNonNegativeInteger(summary, 'blocked', 'MCF bootstrap summary requires blocked') !==
       tasks.filter((item) => (item as Record<string, unknown>).status === 'BLOCKED').length ||
     requireNonNegativeInteger(summary, 'skipped', 'MCF bootstrap summary requires skipped') !==
       tasks.filter((item) => (item as Record<string, unknown>).status === 'SKIPPED').length ||
-    requireNonNegativeInteger(summary, 'requires_human_gates', 'MCF bootstrap summary requires requires_human_gates') !==
-      tasks.filter((item) => (item as Record<string, unknown>).gate !== null).length
-  ) reject('MCF bootstrap plan summary counts do not match its task graph');
+    requireNonNegativeInteger(
+      summary,
+      'requires_human_gates',
+      'MCF bootstrap summary requires requires_human_gates',
+    ) !== tasks.filter((item) => (item as Record<string, unknown>).gate !== null).length
+  )
+    reject('MCF bootstrap plan summary counts do not match its task graph');
 
   const provisioning = taskById.get('bootstrap-05-provisioning');
-  if (provisioning && inputs.external_actions_authorized !== true && provisioning.status !== 'SKIPPED') {
-    if (provisioning.status !== 'BLOCKED' || provisioning.gate !== 'EXTERNAL_ACTION_AUTHORIZATION') {
+  if (
+    provisioning &&
+    inputs.external_actions_authorized !== true &&
+    provisioning.status !== 'SKIPPED'
+  ) {
+    if (
+      provisioning.status !== 'BLOCKED' ||
+      provisioning.gate !== 'EXTERNAL_ACTION_AUTHORIZATION'
+    ) {
       reject('MCF bootstrap plan must block external provisioning without explicit authorization');
     }
   }
-  if (provisioning && inputs.external_actions_authorized === true && inputs.paid_services_required === true && inputs.allow_paid_services !== true) {
+  if (
+    provisioning &&
+    inputs.external_actions_authorized === true &&
+    inputs.paid_services_required === true &&
+    inputs.allow_paid_services !== true
+  ) {
     if (provisioning.status !== 'BLOCKED' || provisioning.gate !== 'BILLING_APPROVAL_REQUIRED') {
       reject('MCF bootstrap plan must block paid services without billing approval');
     }

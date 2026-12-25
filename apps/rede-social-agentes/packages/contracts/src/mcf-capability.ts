@@ -50,7 +50,6 @@ export interface McfCapabilityRegistrySnapshot {
   sources: McfContextProvenance[];
 }
 
-
 export type McfCapabilityGapStatus = 'READY' | 'MISSING' | 'BLOCKED' | 'NEEDS_VERIFICATION';
 
 export type McfCapabilityGapCode =
@@ -143,7 +142,16 @@ export interface McfProjectBootstrapRequest extends McfCapabilityGapRequest {
 
 export interface McfProjectBootstrapTask {
   id: string;
-  phase: 'DISCOVERY' | 'GAP_ANALYSIS' | 'DESIGN' | 'PROVISIONING' | 'IMPLEMENTATION' | 'VALIDATION' | 'RELEASE' | 'DEPLOYMENT' | 'CLOSEOUT';
+  phase:
+    | 'DISCOVERY'
+    | 'GAP_ANALYSIS'
+    | 'DESIGN'
+    | 'PROVISIONING'
+    | 'IMPLEMENTATION'
+    | 'VALIDATION'
+    | 'RELEASE'
+    | 'DEPLOYMENT'
+    | 'CLOSEOUT';
   skill_id: string;
   depends_on: string[];
   status: 'READY' | 'BLOCKED' | 'SKIPPED';

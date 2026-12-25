@@ -14,20 +14,24 @@ const gapReport = {
   read_only: true as const,
   evidence_only: true as const,
   summary: { total: 1, ready: 0, missing: 1, blocked: 0, needs_verification: 0 },
-  requirements: [{
-    capability_id: 'mcf.google.cloud.provision',
-    status: 'MISSING' as const,
-    gaps: [{
-      code: 'CAPABILITY_NOT_REGISTERED' as const,
-      blocking: true,
-      recommended_action: 'Register the capability',
-      required_gate: 'CAPABILITY_REGISTRATION_REVIEW',
-    }],
-    provider_project_id: null,
-    mode: null,
-    allowed_operations: [],
-    source_refs: [],
-  }],
+  requirements: [
+    {
+      capability_id: 'mcf.google.cloud.provision',
+      status: 'MISSING' as const,
+      gaps: [
+        {
+          code: 'CAPABILITY_NOT_REGISTERED' as const,
+          blocking: true,
+          recommended_action: 'Register the capability',
+          required_gate: 'CAPABILITY_REGISTRATION_REVIEW',
+        },
+      ],
+      provider_project_id: null,
+      mode: null,
+      allowed_operations: [],
+      source_refs: [],
+    },
+  ],
 };
 const bootstrapPlan = {
   schema_version: 1 as const,
@@ -50,11 +54,15 @@ const capabilitySkill: McfSkillDefinition = {
   purpose: 'Comparar requisitos com o capability registry sem mutação.',
   ownerAgents: ['Mestre'],
   requiredInputs: ['project_id', 'requirements'],
-  optionalInputs: ['live_verifications'],
   allowedTools: ['mcf-context'],
   forbiddenTools: ['authorize', 'mutate', 'execute', 'deploy', 'write'],
   permissionProfile: 'READ_ONLY',
-  executionSteps: ['load_registry', 'compare_requirements', 'classify_gaps', 'emit_read_only_report'],
+  executionSteps: [
+    'load_registry',
+    'compare_requirements',
+    'classify_gaps',
+    'emit_read_only_report',
+  ],
   requiredEvidence: ['capability_gap_report'],
   acceptanceCriteria: ['all_requirements_classified', 'no_registry_mutation'],
   failureModes: ['registry_unavailable', 'invalid_request', 'live_verification_missing'],
@@ -67,28 +75,27 @@ const bootstrapSkill: McfSkillDefinition = {
   name: 'Planejar bootstrap de projeto',
   purpose: 'Compor plano de bootstrap com dependências e gates, sem executar ações.',
   requiredInputs: ['project_id', 'project_name', 'objective', 'environment', 'requirements'],
-  optionalInputs: [
-    'live_verifications',
-    'paid_services_required',
-    'allow_paid_services',
-    'external_actions_authorized',
-    'production_requested',
-    'production_authorized',
+  executionSteps: [
+    'analyze_capability_gaps',
+    'compose_tasks',
+    'apply_human_gates',
+    'emit_plan_only_receipt',
   ],
-  executionSteps: ['analyze_capability_gaps', 'compose_tasks', 'apply_human_gates', 'emit_plan_only_receipt'],
   requiredEvidence: ['capability_gap_report', 'bootstrap_task_graph', 'human_gates'],
   acceptanceCriteria: ['plan_is_read_only', 'no_external_actions_started', 'all_gates_explicit'],
 };
 function gapInputs() {
   return {
     project_id: 'agente-logistica-obras-v1',
-    requirements: [{
-      capability_id: 'mcf.google.cloud.provision',
-      required_operations: ['project.create'],
-      environment: 'dev',
-      resource: 'google-cloud',
-      mode: 'BOUNDED_WRITE',
-    }],
+    requirements: [
+      {
+        capability_id: 'mcf.google.cloud.provision',
+        required_operations: ['project.create'],
+        environment: 'dev',
+        resource: 'google-cloud',
+        mode: 'BOUNDED_WRITE',
+      },
+    ],
   };
 }
 function bootstrapInputs() {
@@ -102,7 +109,12 @@ function bootstrapInputs() {
     production_requested: false,
   };
 }
-function request(skill: McfSkillDefinition, operation: string, resource: string, inputs: Record<string, unknown>): ExternalActionRequest {
+function request(
+  skill: McfSkillDefinition,
+  operation: string,
+  resource: string,
+  inputs: Record<string, unknown>,
+): ExternalActionRequest {
   return {
     skill,
     agentId: 'Mestre',
@@ -123,17 +135,26 @@ function evidence(): EvidenceValidator {
 
 describe('McfContextAnalysisAdapter', () => {
   it('supports only the dedicated read-only analysis skills and targets', () => {
-    const subject = new McfContextAnalysisAdapter(
-      evidence(),
-      {
-        analyzeGaps: vi.fn().mockReturnValue(gapReport),
-        buildBootstrapPlan: vi.fn().mockReturnValue(bootstrapPlan),
-      } as unknown as McfCapabilityRegistryApiService,
-    );
-    expect(subject.supports(request(capabilitySkill, 'analyze-gaps', 'capability-registry', gapInputs()))).toBe(true);
-    expect(subject.supports(request(bootstrapSkill, 'build-plan', 'project-bootstrap', bootstrapInputs()))).toBe(true);
-    expect(subject.supports(request(capabilitySkill, 'authorize', 'capability-registry', gapInputs()))).toBe(false);
-    expect(subject.supports(request(bootstrapSkill, 'build-plan', 'google-cloud', bootstrapInputs()))).toBe(false);
+    const subject = new McfContextAnalysisAdapter(evidence(), {
+      analyzeGaps: vi.fn().mockReturnValue(gapReport),
+      buildBootstrapPlan: vi.fn().mockReturnValue(bootstrapPlan),
+    } as unknown as McfCapabilityRegistryApiService);
+    expect(
+      subject.supports(
+        request(capabilitySkill, 'analyze-gaps', 'capability-registry', gapInputs()),
+      ),
+    ).toBe(true);
+    expect(
+      subject.supports(
+        request(bootstrapSkill, 'build-plan', 'project-bootstrap', bootstrapInputs()),
+      ),
+    ).toBe(true);
+    expect(
+      subject.supports(request(capabilitySkill, 'authorize', 'capability-registry', gapInputs())),
+    ).toBe(false);
+    expect(
+      subject.supports(request(bootstrapSkill, 'build-plan', 'google-cloud', bootstrapInputs())),
+    ).toBe(false);
   });
 
   it('returns a signed evidence receipt for a read-only capability gap report', async () => {
@@ -142,7 +163,10 @@ describe('McfContextAnalysisAdapter', () => {
       buildBootstrapPlan: vi.fn(),
     };
     const validator = evidence();
-    const subject = new McfContextAnalysisAdapter(validator, service as unknown as McfCapabilityRegistryApiService);
+    const subject = new McfContextAnalysisAdapter(
+      validator,
+      service as unknown as McfCapabilityRegistryApiService,
+    );
     const receipt = await subject.execute(
       request(capabilitySkill, 'analyze-gaps', 'capability-registry', gapInputs()),
     );
@@ -169,7 +193,10 @@ describe('McfContextAnalysisAdapter', () => {
       analyzeGaps: vi.fn(),
       buildBootstrapPlan: vi.fn().mockReturnValue(bootstrapPlan),
     };
-    const subject = new McfContextAnalysisAdapter(evidence(), service as unknown as McfCapabilityRegistryApiService);
+    const subject = new McfContextAnalysisAdapter(
+      evidence(),
+      service as unknown as McfCapabilityRegistryApiService,
+    );
     const receipt = await subject.execute(
       request(bootstrapSkill, 'build-plan', 'project-bootstrap', bootstrapInputs()),
     );
@@ -185,19 +212,29 @@ describe('McfContextAnalysisAdapter', () => {
 
   it('rejects extra input properties and never forwards them to the context service', async () => {
     const service = { analyzeGaps: vi.fn().mockReturnValue(gapReport) };
-    const subject = new McfContextAnalysisAdapter(evidence(), service as unknown as McfCapabilityRegistryApiService);
-    await expect(subject.execute(
-      request(capabilitySkill, 'analyze-gaps', 'capability-registry', { ...gapInputs(), arbitrary_write: true }),
-    )).rejects.toMatchObject({ code: 'INVALID_CONTEXT' });
+    const subject = new McfContextAnalysisAdapter(
+      evidence(),
+      service as unknown as McfCapabilityRegistryApiService,
+    );
+    await expect(
+      subject.execute(
+        request(capabilitySkill, 'analyze-gaps', 'capability-registry', {
+          ...gapInputs(),
+          arbitrary_write: true,
+        }),
+      ),
+    ).rejects.toMatchObject({ code: 'INVALID_CONTEXT' });
     expect(service.analyzeGaps).not.toHaveBeenCalled();
   });
 
   it('fails closed when the capability registry is unavailable', async () => {
     const subject = new McfContextAnalysisAdapter(evidence(), {
-      analyzeGaps: vi.fn(() => { throw new Error('registry down'); }),
+      analyzeGaps: vi.fn(() => {
+        throw new Error('registry down');
+      }),
     } as unknown as McfCapabilityRegistryApiService);
-    await expect(subject.execute(
-      request(capabilitySkill, 'analyze-gaps', 'capability-registry', gapInputs()),
-    )).rejects.toMatchObject({ code: 'ADAPTER_FAILURE', statusCode: 503 });
+    await expect(
+      subject.execute(request(capabilitySkill, 'analyze-gaps', 'capability-registry', gapInputs())),
+    ).rejects.toMatchObject({ code: 'ADAPTER_FAILURE', statusCode: 503 });
   });
 });

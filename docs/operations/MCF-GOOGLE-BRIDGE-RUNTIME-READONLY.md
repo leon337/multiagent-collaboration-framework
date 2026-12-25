@@ -46,12 +46,12 @@ Ao habilitar em um runtime local com ledger, solicitar a skill com provider e re
 
 Os quatro arquivos TypeScript alterados foram formatados por Prettier 3.9.6 em uma execução isolada do GitHub Actions, e o workflow temporário de formatação foi removido pelo mesmo commit. A suíte final deve ser aferida novamente no SHA posterior a essa execução; nenhum CI histórico de SHA anterior substitui essa verificação.
 
-
 ## Atualização 2026-11-25 — escrita Cloud isolada e governada
 
 A superfície deste documento continua read-only. A branch PR #583 adiciona uma skill distinta, MCF-GOOGLE-CLOUD-PROVISION, sem ampliar a skill MCF-GOOGLE-CLOUD-READ.
 
 A nova capability:
+
 - usa outro adapter e outra permissão HUMAN_GATE;
 - mantém as operações mutáveis fora do MCP stdio genérico;
 - exige flags independentes no Bridge e no MissionRuntime;

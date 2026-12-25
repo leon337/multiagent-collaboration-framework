@@ -29,10 +29,32 @@ const skill: McfSkillDefinition = {
   allowedTools: ['mcf-google-bridge'],
   forbiddenTools: ['billing', 'iam', 'delete', 'deploy', 'public_deployment'],
   permissionProfile: 'HUMAN_GATE',
-  executionSteps: ['validar_gate', 'provisionar_projeto', 'habilitar_apis', 'criar_chave_restrita', 'validar_evidencia'],
-  requiredEvidence: ['project_id', 'api_restrictions', 'secret_fingerprint', 'local_secret_permissions'],
-  acceptanceCriteria: ['project_owned_by_mcf', 'no_billing_link', 'maps_key_restricted', 'secret_not_exposed'],
-  failureModes: ['account_mismatch', 'terms_not_accepted', 'billing_gate', 'operation_unknown', 'key_restrictions_mismatch'],
+  executionSteps: [
+    'validar_gate',
+    'provisionar_projeto',
+    'habilitar_apis',
+    'criar_chave_restrita',
+    'validar_evidencia',
+  ],
+  requiredEvidence: [
+    'project_id',
+    'api_restrictions',
+    'secret_fingerprint',
+    'local_secret_permissions',
+  ],
+  acceptanceCriteria: [
+    'project_owned_by_mcf',
+    'no_billing_link',
+    'maps_key_restricted',
+    'secret_not_exposed',
+  ],
+  failureModes: [
+    'account_mismatch',
+    'terms_not_accepted',
+    'billing_gate',
+    'operation_unknown',
+    'key_restrictions_mismatch',
+  ],
   fallback: 'Parar e reconciliar estado remoto antes de repetir qualquer operação mutável.',
   handoffTo: 'Mestre',
 };
@@ -50,7 +72,10 @@ function inputs(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
-function request(operation = 'create-project', inputOverrides: Record<string, unknown> = {}): ExternalActionRequest {
+function request(
+  operation = 'create-project',
+  inputOverrides: Record<string, unknown> = {},
+): ExternalActionRequest {
   return {
     skill,
     agentId: 'Mestre',
@@ -72,7 +97,9 @@ function bridgeResponse(operation: string, result: unknown): Response {
   return new Response(JSON.stringify({ trace_id: trace, operation, result }), { status: 200 });
 }
 function adapter(operation: string, result: unknown) {
-  const transport = vi.fn(async () => bridgeResponse(operation, result));
+  const transport = vi.fn(async (_input: string, _init?: RequestInit) =>
+    bridgeResponse(operation, result),
+  );
   const evidenceValidator = evidence();
   return {
     transport,
@@ -100,13 +127,26 @@ describe('Google Cloud provisioning MCF adapter', () => {
     expect(subject.supports(request())).toBe(true);
     expect(subject.supports(request('enable-maps-apis'))).toBe(true);
     expect(subject.supports(request('link-billing'))).toBe(false);
-    expect(subject.supports({ ...request(), skill: { ...skill, skillId: 'MCF-GOOGLE-CLOUD-READ' } })).toBe(false);
-    expect(subject.supports({ ...request(), tool: { ...request().tool, resource: 'other' } })).toBe(false);
+    expect(
+      subject.supports({ ...request(), skill: { ...skill, skillId: 'MCF-GOOGLE-CLOUD-READ' } }),
+    ).toBe(false);
+    expect(subject.supports({ ...request(), tool: { ...request().tool, resource: 'other' } })).toBe(
+      false,
+    );
   });
 
   it('fails closed when the runtime adapter is disabled', async () => {
-    const { adapter: enabledAdapter, evidenceValidator, transport } = adapter('google.cloud.projects.create', {});
-    const subject = new GoogleCloudProvisionAdapter(evidenceValidator, false, transport, async () => 'token');
+    const {
+      adapter: enabledAdapter,
+      evidenceValidator,
+      transport,
+    } = adapter('google.cloud.projects.create', {});
+    const subject = new GoogleCloudProvisionAdapter(
+      evidenceValidator,
+      false,
+      transport,
+      async () => 'token',
+    );
     await expect(subject.execute(request())).rejects.toMatchObject({ code: 'UNSUPPORTED_TARGET' });
     expect(transport).not.toHaveBeenCalled();
     expect(enabledAdapter).toBeDefined();
@@ -114,13 +154,19 @@ describe('Google Cloud provisioning MCF adapter', () => {
 
   it('requires exact project approval, verified account, accepted terms and scoped human authorization', async () => {
     const { adapter: subject, transport } = adapter('google.cloud.projects.create', {});
-    await expect(subject.execute(request('create-project', { cloudAccountVerified: false }))).rejects.toMatchObject({
+    await expect(
+      subject.execute(request('create-project', { cloudAccountVerified: false })),
+    ).rejects.toMatchObject({
       code: 'INVALID_CONTEXT',
     });
-    await expect(subject.execute(request('create-project', { cloudTermsAccepted: false }))).rejects.toMatchObject({
+    await expect(
+      subject.execute(request('create-project', { cloudTermsAccepted: false })),
+    ).rejects.toMatchObject({
       code: 'INVALID_CONTEXT',
     });
-    await expect(subject.execute(request('create-project', { approvedProjectId: 'mcf-other-project' }))).rejects.toMatchObject({
+    await expect(
+      subject.execute(request('create-project', { approvedProjectId: 'mcf-other-project' })),
+    ).rejects.toMatchObject({
       code: 'INVALID_CONTEXT',
     });
     expect(transport).not.toHaveBeenCalled();
@@ -129,19 +175,36 @@ describe('Google Cloud provisioning MCF adapter', () => {
   it('enforces PermissionEngine scope and blocks billing mutations', () => {
     const engine = new PermissionEngine();
     expect(() => engine.assertAllowed(skill, 'Mestre', request().tool, inputs())).not.toThrow();
-    expect(() => engine.assertAllowed(skill, 'Mestre', request().tool, inputs({ approvedProjectId: 'mcf-other-project' }))).toThrow();
-    expect(() => engine.assertAllowed(skill, 'Mestre', request().tool, inputs({ billingEnabled: true }))).toThrow();
-    expect(() => engine.assertAllowed(skill, 'Mestre', request().tool, inputs({ cloudTermsAccepted: false }))).toThrow();
-    expect(() => engine.assertAllowed(
-      { ...skill, skillId: 'MCF-GOOGLE-CLOUD-READ' },
-      'Mestre',
-      request().tool,
-      inputs(),
-    )).toThrow();
+    expect(() =>
+      engine.assertAllowed(
+        skill,
+        'Mestre',
+        request().tool,
+        inputs({ approvedProjectId: 'mcf-other-project' }),
+      ),
+    ).toThrow();
+    expect(() =>
+      engine.assertAllowed(skill, 'Mestre', request().tool, inputs({ billingEnabled: true })),
+    ).toThrow();
+    expect(() =>
+      engine.assertAllowed(skill, 'Mestre', request().tool, inputs({ cloudTermsAccepted: false })),
+    ).toThrow();
+    expect(() =>
+      engine.assertAllowed(
+        { ...skill, skillId: 'MCF-GOOGLE-CLOUD-READ' },
+        'Mestre',
+        request().tool,
+        inputs(),
+      ),
+    ).toThrow();
   });
 
   it('creates a trusted receipt containing only safe project metadata', async () => {
-    const { adapter: subject, transport, evidenceValidator } = adapter('google.cloud.projects.create', {
+    const {
+      adapter: subject,
+      transport,
+      evidenceValidator,
+    } = adapter('google.cloud.projects.create', {
       status: 'SUCCEEDED',
       projectId,
       projectNumber: '123456789',
@@ -181,7 +244,12 @@ describe('Google Cloud provisioning MCF adapter', () => {
       throw new Error('connection reset');
     });
     const evidenceValidator = evidence();
-    const subject = new GoogleCloudProvisionAdapter(evidenceValidator, true, transport, async () => 'token');
+    const subject = new GoogleCloudProvisionAdapter(
+      evidenceValidator,
+      true,
+      transport,
+      async () => 'token',
+    );
     const receipt = await subject.execute(request());
     expect(receipt.status).toBe('PARTIAL');
     expect(receipt.metadata).toMatchObject({

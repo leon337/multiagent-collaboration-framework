@@ -20,7 +20,12 @@ function exactKeys(value: Record<string, unknown>, allowed: readonly string[]): 
   return Object.keys(value).every((key) => allowed.includes(key));
 }
 function text(value: unknown, min: number, max: number): value is string {
-  return typeof value === 'string' && value.length >= min && value.length <= max && value.trim() === value;
+  return (
+    typeof value === 'string' &&
+    value.length >= min &&
+    value.length <= max &&
+    value.trim() === value
+  );
 }
 function stableId(value: unknown): value is string {
   return text(value, 1, 128) && STABLE_ID.test(value);
@@ -50,7 +55,8 @@ function parseRequirement(value: unknown): McfCapabilityGapRequirement {
       'max_verification_age_seconds',
     ]) ||
     !stableId(value.capability_id)
-  ) return invalid();
+  )
+    return invalid();
 
   const result: McfCapabilityGapRequirement = { capability_id: value.capability_id };
   if (value.required_operations !== undefined) {
@@ -58,8 +64,11 @@ function parseRequirement(value: unknown): McfCapabilityGapRequirement {
     result.required_operations = [...value.required_operations];
   }
   if (value.environment !== undefined) {
-    if (typeof value.environment !== 'string' || !ENVIRONMENTS.has(value.environment)) return invalid();
-    result.environment = value.environment as McfCapabilityGapRequirement['environment'];
+    if (typeof value.environment !== 'string' || !ENVIRONMENTS.has(value.environment))
+      return invalid();
+    result.environment = value.environment as NonNullable<
+      McfCapabilityGapRequirement['environment']
+    >;
   }
   if (value.resource !== undefined) {
     if (!text(value.resource, 1, 1024)) return invalid();
@@ -67,7 +76,7 @@ function parseRequirement(value: unknown): McfCapabilityGapRequirement {
   }
   if (value.mode !== undefined) {
     if (typeof value.mode !== 'string' || !MODES.has(value.mode)) return invalid();
-    result.mode = value.mode as McfCapabilityGapRequirement['mode'];
+    result.mode = value.mode as NonNullable<McfCapabilityGapRequirement['mode']>;
   }
   if (value.require_live_verification !== undefined) {
     if (typeof value.require_live_verification !== 'boolean') return invalid();
@@ -79,7 +88,8 @@ function parseRequirement(value: unknown): McfCapabilityGapRequirement {
       !Number.isInteger(value.max_verification_age_seconds) ||
       value.max_verification_age_seconds < 1 ||
       value.max_verification_age_seconds > 31_536_000
-    ) return invalid();
+    )
+      return invalid();
     result.max_verification_age_seconds = value.max_verification_age_seconds;
   }
   return result;
@@ -106,13 +116,15 @@ function parseLiveVerification(value: unknown): McfCapabilityLiveVerification {
     !text(value.observed_at, 20, 40) ||
     !Number.isFinite(Date.parse(value.observed_at)) ||
     !text(value.source_ref, 1, 1024)
-  ) return invalid();
+  )
+    return invalid();
 
   return {
     capability_id: value.capability_id,
     connection_state: value.connection_state as McfCapabilityLiveVerification['connection_state'],
     runtime_state: value.runtime_state as McfCapabilityLiveVerification['runtime_state'],
-    verification_state: value.verification_state as McfCapabilityLiveVerification['verification_state'],
+    verification_state:
+      value.verification_state as McfCapabilityLiveVerification['verification_state'],
     observed_at: value.observed_at,
     source_ref: value.source_ref,
   };
@@ -126,10 +138,12 @@ function parseBase(value: unknown): McfCapabilityGapRequest {
     !Array.isArray(value.requirements) ||
     value.requirements.length < 1 ||
     value.requirements.length > 64
-  ) return invalid();
+  )
+    return invalid();
 
   const requirements = value.requirements.map(parseRequirement);
-  if (new Set(requirements.map((item) => item.capability_id)).size !== requirements.length) return invalid();
+  if (new Set(requirements.map((item) => item.capability_id)).size !== requirements.length)
+    return invalid();
 
   const liveVerifications =
     value.live_verifications === undefined
@@ -139,9 +153,14 @@ function parseBase(value: unknown): McfCapabilityGapRequest {
         : invalid();
   if (
     liveVerifications &&
-    (new Set(liveVerifications.map((item) => item.capability_id)).size !== liveVerifications.length ||
-      liveVerifications.some((item) => !requirements.some((requirement) => requirement.capability_id === item.capability_id)))
-  ) return invalid();
+    (new Set(liveVerifications.map((item) => item.capability_id)).size !==
+      liveVerifications.length ||
+      liveVerifications.some(
+        (item) =>
+          !requirements.some((requirement) => requirement.capability_id === item.capability_id),
+      ))
+  )
+    return invalid();
 
   return {
     project_id: value.project_id,
@@ -174,12 +193,15 @@ export function parseMcfProjectBootstrapRequest(value: unknown): McfProjectBoots
     !text(value.objective, 1, 2048) ||
     typeof value.environment !== 'string' ||
     !ENVIRONMENTS.has(value.environment)
-  ) return invalid();
+  )
+    return invalid();
 
   const base = parseBase({
     project_id: value.project_id,
     requirements: value.requirements,
-    ...(value.live_verifications === undefined ? {} : { live_verifications: value.live_verifications }),
+    ...(value.live_verifications === undefined
+      ? {}
+      : { live_verifications: value.live_verifications }),
   });
   const booleanKeys = [
     'paid_services_required',

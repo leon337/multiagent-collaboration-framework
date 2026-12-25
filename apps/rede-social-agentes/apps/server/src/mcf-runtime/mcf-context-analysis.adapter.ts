@@ -68,20 +68,37 @@ export class McfContextAnalysisAdapter implements ExternalActionAdapter {
         const report = this.capabilities.analyzeGaps(parsed);
         metadata.projectId = report.project_id;
         metadata.gapReport = report;
-      } else if (request.skill.skillId === MCF_PROJECT_BOOTSTRAP_SKILL && operation === 'build-plan') {
+      } else if (
+        request.skill.skillId === MCF_PROJECT_BOOTSTRAP_SKILL &&
+        operation === 'build-plan'
+      ) {
         const parsed = parseMcfProjectBootstrapRequest(request.inputs);
         const plan = this.capabilities.buildBootstrapPlan(parsed);
         metadata.projectId = plan.project_id;
         metadata.bootstrapPlan = plan;
       } else {
-        throw new ExternalActionAdapterError('UNSUPPORTED_TARGET', 'MCF context operation is not allowlisted', false);
+        throw new ExternalActionAdapterError(
+          'UNSUPPORTED_TARGET',
+          'MCF context operation is not allowlisted',
+          false,
+        );
       }
     } catch (error) {
       if (error instanceof ExternalActionAdapterError) throw error;
       if (error instanceof Error && error.message === 'MCF_CAPABILITY_ANALYSIS_INPUT_INVALID') {
-        throw new ExternalActionAdapterError('INVALID_CONTEXT', 'MCF context analysis input is invalid', false, 400);
+        throw new ExternalActionAdapterError(
+          'INVALID_CONTEXT',
+          'MCF context analysis input is invalid',
+          false,
+          400,
+        );
       }
-      throw new ExternalActionAdapterError('ADAPTER_FAILURE', 'MCF context analysis is unavailable', false, 503);
+      throw new ExternalActionAdapterError(
+        'ADAPTER_FAILURE',
+        'MCF context analysis is unavailable',
+        false,
+        503,
+      );
     }
 
     return this.evidence.createTrustedReceipt({

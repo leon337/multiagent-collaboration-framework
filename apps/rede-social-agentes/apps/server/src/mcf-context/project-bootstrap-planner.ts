@@ -55,7 +55,9 @@ export class McfProjectBootstrapPlanner {
       (item) => item.status === 'NEEDS_VERIFICATION',
     );
 
-    let provisioningStatus: McfProjectBootstrapTask['status'] = provisionRequired ? 'READY' : 'SKIPPED';
+    let provisioningStatus: McfProjectBootstrapTask['status'] = provisionRequired
+      ? 'READY'
+      : 'SKIPPED';
     let provisioningGate: string | null = null;
     let provisioningRationale = provisionRequired
       ? 'Provision only the explicitly requested and allowlisted provider resources.'
@@ -63,15 +65,22 @@ export class McfProjectBootstrapPlanner {
     if (provisionRequired && request.external_actions_authorized !== true) {
       provisioningStatus = 'BLOCKED';
       provisioningGate = 'EXTERNAL_ACTION_AUTHORIZATION';
-      provisioningRationale = 'External provisioning requires explicit mission-scoped authorization.';
-    } else if (provisionRequired && request.paid_services_required === true && request.allow_paid_services !== true) {
+      provisioningRationale =
+        'External provisioning requires explicit mission-scoped authorization.';
+    } else if (
+      provisionRequired &&
+      request.paid_services_required === true &&
+      request.allow_paid_services !== true
+    ) {
       provisioningStatus = 'BLOCKED';
       provisioningGate = 'BILLING_APPROVAL_REQUIRED';
-      provisioningRationale = 'The project requires paid services, but billing was not explicitly authorized.';
+      provisioningRationale =
+        'The project requires paid services, but billing was not explicitly authorized.';
     } else if (provisionRequired && !provisionCapabilityReady) {
       provisioningStatus = 'BLOCKED';
       provisioningGate = 'GOOGLE_CLOUD_PROVISION_CAPABILITY_NOT_READY';
-      provisioningRationale = 'The required Google Cloud provisioning capability is missing, blocked or not live-verified.';
+      provisioningRationale =
+        'The required Google Cloud provisioning capability is missing, blocked or not live-verified.';
     }
 
     const implementationStatus: McfProjectBootstrapTask['status'] = 'READY';
@@ -82,10 +91,12 @@ export class McfProjectBootstrapPlanner {
         : 'READY';
     const e2eGate =
       e2eStatus === 'BLOCKED'
-        ? provisioningGate ?? (hasBlockingGaps ? 'CAPABILITY_GAP_RESOLUTION' : 'LIVE_PROVIDER_VERIFICATION')
+        ? (provisioningGate ??
+          (hasBlockingGaps ? 'CAPABILITY_GAP_RESOLUTION' : 'LIVE_PROVIDER_VERIFICATION'))
         : null;
 
-    const releaseStatus: McfProjectBootstrapTask['status'] = e2eStatus === 'READY' ? 'READY' : 'BLOCKED';
+    const releaseStatus: McfProjectBootstrapTask['status'] =
+      e2eStatus === 'READY' ? 'READY' : 'BLOCKED';
     const deploymentStatus: McfProjectBootstrapTask['status'] =
       request.production_requested !== true
         ? 'SKIPPED'
@@ -94,7 +105,9 @@ export class McfProjectBootstrapPlanner {
           : 'BLOCKED';
     const deploymentGate =
       deploymentStatus === 'BLOCKED'
-        ? request.production_authorized === true ? 'RELEASE_VALIDATION_REQUIRED' : 'PRODUCTION_AUTHORIZATION'
+        ? request.production_authorized === true
+          ? 'RELEASE_VALIDATION_REQUIRED'
+          : 'PRODUCTION_AUTHORIZATION'
         : null;
     const closeoutStatus: McfProjectBootstrapTask['status'] =
       releaseStatus === 'READY' && deploymentStatus !== 'BLOCKED' ? 'READY' : 'BLOCKED';
@@ -147,7 +160,11 @@ export class McfProjectBootstrapPlanner {
         ['bootstrap-03-capability-gaps', 'bootstrap-04-architecture'],
         provisioningStatus,
         provisioningGate,
-        ['resources_match_approved_scope', 'billing_state_verified_unlinked', 'secrets_stored_owner_only'],
+        [
+          'resources_match_approved_scope',
+          'billing_state_verified_unlinked',
+          'secrets_stored_owner_only',
+        ],
         provisioningRationale,
       ),
       task(
@@ -184,19 +201,31 @@ export class McfProjectBootstrapPlanner {
         'bootstrap-09-end-to-end',
         'VALIDATION',
         'MCF-RUN-TESTS',
-        ['bootstrap-05-provisioning', 'bootstrap-07-local-validation', 'bootstrap-08-security-review'],
+        [
+          'bootstrap-05-provisioning',
+          'bootstrap-07-local-validation',
+          'bootstrap-08-security-review',
+        ],
         e2eStatus,
         e2eGate,
-        ['provider_calls_verified', 'ambiguous_outcomes_reconciled', 'business_state_reaches_acceptance_target'],
+        [
+          'provider_calls_verified',
+          'ambiguous_outcomes_reconciled',
+          'business_state_reaches_acceptance_target',
+        ],
         'Run real-provider E2E only after provisioning and live capability evidence are ready.',
       ),
       task(
         'bootstrap-10-release',
         'RELEASE',
         'MCF-GIT-PR-RELEASE',
-        ['bootstrap-07-local-validation', 'bootstrap-08-security-review', 'bootstrap-09-end-to-end'],
+        [
+          'bootstrap-07-local-validation',
+          'bootstrap-08-security-review',
+          'bootstrap-09-end-to-end',
+        ],
         releaseStatus,
-        releaseStatus === 'READY' ? null : e2eGate ?? 'END_TO_END_VALIDATION_REQUIRED',
+        releaseStatus === 'READY' ? null : (e2eGate ?? 'END_TO_END_VALIDATION_REQUIRED'),
         ['reviewed_pull_request', 'ci_green', 'release_evidence_recorded'],
         'Create a reviewable release candidate; merge and deploy remain separate authorization boundaries.',
       ),
@@ -219,7 +248,11 @@ export class McfProjectBootstrapPlanner {
         ['bootstrap-10-release', 'bootstrap-11-deployment'],
         closeoutStatus,
         closeoutStatus === 'READY' ? null : 'OPEN_BLOCKERS_MUST_BE_EVIDENCED_OR_ASSIGNED',
-        ['all_requirements_have_evidence_or_named_blocker', 'no_orphaned_tasks', 'handoff_and_runbook_complete'],
+        [
+          'all_requirements_have_evidence_or_named_blocker',
+          'no_orphaned_tasks',
+          'handoff_and_runbook_complete',
+        ],
         'Close only after every requirement is evidenced or has an explicit owner and unblock condition.',
       ),
     ];

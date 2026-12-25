@@ -22,6 +22,7 @@ The Google Bridge read skill remains read-only. This document defines a separate
   - inspect-maps-key → google.cloud.apiKeys.inspectMaps
 
 Required input assertions:
+
 - projectId matches the MCF project ID allowlist pattern and equals approvedProjectId.
 - missionId is a stable MCF mission slug.
 - humanGateApproved, authorizedScope and sensitiveAuthorization are true.
@@ -33,6 +34,7 @@ PermissionEngine checks these conditions before dispatch. The runtime adapter fo
 ## 3. Provider behavior
 
 ### Project
+
 - Uses Cloud Resource Manager v3.
 - Project ID is deterministic and must be MCF-managed.
 - Adds mcf_managed=true and mcf_mission labels.
@@ -41,6 +43,7 @@ PermissionEngine checks these conditions before dispatch. The runtime adapter fo
 - No parent folder, organization, billing account or IAM binding is selected automatically.
 
 ### Billing guard
+
 - Uses Cloud Billing API GET projects/{projectId}/billingInfo.
 - Requires billingEnabled=false and no billingAccountName.
 - If the API or permission is unavailable, the result is PENDING/UNKNOWN; provisioning does not continue.
@@ -48,7 +51,9 @@ PermissionEngine checks these conditions before dispatch. The runtime adapter fo
 - No billing link, unlink, account creation, payment method, or paid plan operation exists in this skill.
 
 ### APIs
+
 Only these services can be enabled by the fixed operation:
+
 - geocoding-backend.googleapis.com
 - routes.googleapis.com
 - apikeys.googleapis.com
@@ -56,6 +61,7 @@ Only these services can be enabled by the fixed operation:
 No caller-supplied service list is accepted.
 
 ### API key
+
 - Deterministic key ID: mcf-obras-maps-v1.
 - API restrictions: Geocoding API and Routes API only.
 - No arbitrary API targets or unrestricted key option.
@@ -63,6 +69,7 @@ No caller-supplied service list is accepted.
 - The key is server-side only.
 
 ### Secret storage
+
 - Fixed path: ~/.config/agente-logistica-obras/google_maps_api_key.
 - Parent directory mode: 0700.
 - File mode: 0600.
@@ -76,6 +83,7 @@ No caller-supplied service list is accepted.
 Mutating operations are intentionally not registered in generic MCP stdio because that surface does not carry a verified MCF mission identity. They are exposed only through the loopback HTTP bridge and called by GoogleCloudProvisionAdapter from the MissionRuntime.
 
 Both flags are required:
+
 - MCF_GOOGLE_CLOUD_PROVISION_ENABLED=true on the local Bridge service.
 - MCF_GOOGLE_CLOUD_PROVISION_RUNTIME_ENABLED=true on the co-located MissionRuntime.
 
@@ -95,10 +103,12 @@ Cloud operations use Google ADC with cloud-platform scope, separate from Workspa
 ## 6. Validation
 
 Bridge package:
+
 - Node tests cover allowlists, ownership labels, idempotency, fixed Maps services, API restrictions, secret redaction, file permissions, billing guard, HTTP authentication and MCP stdio exclusion.
 - Syntax checks include cloud-provisioning.mjs.
 
 MissionRuntime:
+
 - Adapter tests cover exact skill/provider/resource/operation, disabled-by-default behavior, project/account/terms/scope gates, safe receipts, billing guard, invalid key restrictions and ambiguous network outcomes.
 - PermissionEngine tests cover approved project scope and billing/IAM denial.
 - EvidenceValidator independently checks project number, billing status, enabled API allowlist, exact API key resource/restrictions, secret alias and fingerprint.

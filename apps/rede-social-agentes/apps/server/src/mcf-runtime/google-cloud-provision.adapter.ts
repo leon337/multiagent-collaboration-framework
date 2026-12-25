@@ -31,10 +31,7 @@ const MAPS_SERVICES = [
   'routes.googleapis.com',
   'apikeys.googleapis.com',
 ] as const;
-const MAPS_KEY_SERVICES = [
-  'geocoding-backend.googleapis.com',
-  'routes.googleapis.com',
-] as const;
+const MAPS_KEY_SERVICES = ['geocoding-backend.googleapis.com', 'routes.googleapis.com'] as const;
 
 type ProvisionOperation = keyof typeof GOOGLE_CLOUD_PROVISION_OPERATIONS;
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -96,7 +93,10 @@ async function readLimitedResponse(response: Response): Promise<unknown> {
       parts.push(value);
     }
     return JSON.parse(
-      Buffer.concat(parts.map((part) => Buffer.from(part)), total).toString('utf8'),
+      Buffer.concat(
+        parts.map((part) => Buffer.from(part)),
+        total,
+      ).toString('utf8'),
     ) as unknown;
   } catch (error) {
     if (error instanceof ExternalActionAdapterError) throw error;
@@ -210,7 +210,11 @@ export class GoogleCloudProvisionAdapter implements ExternalActionAdapter {
     if (operation === 'create-project') {
       const displayName = request.inputs.displayName;
       if (typeof displayName !== 'string' || displayName.length < 4 || displayName.length > 30) {
-        throw new ExternalActionAdapterError('INVALID_CONTEXT', 'Invalid Google Cloud display name', false);
+        throw new ExternalActionAdapterError(
+          'INVALID_CONTEXT',
+          'Invalid Google Cloud display name',
+          false,
+        );
       }
       args.displayName = displayName;
     }
@@ -237,7 +241,11 @@ export class GoogleCloudProvisionAdapter implements ExternalActionAdapter {
 
     if (!response.ok) {
       if (response.status === 429 || response.status >= 500) {
-        return this.unknownReceipt(request, '00000000-0000-4000-8000-000000000000', 'PROVIDER_OUTCOME_UNKNOWN');
+        return this.unknownReceipt(
+          request,
+          '00000000-0000-4000-8000-000000000000',
+          'PROVIDER_OUTCOME_UNKNOWN',
+        );
       }
       const code =
         response.status === 401
@@ -247,14 +255,23 @@ export class GoogleCloudProvisionAdapter implements ExternalActionAdapter {
             : response.status === 404
               ? 'TARGET_NOT_FOUND'
               : 'ADAPTER_FAILURE';
-      throw new ExternalActionAdapterError(code, 'Google Cloud provisioning request failed', false, response.status);
+      throw new ExternalActionAdapterError(
+        code,
+        'Google Cloud provisioning request failed',
+        false,
+        response.status,
+      );
     }
 
     let payload: unknown;
     try {
       payload = await readLimitedResponse(response);
     } catch {
-      return this.unknownReceipt(request, '00000000-0000-4000-8000-000000000000', 'RESPONSE_UNVERIFIABLE');
+      return this.unknownReceipt(
+        request,
+        '00000000-0000-4000-8000-000000000000',
+        'RESPONSE_UNVERIFIABLE',
+      );
     }
     if (
       !isRecord(payload) ||
@@ -263,7 +280,11 @@ export class GoogleCloudProvisionAdapter implements ExternalActionAdapter {
       payload.operation !== bridgeOperation ||
       !isRecord(payload.result)
     ) {
-      return this.unknownReceipt(request, '00000000-0000-4000-8000-000000000000', 'RESPONSE_UNVERIFIABLE');
+      return this.unknownReceipt(
+        request,
+        '00000000-0000-4000-8000-000000000000',
+        'RESPONSE_UNVERIFIABLE',
+      );
     }
 
     const result = payload.result;
@@ -277,7 +298,12 @@ export class GoogleCloudProvisionAdapter implements ExternalActionAdapter {
     }
 
     try {
-      const metadata: Record<string, unknown> = { projectId, missionId, billingEnabled: false, billingLinked: false };
+      const metadata: Record<string, unknown> = {
+        projectId,
+        missionId,
+        billingEnabled: false,
+        billingLinked: false,
+      };
       if (operation === 'create-project') {
         if (
           result.projectId !== projectId ||
@@ -286,7 +312,8 @@ export class GoogleCloudProvisionAdapter implements ExternalActionAdapter {
           typeof result.projectNumber !== 'string' ||
           typeof result.displayName !== 'string' ||
           typeof result.state !== 'string'
-        ) return invalidResponse();
+        )
+          return invalidResponse();
         Object.assign(metadata, {
           projectNumber: result.projectNumber,
           displayName: result.displayName,
@@ -301,13 +328,16 @@ export class GoogleCloudProvisionAdapter implements ExternalActionAdapter {
           result.billingEnabled !== false ||
           !Array.isArray(result.services) ||
           result.services.length !== MAPS_SERVICES.length
-        ) return invalidResponse();
-        const services = result.services.map((item) => {
-          if (!isRecord(item) || typeof item.service !== 'string' || item.state !== 'ENABLED') {
-            return invalidResponse();
-          }
-          return item.service;
-        }).sort();
+        )
+          return invalidResponse();
+        const services = result.services
+          .map((item) => {
+            if (!isRecord(item) || typeof item.service !== 'string' || item.state !== 'ENABLED') {
+              return invalidResponse();
+            }
+            return item.service;
+          })
+          .sort();
         if (services.join('|') !== [...MAPS_SERVICES].sort().join('|')) return invalidResponse();
         Object.assign(metadata, { enabledServices: services });
       } else if (operation === 'create-maps-key') {
@@ -317,7 +347,8 @@ export class GoogleCloudProvisionAdapter implements ExternalActionAdapter {
           result.billingEnabled !== false ||
           typeof result.projectNumber !== 'string' ||
           !/^\d{6,20}$/u.test(result.projectNumber) ||
-          result.keyResourceName !== `projects/${result.projectNumber}/locations/global/keys/mcf-obras-maps-v1` ||
+          result.keyResourceName !==
+            `projects/${result.projectNumber}/locations/global/keys/mcf-obras-maps-v1` ||
           result.keyId !== 'mcf-obras-maps-v1' ||
           !Array.isArray(result.apiRestrictions) ||
           result.apiRestrictions.length !== MAPS_KEY_SERVICES.length ||
@@ -327,9 +358,13 @@ export class GoogleCloudProvisionAdapter implements ExternalActionAdapter {
           typeof result.secretFingerprint !== 'string' ||
           !/^[a-f0-9]{64}$/u.test(result.secretFingerprint) ||
           result.status !== 'SUCCEEDED'
-        ) return invalidResponse();
-        const restrictions = result.apiRestrictions.filter((item): item is string => typeof item === 'string').sort();
-        if (restrictions.join('|') !== [...MAPS_KEY_SERVICES].sort().join('|')) return invalidResponse();
+        )
+          return invalidResponse();
+        const restrictions = result.apiRestrictions
+          .filter((item): item is string => typeof item === 'string')
+          .sort();
+        if (restrictions.join('|') !== [...MAPS_KEY_SERVICES].sort().join('|'))
+          return invalidResponse();
         Object.assign(metadata, {
           projectNumber: result.projectNumber,
           keyResourceName: result.keyResourceName,
@@ -346,11 +381,13 @@ export class GoogleCloudProvisionAdapter implements ExternalActionAdapter {
           result.billingEnabled !== false ||
           typeof result.projectNumber !== 'string' ||
           !/^\d{6,20}$/u.test(result.projectNumber) ||
-          result.keyResourceName !== `projects/${result.projectNumber}/locations/global/keys/mcf-obras-maps-v1` ||
+          result.keyResourceName !==
+            `projects/${result.projectNumber}/locations/global/keys/mcf-obras-maps-v1` ||
           result.restrictionsValid !== true ||
           result.secretStored !== true ||
           result.keyId !== 'mcf-obras-maps-v1'
-        ) return invalidResponse();
+        )
+          return invalidResponse();
         Object.assign(metadata, {
           projectNumber: result.projectNumber,
           keyResourceName: result.keyResourceName,

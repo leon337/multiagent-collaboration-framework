@@ -13,6 +13,7 @@ It does not mutate the registry, authorize capabilities, connect accounts, provi
 ## 2. New skills
 
 ### MCF-CAPABILITY-GAP-ANALYSIS
+
 - Provider: mcf-context
 - Resource: capability-registry
 - Operation: analyze-gaps
@@ -21,6 +22,7 @@ It does not mutate the registry, authorize capabilities, connect accounts, provi
 - Output: readiness report with READY, MISSING, BLOCKED or NEEDS_VERIFICATION per requirement.
 
 ### MCF-PROJECT-BOOTSTRAP
+
 - Provider: mcf-context
 - Resource: project-bootstrap
 - Operation: build-plan
@@ -32,6 +34,7 @@ It does not mutate the registry, authorize capabilities, connect accounts, provi
 ## 3. Gap analysis rules
 
 Each requirement is checked against:
+
 - capability registration and provider project;
 - implementation state;
 - allowed and prohibited operations;
@@ -68,6 +71,7 @@ The request validator rejects unknown fields, duplicate capability requirements,
 ## 6. Runtime integration
 
 The MissionRuntime adapter `McfContextAnalysisAdapter` calls `McfCapabilityRegistryApiService` in-process and creates a signed receipt. `PermissionEngine` permits only the two exact read-only skill/provider/resource/operation combinations. `EvidenceValidator` independently validates:
+
 - report/plan project binding;
 - summary counts;
 - task IDs and dependency references;

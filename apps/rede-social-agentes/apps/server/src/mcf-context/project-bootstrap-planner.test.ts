@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type {
-  McfCapabilityGapReport,
-  McfProjectBootstrapRequest,
-} from '@rsa/contracts';
+import type { McfCapabilityGapReport, McfProjectBootstrapRequest } from '@rsa/contracts';
 
 import { McfProjectBootstrapPlanner } from './project-bootstrap-planner.js';
 
@@ -26,15 +23,17 @@ function report(
       blocked: status === 'BLOCKED' ? 1 : 0,
       needs_verification: status === 'NEEDS_VERIFICATION' ? 1 : 0,
     },
-    requirements: [{
-      capability_id: capabilityId,
-      status,
-      gaps: [],
-      provider_project_id: status === 'READY' ? 'multiagent-collaboration-framework' : null,
-      mode: status === 'READY' ? 'BOUNDED_WRITE' : null,
-      allowed_operations: status === 'READY' ? ['project.create'] : [],
-      source_refs: [],
-    }],
+    requirements: [
+      {
+        capability_id: capabilityId,
+        status,
+        gaps: [],
+        provider_project_id: status === 'READY' ? 'multiagent-collaboration-framework' : null,
+        mode: status === 'READY' ? 'BOUNDED_WRITE' : null,
+        allowed_operations: status === 'READY' ? ['project.create'] : [],
+        source_refs: [],
+      },
+    ],
   };
 }
 function request(overrides: Partial<McfProjectBootstrapRequest> = {}): McfProjectBootstrapRequest {
@@ -150,10 +149,8 @@ describe('McfProjectBootstrapPlanner', () => {
 
   it('rejects capability reports from a different project', () => {
     const input = request();
-    expect(() => planner.plan(
-      input,
-      report('another-project', 'mcf.context.recovery.read', 'READY'),
-      now,
-    )).toThrow('PROJECT_BOOTSTRAP_CAPABILITY_SCOPE_MISMATCH');
+    expect(() =>
+      planner.plan(input, report('another-project', 'mcf.context.recovery.read', 'READY'), now),
+    ).toThrow('PROJECT_BOOTSTRAP_CAPABILITY_SCOPE_MISMATCH');
   });
 });

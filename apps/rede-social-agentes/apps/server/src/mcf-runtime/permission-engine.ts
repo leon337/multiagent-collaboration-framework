@@ -426,7 +426,8 @@ function assertMcfContextAnalysisBoundary(
     provider !== 'mcf-context' &&
     skillId !== 'MCF-CAPABILITY-GAP-ANALYSIS' &&
     skillId !== 'MCF-PROJECT-BOOTSTRAP'
-  ) return;
+  )
+    return;
 
   const allowed =
     (skillId === 'MCF-CAPABILITY-GAP-ANALYSIS' &&
@@ -455,21 +456,28 @@ function assertGoogleBridgeBoundary(
     provider !== 'mcf-google-bridge' &&
     skillId !== 'MCF-GOOGLE-CLOUD-READ' &&
     skillId !== 'MCF-GOOGLE-CLOUD-PROVISION'
-  ) return;
+  )
+    return;
 
   if (provider !== 'mcf-google-bridge' || resource !== 'google-cloud') {
-    throw new McfPermissionDeniedError('Google Cloud actions require the local MCF Google Bridge resource');
+    throw new McfPermissionDeniedError(
+      'Google Cloud actions require the local MCF Google Bridge resource',
+    );
   }
 
   if (skillId === 'MCF-GOOGLE-CLOUD-READ') {
     if (!['status', 'list-projects'].includes(operation)) {
-      throw new McfPermissionDeniedError('Google Bridge read skill permits only status and list-projects');
+      throw new McfPermissionDeniedError(
+        'Google Bridge read skill permits only status and list-projects',
+      );
     }
     return;
   }
 
   if (skillId !== 'MCF-GOOGLE-CLOUD-PROVISION') {
-    throw new McfPermissionDeniedError('Google Bridge provisioning requires its dedicated MCF skill');
+    throw new McfPermissionDeniedError(
+      'Google Bridge provisioning requires its dedicated MCF skill',
+    );
   }
 
   const allowedOperations = new Set([
@@ -491,7 +499,9 @@ function assertGoogleBridgeBoundary(
     typeof missionId !== 'string' ||
     !/^[a-z][a-z0-9-]{2,39}$/u.test(missionId)
   ) {
-    throw new McfPermissionDeniedError('Google Cloud provisioning requires the exact approved MCF project and mission scope');
+    throw new McfPermissionDeniedError(
+      'Google Cloud provisioning requires the exact approved MCF project and mission scope',
+    );
   }
 
   if (
@@ -501,11 +511,15 @@ function assertGoogleBridgeBoundary(
     inputs.cloudAccountVerified !== true ||
     inputs.cloudTermsAccepted !== true
   ) {
-    throw new McfPermissionDeniedError('Google Cloud provisioning requires explicit human, account, terms and scoped authorization');
+    throw new McfPermissionDeniedError(
+      'Google Cloud provisioning requires explicit human, account, terms and scoped authorization',
+    );
   }
 
   if (inputs.billingEnabled === true || inputs.enableBilling === true) {
-    throw new McfPermissionDeniedError('Google Cloud billing changes are outside the provisioning skill boundary');
+    throw new McfPermissionDeniedError(
+      'Google Cloud billing changes are outside the provisioning skill boundary',
+    );
   }
 
   if (operation === 'create-project') {

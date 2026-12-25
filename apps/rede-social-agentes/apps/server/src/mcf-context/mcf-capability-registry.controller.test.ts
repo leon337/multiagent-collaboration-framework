@@ -22,8 +22,6 @@ const snapshot: McfCapabilityRegistrySnapshot = {
   sources: [],
 };
 
-
-
 const gapReport: McfCapabilityGapReport = {
   schema_version: 1,
   analyzed_at: '2026-11-25T18:00:00.000Z',
@@ -31,20 +29,24 @@ const gapReport: McfCapabilityGapReport = {
   read_only: true,
   evidence_only: true,
   summary: { total: 1, ready: 0, missing: 1, blocked: 0, needs_verification: 0 },
-  requirements: [{
-    capability_id: 'mcf.google.cloud.provision',
-    status: 'MISSING',
-    gaps: [{
-      code: 'CAPABILITY_NOT_REGISTERED',
-      blocking: true,
-      recommended_action: 'Register capability',
-      required_gate: 'CAPABILITY_REGISTRATION_REVIEW',
-    }],
-    provider_project_id: null,
-    mode: null,
-    allowed_operations: [],
-    source_refs: [],
-  }],
+  requirements: [
+    {
+      capability_id: 'mcf.google.cloud.provision',
+      status: 'MISSING',
+      gaps: [
+        {
+          code: 'CAPABILITY_NOT_REGISTERED',
+          blocking: true,
+          recommended_action: 'Register capability',
+          required_gate: 'CAPABILITY_REGISTRATION_REVIEW',
+        },
+      ],
+      provider_project_id: null,
+      mode: null,
+      allowed_operations: [],
+      source_refs: [],
+    },
+  ],
 };
 const bootstrapPlan: McfProjectBootstrapPlan = {
   schema_version: 1,
@@ -92,7 +94,6 @@ describe('McfCapabilityRegistryController', () => {
     }
   });
 
-
   it('returns a read-only capability gap report from a strict request', () => {
     const analyzeGaps = vi.fn().mockReturnValue(gapReport);
     const controller = new McfCapabilityRegistryController({
@@ -120,19 +121,27 @@ describe('McfCapabilityRegistryController', () => {
       analyzeGaps: vi.fn(),
       buildBootstrapPlan: vi.fn(),
     } as unknown as McfCapabilityRegistryApiService);
-    expect(() => controller.analyzeGaps({ ...gapRequest, unexpected: true })).toThrow(BadRequestException);
-    expect(() => controller.buildBootstrapPlan({ ...bootstrapRequest, environment: 'production' })).toThrow(BadRequestException);
+    expect(() => controller.analyzeGaps({ ...gapRequest, unexpected: true })).toThrow(
+      BadRequestException,
+    );
+    expect(() =>
+      controller.buildBootstrapPlan({ ...bootstrapRequest, environment: 'production' }),
+    ).toThrow(BadRequestException);
   });
 
   it('returns controlled unavailable responses for analysis when registry sources are absent', () => {
-    const unavailable = () => { throw new McfCapabilityRegistryUnavailableError(); };
+    const unavailable = () => {
+      throw new McfCapabilityRegistryUnavailableError();
+    };
     const controller = new McfCapabilityRegistryController({
       listReadOnly: vi.fn().mockReturnValue(snapshot),
       analyzeGaps: unavailable,
       buildBootstrapPlan: unavailable,
     } as unknown as McfCapabilityRegistryApiService);
     expect(() => controller.analyzeGaps(gapRequest)).toThrow(ServiceUnavailableException);
-    expect(() => controller.buildBootstrapPlan(bootstrapRequest)).toThrow(ServiceUnavailableException);
+    expect(() => controller.buildBootstrapPlan(bootstrapRequest)).toThrow(
+      ServiceUnavailableException,
+    );
   });
 
   it('returns a controlled unavailable response when sources are not configured', () => {
