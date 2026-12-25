@@ -1,0 +1,2 @@
+# Fase07 — CHAT via relay, gates globais e PostgreSQL
+Leia PHASE-07-REPORT.md, PID-535032-PROVENANCE.md e cleanup.json. Os logs FAIL e erro de tipo pertencem a tentativas anteriores, preservadas junto dos retestes. Estado final do browser: postgres-runtime-brave-final.txt; SHA e hashes: postgres-runtime-brave-final-provenance.json. Global: server-full-postgres-fixed.json. Sem produção ou navegação geral.

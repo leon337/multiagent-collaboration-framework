@@ -1,0 +1,12 @@
+{
+  "candidate_sha_before": "136d948e3da85be3f61fc889d5fc77e27b6466df",
+  "candidate_sha_after": "136d948e3da85be3f61fc889d5fc77e27b6466df",
+  "exit": 0,
+  "elapsed_seconds": 9.35,
+  "database": "mcf_browser_bridge_lab_final",
+  "mode": "canonical PostgreSQL + real disposable Brave",
+  "source_hashes": {
+    "apps/mcf-browser-bridge/scripts/e2e-runtime-brave.cjs": "eb233c9633df4bba1cd4d88077937df3a2186c7d92a7edbc3055f2e86afde17a",
+    "apps/rede-social-agentes/apps/server/src/mcf-runtime/mcf-browser-bridge.postgres-runtime.harness.test.ts": "f348430b999dc5ef64c6e2fc2801bf3875013012d9fa0e0a1dc35ad44de3fab6"
+  }
+}

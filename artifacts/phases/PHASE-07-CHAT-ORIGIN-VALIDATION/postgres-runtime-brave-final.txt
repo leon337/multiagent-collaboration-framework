@@ -1,0 +1,43 @@
+{
+  "test": "e2e-runtime-brave-disposable",
+  "status": "PASS",
+  "disposable": true,
+  "checks": [
+    "CONNECTED",
+    "AUTOMATED_OPT_IN_REAL_POPUP",
+    "RUNTIME_LIVE_PHASE",
+    "STOPPED",
+    "AGENT_REVOKED",
+    "RUNTIME_DENIED_AFTER_STOP"
+  ],
+  "vitest": {
+    "live": {
+      "exitCode": 0,
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "tests": [
+        {
+          "name": "persists a valid receipt and ledger, then reloads mission, phase and ordered events after reconnect",
+          "status": "passed"
+        }
+      ]
+    },
+    "after-stop": {
+      "exitCode": 0,
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "tests": [
+        {
+          "name": "persists one failed attempt without receipt or automatic retry after STOP, including after reconnect",
+          "status": "passed"
+        }
+      ]
+    }
+  },
+  "persistence": "canonical-postgresql",
+  "browser": "Chrome/155.0.8059.80"
+}

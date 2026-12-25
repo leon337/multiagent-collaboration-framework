@@ -1,0 +1,9 @@
+{
+  "test": "e2e-runtime-brave-disposable",
+  "status": "FAIL",
+  "disposable": true,
+  "checks": [],
+  "vitest": {},
+  "phase": "prerequisites",
+  "reason": "ERR_ASSERTION"
+}

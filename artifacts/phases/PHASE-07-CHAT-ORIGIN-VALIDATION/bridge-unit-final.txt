@@ -1,0 +1,36 @@
+
+> mcf-browser-bridge-mvp@0.1.0 test
+> node --test --test-isolation=none tests/*.test.js
+
+✔ agent schema denies arbitrary actions, writes, extra properties, expiry and budget (3.264652ms)
+✔ private directory and existing paths fail closed; no default socket (3.556429ms)
+✔ real Unix IPC: opt-in, forged token, replay, concurrent, malformed, result, revoke, expiry (49.339708ms)
+✔ synthetic broker gate: absent/revoked consent, forged token, replay, concurrent and expiry (0.57254ms)
+✔ broker routes bounded denial; ignores stale/duplicate and timeout/revoke races (0.880846ms)
+✔ frames: byte-by-byte partial and multiple messages (0.798549ms)
+✔ frames: size, malformed JSON, UTF8, truncation and poisoned parser fail closed (1.192571ms)
+✔ schema strict, write/unknown actions denied, origin and budget fail closed (0.935224ms)
+✔ pure policy: expiration, replay, context and bounded action count (0.832226ms)
+✔ paired session binds target, denies independent/replayed commands and restart tokens (1.312113ms)
+✔ native caller must match exact configured extension origin (0.3764ms)
+✔ sanitizer excludes sensitive/form/frame nodes and CSS-hidden text; redacts common patterns (7.131497ms)
+✔ sanitizer node/text budgets and adversarial text remain data (3.404708ms)
+✔ canonical v2 strict identity, schema, expiry, replay and revoked grant (0.632966ms)
+✔ canonical result must echo pending binding; consent, timeout, STOP and duplicate fail closed (0.918095ms)
+✔ stale canonical or legacy replies do not revoke an unrelated active read (0.450673ms)
+✔ legacy and strict UUID identity pairs validate; mixed or malformed pairs do not (0.317793ms)
+✔ v2 read request and worker message preserve identity for both pairs, reject mismatched top-level ids (0.418403ms)
+✔ broker routes a correlated result for a UUID pair and rejects any divergent canonical field (0.701364ms)
+✔ real popup code + worker: connect/reset preserves consent, enables read; STOP/drift revoke (9.82245ms)
+✔ mocked worker: consent, read, STOP, missing permission, tab/document swaps and restart deny (12.481902ms)
+✔ revocation during either awaited current() prevents scheduling any snapshot (23.063891ms)
+✔ agent worker: opt-in and deferred revocation before/after snapshot; malformed/replay/busy deny (94.568319ms)
+✔ native rpc ignores typed unsolicited request and rejects unknown/malformed host data (2.343084ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 274.579878

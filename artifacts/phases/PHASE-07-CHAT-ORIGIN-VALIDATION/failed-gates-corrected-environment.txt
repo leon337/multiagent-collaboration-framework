@@ -1,0 +1,2 @@
+JSON report written to /home/leo/Projetos/mcf-browser-bridge-demo-20261023/artifacts/phases/PHASE-07-CHAT-ORIGIN-VALIDATION/failed-gates-corrected-environment.json
+

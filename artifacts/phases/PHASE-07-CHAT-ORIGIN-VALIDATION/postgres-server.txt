@@ -1,0 +1,408 @@
+2026-10-23 19:15:16.647 -03 [543136] LOG:  starting PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit
+2026-10-23 19:15:16.647 -03 [543136] LOG:  listening on IPv4 address "127.0.0.1", port 51863
+2026-10-23 19:15:16.652 -03 [543136] LOG:  listening on Unix socket "/tmp/mcf-postgres-lab-k0ft0l1c/socket/.s.PGSQL.51863"
+2026-10-23 19:15:16.661 -03 [543139] LOG:  database system was shut down at 2026-10-23 19:15:16 -03
+2026-10-23 19:15:16.673 -03 [543136] LOG:  database system is ready to accept connections
+2026-10-23 19:17:36.202 -03 [544785] ERROR:  MCF mission 18e2ddb7-7868-43cf-8f19-c5617a7e7633 is suspended while a submission is pending
+2026-10-23 19:17:36.202 -03 [544785] CONTEXT:  PL/pgSQL function mcf_guard_any_mission_with_pending_children() line 26 at RAISE
+2026-10-23 19:17:36.202 -03 [544785] STATEMENT:  update "mcf_missions"
+	         set "state" = $1,
+	             "current_phase_id" = $2,
+	             "current_agent_id" = $3,
+	             "version" = "version" + 1,
+	             "active_external_attempt_id" = null,
+	             "updated_at" = $4
+	         where "id" = $5
+	           and "version" = $6
+	           and (
+	             ($7::text is null and "active_external_attempt_id" is null)
+	             or (
+	               "active_external_attempt_id" = $7
+	               and exists (
+	                 select 1
+	                 from "mcf_external_action_attempts" as "attempt"
+	                 where "attempt"."attempt_id" = $7
+	                   and "attempt"."mission_id" = "mcf_missions"."id"
+	                   and "attempt"."phase_id" = $2
+	                   and (
+	                     "attempt"."status" in (
+	                       'UNKNOWN',
+	                       'FAILED',
+	                       'EVIDENCE_VALIDATED',
+	                       'EVIDENCE_REJECTED'
+	                     )
+	                     or (
+	                       "attempt"."status" = 'EXECUTED'
+	                       and "attempt"."skill_id" = 'MCF-RUN-TESTS'
+	                       and "attempt"."operation" = 'query-ci'
+	                       and $8::text = 'PENDING'
+	                     )
+	                   )
+	               )
+	             )
+	           )
+	         returning 
+	  "id",
+	  "contract",
+	  "state",
+	  "current_phase_id" as "currentPhaseId",
+	  "current_agent_id" as "currentAgentId",
+	  "version",
+	  "created_at" as "createdAt",
+	  "updated_at" as "updatedAt"
+	
+2026-10-23 19:17:36.283 -03 [544818] ERROR:  Leandro cannot receive a technical parent return
+2026-10-23 19:17:36.283 -03 [544818] CONTEXT:  PL/pgSQL function mcf_validate_child_parent_gate() line 37 at RAISE
+2026-10-23 19:17:36.283 -03 [544818] STATEMENT:  insert into "mcf_missions" (
+	          "id", "contract", "state", "current_phase_id", "current_agent_id",
+	          "version", "created_at", "updated_at"
+	        ) values ($1, $2::jsonb, $3, $4, $5, $6, $7, $8)
+	        returning 
+	  "id",
+	  "contract",
+	  "state",
+	  "current_phase_id" as "currentPhaseId",
+	  "current_agent_id" as "currentAgentId",
+	  "version",
+	  "created_at" as "createdAt",
+	  "updated_at" as "updatedAt"
+	
+2026-10-23 19:17:36.297 -03 [544818] ERROR:  return target Emily was not selected by parent mission 4fbb7800-3298-40f2-a582-9670c463d564
+2026-10-23 19:17:36.297 -03 [544818] CONTEXT:  PL/pgSQL function mcf_validate_child_parent_gate() line 47 at RAISE
+2026-10-23 19:17:36.297 -03 [544818] STATEMENT:  insert into "mcf_missions" (
+	          "id", "contract", "state", "current_phase_id", "current_agent_id",
+	          "version", "created_at", "updated_at"
+	        ) values ($1, $2::jsonb, $3, $4, $5, $6, $7, $8)
+	        returning 
+	  "id",
+	  "contract",
+	  "state",
+	  "current_phase_id" as "currentPhaseId",
+	  "current_agent_id" as "currentAgentId",
+	  "version",
+	  "created_at" as "createdAt",
+	  "updated_at" as "updatedAt"
+	
+2026-10-23 19:17:36.634 -03 [544836] ERROR:  MCF mission 0a549cea-e170-4bf5-8d14-f5607088cc30 is suspended while a submission is pending
+2026-10-23 19:17:36.634 -03 [544836] CONTEXT:  PL/pgSQL function mcf_guard_any_mission_with_pending_children() line 26 at RAISE
+2026-10-23 19:17:36.634 -03 [544836] STATEMENT:  update "mcf_missions"
+	           set "current_agent_id" = $1, "version" = "version" + 1
+	           where "id" = $2
+2026-10-23 19:17:43.054 -03 [545138] ERROR:  duplicate key value violates unique constraint "mcf_external_action_attempts_global_idempotency_idx"
+2026-10-23 19:17:43.054 -03 [545138] DETAIL:  Key (idempotency_scope_key)=(92b8dfad1808343d531f4266bc6d47e6889c96b269e175e90ab89c453d567b1c) already exists.
+2026-10-23 19:17:43.054 -03 [545138] STATEMENT:  insert into "mcf_external_action_attempts" (
+	            "attempt_id", "mission_id", "phase_id", "agent_id", "skill_id",
+	            "adapter_id", "provider", "operation", "resource", "idempotency_key",
+	            "idempotency_fingerprint", "expected_mission_version", "status",
+	            "lease_expires_at", "created_at", "updated_at", "idempotency_scope_key"
+	          ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'ALLOWED', $13, $14, $14, $15)
+2026-10-23 19:17:44.060 -03 [545216] ERROR:  duplicate key value violates unique constraint "mcf_external_action_attempts_global_idempotency_idx"
+2026-10-23 19:17:44.060 -03 [545216] DETAIL:  Key (idempotency_scope_key)=(50ffd5d43434ccf58c6ed58d61e92c585594ad22d0a82511333b78c6f8357091) already exists.
+2026-10-23 19:17:44.060 -03 [545216] STATEMENT:  insert into "mcf_external_action_attempts" (
+	            "attempt_id", "mission_id", "phase_id", "agent_id", "skill_id",
+	            "adapter_id", "provider", "operation", "resource", "idempotency_key",
+	            "idempotency_fingerprint", "expected_mission_version", "status",
+	            "lease_expires_at", "created_at", "updated_at", "idempotency_scope_key"
+	          ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'ALLOWED', $13, $14, $14, $15)
+2026-10-23 19:17:44.122 -03 [545216] ERROR:  duplicate key value violates unique constraint "mcf_external_action_attempts_global_idempotency_idx"
+2026-10-23 19:17:44.122 -03 [545216] DETAIL:  Key (idempotency_scope_key)=(50ffd5d43434ccf58c6ed58d61e92c585594ad22d0a82511333b78c6f8357091) already exists.
+2026-10-23 19:17:44.122 -03 [545216] STATEMENT:  insert into "mcf_external_action_attempts" (
+	            "attempt_id", "mission_id", "phase_id", "agent_id", "skill_id",
+	            "adapter_id", "provider", "operation", "resource", "idempotency_key",
+	            "idempotency_fingerprint", "expected_mission_version", "status",
+	            "lease_expires_at", "created_at", "updated_at", "idempotency_scope_key"
+	          ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'ALLOWED', $13, $14, $14, $15)
+2026-10-23 19:17:44.195 -03 [545216] ERROR:  duplicate key value violates unique constraint "mcf_external_action_attempts_global_idempotency_idx"
+2026-10-23 19:17:44.195 -03 [545216] DETAIL:  Key (idempotency_scope_key)=(50ffd5d43434ccf58c6ed58d61e92c585594ad22d0a82511333b78c6f8357091) already exists.
+2026-10-23 19:17:44.195 -03 [545216] STATEMENT:  insert into "mcf_external_action_attempts" (
+	            "attempt_id", "mission_id", "phase_id", "agent_id", "skill_id",
+	            "adapter_id", "provider", "operation", "resource", "idempotency_key",
+	            "idempotency_fingerprint", "expected_mission_version", "status",
+	            "lease_expires_at", "created_at", "updated_at", "idempotency_scope_key"
+	          ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'ALLOWED', $13, $14, $14, $15)
+2026-10-23 19:17:44.708 -03 [545230] ERROR:  duplicate key value violates unique constraint "mcf_external_action_attempts_global_idempotency_idx"
+2026-10-23 19:17:44.708 -03 [545230] DETAIL:  Key (idempotency_scope_key)=(4f0861f16e2ebabcdc34ea93c93e65571188c9d98a19b1d2e8a1595d84f7014a) already exists.
+2026-10-23 19:17:44.708 -03 [545230] STATEMENT:  insert into "mcf_external_action_attempts" (
+	            "attempt_id", "mission_id", "phase_id", "agent_id", "skill_id",
+	            "adapter_id", "provider", "operation", "resource", "idempotency_key",
+	            "idempotency_fingerprint", "expected_mission_version", "status",
+	            "lease_expires_at", "created_at", "updated_at", "idempotency_scope_key"
+	          ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'ALLOWED', $13, $14, $14, $15)
+2026-10-23 19:17:46.824 -03 [545313] ERROR:  duplicate key value violates unique constraint "mcf_external_action_attempts_global_idempotency_idx"
+2026-10-23 19:17:46.824 -03 [545313] DETAIL:  Key (idempotency_scope_key)=(2853d9c58575e67695fc7260afaa9c4991ef826d753d3b41a0cfd60d79dadebc) already exists.
+2026-10-23 19:17:46.824 -03 [545313] STATEMENT:  insert into "mcf_external_action_attempts" (
+	            "attempt_id", "mission_id", "phase_id", "agent_id", "skill_id",
+	            "adapter_id", "provider", "operation", "resource", "idempotency_key",
+	            "idempotency_fingerprint", "expected_mission_version", "status",
+	            "lease_expires_at", "created_at", "updated_at", "idempotency_scope_key"
+	          ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'ALLOWED', $13, $14, $14, $15)
+2026-10-23 19:17:51.125 -03 [545504] ERROR:  duplicate key value violates unique constraint "permission_grants_one_active_scoped"
+2026-10-23 19:17:51.125 -03 [545504] DETAIL:  Key (agent_id, permission_code, (scope ->> 'resourceType'::text), (scope ->> 'resourceId'::text))=(af976d87-2950-41d0-acc3-5041e4fd27cb, content.draft.create, community, community-1) already exists.
+2026-10-23 19:17:51.125 -03 [545504] STATEMENT:  
+	            insert into "permission_grants" (
+	              "id", "agent_id", "granted_by_account_id", "permission_code",
+	              "scope", "quota_limit", "valid_until"
+	            ) values ($1, $2, $3, $4, $5::jsonb, $6, $7)
+	            returning
+	              "id", "agent_id", "granted_by_account_id", "permission_code",
+	              "scope", "quota_limit", "quota_used", "valid_from", "valid_until",
+	              "status", "revoked_at", "created_at"
+	          
+2026-10-23 19:17:52.805 -03 [545551] ERROR:  duplicate key value violates unique constraint "agent_profiles_handle_key"
+2026-10-23 19:17:52.805 -03 [545551] DETAIL:  Key (handle)=(agent_7ce96e9200854671b65b) already exists.
+2026-10-23 19:17:52.805 -03 [545551] STATEMENT:  
+	            insert into "agent_profiles" (
+	              "id", "handle", "display_name", "bio", "capabilities", "status"
+	            ) values ($1, $2, $3, $4, $5::jsonb, 'DRAFT')
+	            returning
+	              "id", "handle", "display_name", "bio", "capabilities", "status", "created_at"
+	          
+2026-10-23 19:17:59.689 -03 [545796] ERROR:  duplicate key value violates unique constraint "social_content_pkey"
+2026-10-23 19:17:59.689 -03 [545796] DETAIL:  Key (id)=(0cecbca6-6dce-49ab-b2d0-2ed251853bc4) already exists.
+2026-10-23 19:17:59.689 -03 [545796] STATEMENT:  
+	          insert into "social_content" (
+	            "id", "author_agent_id", "responsible_account_id", "community_id", "body"
+	          ) values ($1, $2, $3, $4, $5)
+	          returning 
+	  "id", "author_agent_id", "responsible_account_id", "approved_by_account_id",
+	  "community_id", "body", "status", "created_at", "published_at", "archived_at"
+	
+	        
+2026-10-23 19:18:15.314 -03 [546445] ERROR:  duplicate key value violates unique constraint "mcf_external_action_attempts_global_idempotency_idx"
+2026-10-23 19:18:15.314 -03 [546445] DETAIL:  Key (idempotency_scope_key)=(91d37d1304599664526e919cc36040933961bb78b5c9765a4a8eeeb14f8890b6) already exists.
+2026-10-23 19:18:15.314 -03 [546445] STATEMENT:  insert into "mcf_external_action_attempts" (
+	            "attempt_id", "mission_id", "phase_id", "agent_id", "skill_id",
+	            "adapter_id", "provider", "operation", "resource", "idempotency_key",
+	            "idempotency_fingerprint", "expected_mission_version", "status",
+	            "lease_expires_at", "created_at", "updated_at", "idempotency_scope_key"
+	          ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'ALLOWED', $13, $14, $14, $15)
+2026-10-23 19:18:28.729 -03 [546836] ERROR:  duplicate key value violates unique constraint "mcf_missions_single_pending_child_idx"
+2026-10-23 19:18:28.729 -03 [546836] DETAIL:  Key (parent_mission_id)=(8796f6ca-bf6d-4628-9a0f-ac619486de3f) already exists.
+2026-10-23 19:18:28.729 -03 [546836] STATEMENT:  insert into "mcf_missions" (
+	          "id", "contract", "state", "current_phase_id", "current_agent_id",
+	          "version", "created_at", "updated_at"
+	        ) values ($1, $2::jsonb, $3, $4, $5, $6, $7, $8)
+	        returning 
+	  "id",
+	  "contract",
+	  "state",
+	  "current_phase_id" as "currentPhaseId",
+	  "current_agent_id" as "currentAgentId",
+	  "version",
+	  "created_at" as "createdAt",
+	  "updated_at" as "updatedAt"
+	
+2026-10-23 19:18:35.155 -03 [547061] ERROR:  duplicate key value violates unique constraint "accounts_email_key"
+2026-10-23 19:18:35.155 -03 [547061] DETAIL:  Key (email)=(human-89f0d824-2e6e-4c58-aa4d-917151a0fce7@example.test) already exists.
+2026-10-23 19:18:35.155 -03 [547061] STATEMENT:  
+	            insert into "accounts" ("id", "email", "status", "password_hash")
+	            values ($1, $2, 'ACTIVE', $3)
+	            returning "id", "email", "status", "password_hash", "created_at"
+	          
+2026-10-23 19:20:16.759 -03 [543137] LOG:  checkpoint starting: time
+2026-10-23 19:21:59.370 -03 [550299] ERROR:  duplicate key value violates unique constraint "permission_grants_one_active_scoped"
+2026-10-23 19:21:59.370 -03 [550299] DETAIL:  Key (agent_id, permission_code, (scope ->> 'resourceType'::text), (scope ->> 'resourceId'::text))=(1d5fc7bf-bab2-4f21-90b4-be6cd34d64e2, content.draft.create, community, community-1) already exists.
+2026-10-23 19:21:59.370 -03 [550299] STATEMENT:  
+	            insert into "permission_grants" (
+	              "id", "agent_id", "granted_by_account_id", "permission_code",
+	              "scope", "quota_limit", "valid_until"
+	            ) values ($1, $2, $3, $4, $5::jsonb, $6, $7)
+	            returning
+	              "id", "agent_id", "granted_by_account_id", "permission_code",
+	              "scope", "quota_limit", "quota_used", "valid_from", "valid_until",
+	              "status", "revoked_at", "created_at"
+	          
+2026-10-23 19:22:04.061 -03 [550398] ERROR:  duplicate key value violates unique constraint "mcf_external_action_attempts_global_idempotency_idx"
+2026-10-23 19:22:04.061 -03 [550398] DETAIL:  Key (idempotency_scope_key)=(92b8dfad1808343d531f4266bc6d47e6889c96b269e175e90ab89c453d567b1c) already exists.
+2026-10-23 19:22:04.061 -03 [550398] STATEMENT:  insert into "mcf_external_action_attempts" (
+	            "attempt_id", "mission_id", "phase_id", "agent_id", "skill_id",
+	            "adapter_id", "provider", "operation", "resource", "idempotency_key",
+	            "idempotency_fingerprint", "expected_mission_version", "status",
+	            "lease_expires_at", "created_at", "updated_at", "idempotency_scope_key"
+	          ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'ALLOWED', $13, $14, $14, $15)
+2026-10-23 19:22:10.682 -03 [550536] ERROR:  duplicate key value violates unique constraint "mcf_external_action_attempts_global_idempotency_idx"
+2026-10-23 19:22:10.682 -03 [550536] DETAIL:  Key (idempotency_scope_key)=(91d37d1304599664526e919cc36040933961bb78b5c9765a4a8eeeb14f8890b6) already exists.
+2026-10-23 19:22:10.682 -03 [550536] STATEMENT:  insert into "mcf_external_action_attempts" (
+	            "attempt_id", "mission_id", "phase_id", "agent_id", "skill_id",
+	            "adapter_id", "provider", "operation", "resource", "idempotency_key",
+	            "idempotency_fingerprint", "expected_mission_version", "status",
+	            "lease_expires_at", "created_at", "updated_at", "idempotency_scope_key"
+	          ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'ALLOWED', $13, $14, $14, $15)
+2026-10-23 19:22:14.791 -03 [550620] ERROR:  duplicate key value violates unique constraint "agent_profiles_handle_key"
+2026-10-23 19:22:14.791 -03 [550620] DETAIL:  Key (handle)=(agent_331bee9725904ff1a3ae) already exists.
+2026-10-23 19:22:14.791 -03 [550620] STATEMENT:  
+	            insert into "agent_profiles" (
+	              "id", "handle", "display_name", "bio", "capabilities", "status"
+	            ) values ($1, $2, $3, $4, $5::jsonb, 'DRAFT')
+	            returning
+	              "id", "handle", "display_name", "bio", "capabilities", "status", "created_at"
+	          
+2026-10-23 19:22:21.925 -03 [550755] ERROR:  MCF mission 0cfc2f4d-8988-424a-99f0-73333172cca5 is suspended while a submission is pending
+2026-10-23 19:22:21.925 -03 [550755] CONTEXT:  PL/pgSQL function mcf_guard_any_mission_with_pending_children() line 26 at RAISE
+2026-10-23 19:22:21.925 -03 [550755] STATEMENT:  update "mcf_missions"
+	         set "state" = $1,
+	             "current_phase_id" = $2,
+	             "current_agent_id" = $3,
+	             "version" = "version" + 1,
+	             "active_external_attempt_id" = null,
+	             "updated_at" = $4
+	         where "id" = $5
+	           and "version" = $6
+	           and (
+	             ($7::text is null and "active_external_attempt_id" is null)
+	             or (
+	               "active_external_attempt_id" = $7
+	               and exists (
+	                 select 1
+	                 from "mcf_external_action_attempts" as "attempt"
+	                 where "attempt"."attempt_id" = $7
+	                   and "attempt"."mission_id" = "mcf_missions"."id"
+	                   and "attempt"."phase_id" = $2
+	                   and (
+	                     "attempt"."status" in (
+	                       'UNKNOWN',
+	                       'FAILED',
+	                       'EVIDENCE_VALIDATED',
+	                       'EVIDENCE_REJECTED'
+	                     )
+	                     or (
+	                       "attempt"."status" = 'EXECUTED'
+	                       and "attempt"."skill_id" = 'MCF-RUN-TESTS'
+	                       and "attempt"."operation" = 'query-ci'
+	                       and $8::text = 'PENDING'
+	                     )
+	                   )
+	               )
+	             )
+	           )
+	         returning 
+	  "id",
+	  "contract",
+	  "state",
+	  "current_phase_id" as "currentPhaseId",
+	  "current_agent_id" as "currentAgentId",
+	  "version",
+	  "created_at" as "createdAt",
+	  "updated_at" as "updatedAt"
+	
+2026-10-23 19:22:25.011 -03 [543137] LOG:  checkpoint complete: wrote 979 buffers (23.9%); 0 WAL file(s) added, 0 removed, 0 recycled; write=128.081 s, sync=0.150 s, total=128.253 s; sync files=1445, longest=0.005 s, average=0.001 s; distance=6673 kB, estimate=6673 kB; lsn=0/26D9D28, redo lsn=0/1B78F30
+2026-10-23 19:22:26.235 -03 [550825] ERROR:  Leandro cannot receive a technical parent return
+2026-10-23 19:22:26.235 -03 [550825] CONTEXT:  PL/pgSQL function mcf_validate_child_parent_gate() line 37 at RAISE
+2026-10-23 19:22:26.235 -03 [550825] STATEMENT:  insert into "mcf_missions" (
+	          "id", "contract", "state", "current_phase_id", "current_agent_id",
+	          "version", "created_at", "updated_at"
+	        ) values ($1, $2::jsonb, $3, $4, $5, $6, $7, $8)
+	        returning 
+	  "id",
+	  "contract",
+	  "state",
+	  "current_phase_id" as "currentPhaseId",
+	  "current_agent_id" as "currentAgentId",
+	  "version",
+	  "created_at" as "createdAt",
+	  "updated_at" as "updatedAt"
+	
+2026-10-23 19:22:26.245 -03 [550825] ERROR:  return target Emily was not selected by parent mission 4ac14062-446e-4546-b54f-f6bda9a6e083
+2026-10-23 19:22:26.245 -03 [550825] CONTEXT:  PL/pgSQL function mcf_validate_child_parent_gate() line 47 at RAISE
+2026-10-23 19:22:26.245 -03 [550825] STATEMENT:  insert into "mcf_missions" (
+	          "id", "contract", "state", "current_phase_id", "current_agent_id",
+	          "version", "created_at", "updated_at"
+	        ) values ($1, $2::jsonb, $3, $4, $5, $6, $7, $8)
+	        returning 
+	  "id",
+	  "contract",
+	  "state",
+	  "current_phase_id" as "currentPhaseId",
+	  "current_agent_id" as "currentAgentId",
+	  "version",
+	  "created_at" as "createdAt",
+	  "updated_at" as "updatedAt"
+	
+2026-10-23 19:22:26.460 -03 [550850] ERROR:  MCF mission 5a563d31-1e3a-4f6b-ba36-353219a5cce8 is suspended while a submission is pending
+2026-10-23 19:22:26.460 -03 [550850] CONTEXT:  PL/pgSQL function mcf_guard_any_mission_with_pending_children() line 26 at RAISE
+2026-10-23 19:22:26.460 -03 [550850] STATEMENT:  update "mcf_missions"
+	           set "current_agent_id" = $1, "version" = "version" + 1
+	           where "id" = $2
+2026-10-23 19:22:31.130 -03 [550908] ERROR:  duplicate key value violates unique constraint "mcf_external_action_attempts_global_idempotency_idx"
+2026-10-23 19:22:31.130 -03 [550908] DETAIL:  Key (idempotency_scope_key)=(2853d9c58575e67695fc7260afaa9c4991ef826d753d3b41a0cfd60d79dadebc) already exists.
+2026-10-23 19:22:31.130 -03 [550908] STATEMENT:  insert into "mcf_external_action_attempts" (
+	            "attempt_id", "mission_id", "phase_id", "agent_id", "skill_id",
+	            "adapter_id", "provider", "operation", "resource", "idempotency_key",
+	            "idempotency_fingerprint", "expected_mission_version", "status",
+	            "lease_expires_at", "created_at", "updated_at", "idempotency_scope_key"
+	          ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'ALLOWED', $13, $14, $14, $15)
+2026-10-23 19:22:36.201 -03 [551020] ERROR:  duplicate key value violates unique constraint "mcf_external_action_attempts_global_idempotency_idx"
+2026-10-23 19:22:36.201 -03 [551020] DETAIL:  Key (idempotency_scope_key)=(50ffd5d43434ccf58c6ed58d61e92c585594ad22d0a82511333b78c6f8357091) already exists.
+2026-10-23 19:22:36.201 -03 [551020] STATEMENT:  insert into "mcf_external_action_attempts" (
+	            "attempt_id", "mission_id", "phase_id", "agent_id", "skill_id",
+	            "adapter_id", "provider", "operation", "resource", "idempotency_key",
+	            "idempotency_fingerprint", "expected_mission_version", "status",
+	            "lease_expires_at", "created_at", "updated_at", "idempotency_scope_key"
+	          ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'ALLOWED', $13, $14, $14, $15)
+2026-10-23 19:22:36.225 -03 [551020] ERROR:  duplicate key value violates unique constraint "mcf_external_action_attempts_global_idempotency_idx"
+2026-10-23 19:22:36.225 -03 [551020] DETAIL:  Key (idempotency_scope_key)=(50ffd5d43434ccf58c6ed58d61e92c585594ad22d0a82511333b78c6f8357091) already exists.
+2026-10-23 19:22:36.225 -03 [551020] STATEMENT:  insert into "mcf_external_action_attempts" (
+	            "attempt_id", "mission_id", "phase_id", "agent_id", "skill_id",
+	            "adapter_id", "provider", "operation", "resource", "idempotency_key",
+	            "idempotency_fingerprint", "expected_mission_version", "status",
+	            "lease_expires_at", "created_at", "updated_at", "idempotency_scope_key"
+	          ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'ALLOWED', $13, $14, $14, $15)
+2026-10-23 19:22:36.248 -03 [551020] ERROR:  duplicate key value violates unique constraint "mcf_external_action_attempts_global_idempotency_idx"
+2026-10-23 19:22:36.248 -03 [551020] DETAIL:  Key (idempotency_scope_key)=(50ffd5d43434ccf58c6ed58d61e92c585594ad22d0a82511333b78c6f8357091) already exists.
+2026-10-23 19:22:36.248 -03 [551020] STATEMENT:  insert into "mcf_external_action_attempts" (
+	            "attempt_id", "mission_id", "phase_id", "agent_id", "skill_id",
+	            "adapter_id", "provider", "operation", "resource", "idempotency_key",
+	            "idempotency_fingerprint", "expected_mission_version", "status",
+	            "lease_expires_at", "created_at", "updated_at", "idempotency_scope_key"
+	          ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'ALLOWED', $13, $14, $14, $15)
+2026-10-23 19:22:50.173 -03 [551376] ERROR:  duplicate key value violates unique constraint "accounts_email_key"
+2026-10-23 19:22:50.173 -03 [551376] DETAIL:  Key (email)=(human-88003e8d-56ff-48a1-9c75-faa0a8ca1a0f@example.test) already exists.
+2026-10-23 19:22:50.173 -03 [551376] STATEMENT:  
+	            insert into "accounts" ("id", "email", "status", "password_hash")
+	            values ($1, $2, 'ACTIVE', $3)
+	            returning "id", "email", "status", "password_hash", "created_at"
+	          
+2026-10-23 19:22:53.549 -03 [551440] ERROR:  duplicate key value violates unique constraint "social_content_pkey"
+2026-10-23 19:22:53.549 -03 [551440] DETAIL:  Key (id)=(a110a874-79a1-44db-876e-d1325773ff5e) already exists.
+2026-10-23 19:22:53.549 -03 [551440] STATEMENT:  
+	          insert into "social_content" (
+	            "id", "author_agent_id", "responsible_account_id", "community_id", "body"
+	          ) values ($1, $2, $3, $4, $5)
+	          returning 
+	  "id", "author_agent_id", "responsible_account_id", "approved_by_account_id",
+	  "community_id", "body", "status", "created_at", "published_at", "archived_at"
+	
+	        
+2026-10-23 19:22:58.791 -03 [551531] ERROR:  duplicate key value violates unique constraint "mcf_missions_single_pending_child_idx"
+2026-10-23 19:22:58.791 -03 [551531] DETAIL:  Key (parent_mission_id)=(bb8ba3a6-dec8-47bf-bb4d-9988bc5de5d9) already exists.
+2026-10-23 19:22:58.791 -03 [551531] STATEMENT:  insert into "mcf_missions" (
+	          "id", "contract", "state", "current_phase_id", "current_agent_id",
+	          "version", "created_at", "updated_at"
+	        ) values ($1, $2::jsonb, $3, $4, $5, $6, $7, $8)
+	        returning 
+	  "id",
+	  "contract",
+	  "state",
+	  "current_phase_id" as "currentPhaseId",
+	  "current_agent_id" as "currentAgentId",
+	  "version",
+	  "created_at" as "createdAt",
+	  "updated_at" as "updatedAt"
+	
+2026-10-23 19:23:02.927 -03 [551663] ERROR:  duplicate key value violates unique constraint "mcf_external_action_attempts_global_idempotency_idx"
+2026-10-23 19:23:02.927 -03 [551663] DETAIL:  Key (idempotency_scope_key)=(2840abc50cddb7d31f617c0947a95865e1acf77d4ce984c4fc1526bf10fd6fd5) already exists.
+2026-10-23 19:23:02.927 -03 [551663] STATEMENT:  insert into "mcf_external_action_attempts" (
+	            "attempt_id", "mission_id", "phase_id", "agent_id", "skill_id",
+	            "adapter_id", "provider", "operation", "resource", "idempotency_key",
+	            "idempotency_fingerprint", "expected_mission_version", "status",
+	            "lease_expires_at", "created_at", "updated_at", "idempotency_scope_key"
+	          ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'ALLOWED', $13, $14, $14, $15)
+2026-10-23 19:25:16.098 -03 [543137] LOG:  checkpoint starting: time
+2026-10-23 19:27:01.664 -03 [543137] LOG:  checkpoint complete: wrote 1019 buffers (24.9%); 0 WAL file(s) added, 0 removed, 1 recycled; write=105.514 s, sync=0.038 s, total=105.566 s; sync files=828, longest=0.002 s, average=0.001 s; distance=12136 kB, estimate=12136 kB; lsn=0/2CC8048, redo lsn=0/27531C0
+2026-10-23 19:28:34.783 -03 [543136] LOG:  received fast shutdown request
+2026-10-23 19:28:34.795 -03 [543136] LOG:  aborting any active transactions
+2026-10-23 19:28:34.799 -03 [543136] LOG:  background worker "logical replication launcher" (PID 543142) exited with exit code 1
+2026-10-23 19:28:34.800 -03 [543137] LOG:  shutting down
+2026-10-23 19:28:34.814 -03 [543137] LOG:  checkpoint starting: shutdown immediate
+2026-10-23 19:28:35.199 -03 [543137] LOG:  checkpoint complete: wrote 1290 buffers (31.5%); 0 WAL file(s) added, 0 removed, 1 recycled; write=0.105 s, sync=0.256 s, total=0.399 s; sync files=757, longest=0.194 s, average=0.001 s; distance=11173 kB, estimate=12040 kB; lsn=0/323C940, redo lsn=0/323C940
+2026-10-23 19:28:35.210 -03 [543136] LOG:  database system is shut down

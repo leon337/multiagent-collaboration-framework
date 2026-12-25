@@ -1,0 +1,28 @@
+{
+  "test": "e2e-runtime-brave-disposable",
+  "status": "FAIL",
+  "disposable": true,
+  "checks": [
+    "CONNECTED",
+    "AUTOMATED_OPT_IN_REAL_POPUP"
+  ],
+  "vitest": {
+    "live": {
+      "exitCode": 1,
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "tests": [
+        {
+          "name": "persists a valid receipt and ledger, then reloads mission, phase and ordered events after reconnect",
+          "status": "failed",
+          "failure": "AssertionError: expected [ …(13) ] to deeply equal [ …(13) ]\n    at /home/leo/Projetos/mcf-browser-bridge-demo-20261023/apps/rede-social-agentes/apps/server/src/mcf-runtime/mcf-browser-bridge.postgres-runtime.harness.test.ts:200:39\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at file:///home/leo/Projetos/mcf-browser-bridge-demo-20261023/apps/rede-social-agentes/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20"
+        }
+      ]
+    }
+  },
+  "persistence": "canonical-postgresql",
+  "phase": "runtime-live",
+  "reason": "ERR_ASSERTION"
+}

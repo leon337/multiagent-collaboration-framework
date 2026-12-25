@@ -1,0 +1,15 @@
+{
+  "exit": 0,
+  "elapsed_seconds": 229.42,
+  "candidate_sha": "d6b726d900b26754f61440208fd71ba182342735",
+  "command": [
+    "pnpm",
+    "exec",
+    "vitest",
+    "run",
+    "--maxWorkers=1",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile=/home/leo/Projetos/mcf-browser-bridge-demo-20261023/artifacts/phases/PHASE-07-CHAT-ORIGIN-VALIDATION/server-full-postgres-fixed.json"
+  ]
+}

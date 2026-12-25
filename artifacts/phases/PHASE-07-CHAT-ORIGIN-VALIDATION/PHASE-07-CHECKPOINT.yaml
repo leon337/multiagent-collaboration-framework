@@ -1,0 +1,11 @@
+mission: MCF-BROWSER-BRIDGE-001
+phase: PHASE-07-CHAT-ORIGIN-VALIDATION
+status: SYNTHETIC_POSTGRES_E2E_VERIFIED
+mission_status: OPEN
+tested_code_sha: 136d948e3da85be3f61fc889d5fc77e27b6466df
+global_tested_base_sha: d6b726d900b26754f61440208fd71ba182342735
+external_review_new_harness: REQUESTED_VIA_LEANDRO_PENDING
+production: DISABLED
+merge: NOT_AUTHORIZED
+push: NOT_PERFORMED
+cleanup: VERIFIED

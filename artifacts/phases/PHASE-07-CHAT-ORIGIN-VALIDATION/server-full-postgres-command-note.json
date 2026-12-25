@@ -1,0 +1,4 @@
+{
+  "note": "pnpm test -- inserted literal --; Vitest used default workers/reporters; JSON copied from canonical test-results/vitest.json. Do not claim maxWorkers=1 for this run. Recheck via pnpm exec vitest run after patch.",
+  "head": "bf4d7c0a7ae440ba12b1b0adab3e22dc2e08202c"
+}

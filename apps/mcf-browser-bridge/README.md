@@ -3,11 +3,11 @@
 Atualização local: 23/10/2026. Integra bridge #460 + reparos #462/#463 e correções de qualificação.
 
 - Fixture sintética local apenas; desligado por padrão, sem instalação no perfil pessoal.
-- Fluxo de serviço MissionRuntime → SkillExecutor → dispatcher → adapter → CLI/Unix socket → Native Messaging → Brave exercitado com sucesso pelo novo harness, com ledger/repositório em memória.
+- Fluxo de serviço MissionRuntime → SkillExecutor → dispatcher → adapter → CLI/Unix socket → Native Messaging → Brave exercitado em dois modos: original em memória e --postgres com repositório/ledger canônicos, incluindo releitura após reconexão e STOP.
 - Identidade aceita par legado ou par UUIDv4 estrito; mismatches continuam negados.
 - Opt-in exercitado por automação no popup real; não é teste humano de UX.
-- Sem navegação/cliques de negócio, screenshots ou contas reais. Uso no CHAT normal ainda requer teste próprio.
-- Veja `INVESTOR-DEMO.md`, `CHAT-VALIDATION-PROMPT.txt` e `../../artifacts/phases/PHASE-06-BROWSER-BRIDGE-INTEGRATION/`.
+- Sem navegação/cliques de negócio, screenshots ou contas reais. O outro CHAT executou o teste em memória via Remote Desktop Commander; evidência recebida por relay de Leandro (PID535032). Isso não é transporte nativo direto da interface CHAT.
+- Veja `INVESTOR-DEMO.md`, `POSTGRES-DEMO.md` e `../../artifacts/phases/PHASE-07-CHAT-ORIGIN-VALIDATION/`.
 
 ## Demonstração reproduzível
 
@@ -17,7 +17,7 @@ PASS exige 2/2 testes live + 1/1 após STOP, sem skipped. Código 2 é NOT_RUN, 
 
 ## Histórico preservado das fases anteriores
 
-Os cabeçalhos e limitações abaixo descrevem os checkpoints originais. O estado atual do candidato é o resumo acima e a evidência PHASE-06; não inferir produção.
+Os cabeçalhos e limitações abaixo descrevem os checkpoints originais. O estado atual do candidato é o resumo acima e a evidência PHASE-07; não inferir produção.
 
 # MCF Browser Bridge — PHASE-02 MVP
 

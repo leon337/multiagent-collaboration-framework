@@ -1,0 +1,5 @@
+JSON report written to /home/leo/Projetos/mcf-browser-bridge-demo-20261023/artifacts/phases/PHASE-07-CHAT-ORIGIN-VALIDATION/failed-gates-reproduction.json
+undefined
+/home/leo/Projetos/mcf-browser-bridge-demo-20261023/apps/rede-social-agentes/apps/server:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run src/mcf-runtime/github-branch-pr.evidence.test.ts src/mcf-runtime/external-action-dispatcher.staging-deploy.test.ts src/mcf-runtime/github-pr-collaboration.review-head-race.test.ts src/mcf-runtime/github-pr-collaboration.review-url-binding.test.ts src/mcf-runtime/github-pr-collaboration.body-clear.test.ts src/mcf-runtime/github-pr-collaboration.repository-case.test.ts src/mcf-runtime/github-pr-collaboration.integration-boundary.test.ts '--maxWorkers=1' --no-file-parallelism '--reporter=json' '--outputFile=/home/leo/Projetos/mcf-browser-bridge-demo-20261023/artifacts/phases/PHASE-07-CHAT-ORIGIN-VALIDATION/failed-gates-reproduction.json'
+

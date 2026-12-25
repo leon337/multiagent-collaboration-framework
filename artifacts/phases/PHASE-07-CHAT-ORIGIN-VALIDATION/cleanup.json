@@ -1,0 +1,7 @@
+{
+  "postgres_stopped": true,
+  "postgres_tcp_closed": true,
+  "postgres_temporary_root_removed": true,
+  "bridge_processes_with_disposable_paths_remaining": [],
+  "bridge_temporary_directories_remaining": []
+}

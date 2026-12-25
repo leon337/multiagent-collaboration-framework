@@ -1,0 +1,28 @@
+{
+  "mission_id": "MCF-BROWSER-BRIDGE-001",
+  "pid": 535032,
+  "source_path": "/home/leo/.claude-server-commander/tool-history.jsonl",
+  "source_record_sha256": [
+    {
+      "line_at_extraction": 1015,
+      "timestamp": "2026-10-23T21:59:15.312Z",
+      "sha256": "641413b80b5e09e40e7648ac724328f75f3cc926b6b3a5436d2598d56200674a"
+    },
+    {
+      "line_at_extraction": 1016,
+      "timestamp": "2026-10-23T21:59:20.824Z",
+      "sha256": "824c840a5135be2c5f7a518bf97548c2ab12b53f7f748d780a9cf3d5be605058"
+    }
+  ],
+  "extract_sha256": "e34e0ca5bdf76913103a3b71c095530dd319b4c49ae40f0f2dffb1a7717033fe",
+  "tested_sha_reported_and_corroborated": "bf4d7c0a7ae440ba12b1b0adab3e22dc2e08202c",
+  "head_at_preservation": "bf4d7c0a7ae440ba12b1b0adab3e22dc2e08202c",
+  "origin_chat": "LEANDRO relay from separate CHAT; matching local process history corroborates execution, not an intrinsic mode attestation",
+  "limitations": [
+    "test output does not embed source SHA; attribution relies on pre/post git observations and relay",
+    "raw history source is mutable; extract is preserved and hashed, not a signed attestation",
+    "same local synthetic scope; no general browser navigation"
+  ],
+  "exit_code_observed": 0,
+  "new_test_executions": 0
+}

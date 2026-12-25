@@ -1,0 +1,6 @@
+src/mcf-runtime/mcf-browser-bridge.postgres-runtime.harness.test.ts(180,16): error TS2532: Object is possibly 'undefined'.
+src/mcf-runtime/mcf-browser-bridge.postgres-runtime.harness.test.ts(203,69): error TS2532: Object is possibly 'undefined'.
+/home/leo/Projetos/mcf-browser-bridge-demo-20261023/apps/rede-social-agentes/apps/server:
+[ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL] @rsa/server@0.0.0 typecheck: `tsc -p tsconfig.json --noEmit`
+Exit status 2
+$ tsc -p tsconfig.json --noEmit
