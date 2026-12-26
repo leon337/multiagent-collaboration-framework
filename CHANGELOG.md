@@ -2,6 +2,9 @@
 
 Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live, tags/releases e PRFs prevalecem para detalhes operacionais. Estados antigos como `BLOCKED`, `NOT_PUBLISHED` e `NOT_APPROVED` descrevem o momento histórico correspondente quando aparecem em artifacts anteriores.
 
+## [Não lançado] — 2026-12-25
+- Missão #702 criada e Fase 0 + MVP Gemini concluídos: cockpits isolados por IA em repo privado próprio `leon337/mcf-cockpits` (um núcleo comum; Gemini → ChatGPT → Claude → Atlas, um por vez, decisão de Leandro 23:21); MVP Gemini Cockpit Electron provado em Xvfb (unitários 10/10, smoke E2E 18/18, screenshot versionado), perfil/partition/fila/token próprios, API/MCP só loopback, ACL por cockpit, pausa/kill switch e restauração de abas; ChatGPT/Claude/Atlas apenas contratados, login Gemini e instalação na máquina de Leandro como gates, snapshot em `docs/missions/MCF-COCKPITS-ISOLADOS-20261225.md`, revisão R1 pendente e merge como gate R2.
+
 ## [Não lançado] — 2026-12-22
 - Missão #685 criada: Rede do Muse nativa como camada de comunicação entre agentes MCF (substitui inbox/DM da #674, que permanece superfície social); piloto atlas↔Emily executado e medido em 2026-12-22 — conexão ativa e verificada via link aberto só no perfil isolado `muse-emily`, resposta em 14s sem painel Multichat, identidade/papel dela na rede ainda genérico; snapshot em `docs/missions/MCF-REDE-MUSE-NATIVA-20261222.md`; regras de compartilhamento, auditoria da Emily e decisão de replicação de Leandro pendentes; nenhuma replicação feita e #674 não fechada. Regras de compartilhamento definidas depois do registro inicial; a Emily reprovou o head inicial do PR #686 (CI não verde no head exato, exposição desnecessária de endereço de e-mail, ordem do CHANGELOG e distinção relato × prova) e este delta corretivo aguarda reauditoria dela; adoção favorável apenas como piloto de transporte, ainda não como substituição aprovada do inbox/DM.
 
