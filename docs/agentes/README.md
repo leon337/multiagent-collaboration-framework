@@ -12,7 +12,7 @@ Fonte canônica de composição, competências, acionamento e limites:
 
 | Nº | Agente | Função oficial | Contrato |
 |---:|---|---|---|
-| 1 | Léo | Autoridade Delegada de Continuidade e Gates Internos | [`LEO.md`](./LEO.md) |
+| 1 | Léo | Dono da Plataforma — Casa e Runtime dos Agentes (OCI, presença, wake, fila, broker) | [`LEO.md`](./LEO.md) |
 | 2 | Mestre | Ponte oficial e orquestração | [`MESTRE.md`](./MESTRE.md) |
 | 3 | Leonardo | Produto e requisitos | [`LEONARDO.md`](./LEONARDO.md) |
 | 4 | Carlos | Inovação e riscos futuros | [`CARLOS.md`](./CARLOS.md) |
