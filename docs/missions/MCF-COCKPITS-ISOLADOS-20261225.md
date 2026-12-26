@@ -67,3 +67,43 @@ quando a rota existir, antes da prova simultânea dos quatro.
 Parar o processo e remover somente o perfil da instância; arquivar o repo
 novo se necessário. Nenhum perfil do Dual Browser atual foi tocado. Este
 snapshot vive em branch/PR sem merge.
+
+## Lições de 2026-12-26 — erros que não se repetem (ordem de Leandro 01:04)
+
+Relacionadas: #693 (instalação do conector), #627 (browser connector).
+Procedimento executável: skill `conectar-cockpit-agente-mcp`
+(custom-skills do Atlas, `mestre_sync: true`); regra curta no
+`AGENTS.md`; memória detalhada em `memory/topics/cockpit-agente-mcp.md`.
+
+1. **Cockpit sem Workspace visível não é aceite.** MVP entregue só com
+   o painel do Gemini; Leandro apontou que agente sem navegador
+   próprio não opera nada. Correção: split painel protegido +
+   Workspace provado na tela dele; ferramentas só no Workspace,
+   painel 403.
+2. **Estado de outro boot/conta é hipótese.** Diagnóstico assumiu
+   extensão pareada de memória; ao vivo neste boot Mint o
+   serviço/extensão nem existia (8845 fechada, Funnel sem config,
+   ponte Vercel 502, cadastro apontando Windows desligado).
+   Extensão/serviço/Funnel/conector são por boot e por conta:
+   verificar ao vivo pasta, porta, serviço, funnel/serve, ponte,
+   conta logada e URL cadastrada antes de afirmar causa.
+3. **MCP só stdio/loopback não serve agente na nuvem.** Exige HTTP
+   público autenticado: OAuth, cliente pré-registrado com ID +
+   segredo sempre preenchidos, senha do dono só Leandro digita,
+   ponte Vercel (Gemini recusa ts.net novo), Funnel só porta
+   dedicada 10000 (nunca 443), well-known na raiz da ponte, sem
+   token 401 provado de fora.
+4. **Porta de manutenção Atlas-only é obrigatória.** Token separado,
+   loopback/SSH, banner visível, auditoria, timeout 15 min, kill
+   switch, campo de senha bloqueado, agente barrado dela (403) e
+   manutenção barrada das ferramentas do operador. Sem ela Atlas
+   não configura a sessão do agente.
+5. **Cadastro em aba normal, nunca painel embutido; ferramentas
+   todas em Permitir; prova final pelo próprio agente**
+   (`list_tabs`/`open_tab` no Workspace com efeito medido).
+   Provado 2026-12-26 01:03: Gemini listou as 4 abas reais do
+   Workspace via conector "Mcf Cockpit Gemini Workspace".
+
+Estado: Gemini conectado e provado em `list_tabs`; PRs
+mcf-cockpits#1/#2 sem merge (gate R2 de Leandro), R1 do #2 pendente;
+ChatGPT/Claude/Atlas só após aceite do Gemini, um por vez.

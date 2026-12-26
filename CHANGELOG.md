@@ -2,6 +2,9 @@
 
 Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live, tags/releases e PRFs prevalecem para detalhes operacionais. Estados antigos como `BLOCKED`, `NOT_PUBLISHED` e `NOT_APPROVED` descrevem o momento histórico correspondente quando aparecem em artifacts anteriores.
 
+## [Não lançado] — 2026-12-26
+- Missão #702, lições dos erros da noite registradas por ordem de Leandro (01:04) no snapshot `docs/missions/MCF-COCKPITS-ISOLADOS-20261225.md`: cockpit exige painel + Workspace visível provado na tela dele; extensão/serviço/Funnel/conector são por boot e por conta (verificar ao vivo, memória de outro boot é hipótese); MCP de agente web exige HTTP público autenticado (OAuth, ID+segredo preenchidos, senha do dono só Leandro, ponte Vercel, Funnel só porta 10000); porta de manutenção Atlas-only obrigatória; cadastro em aba normal, ferramentas em Permitir e prova final pelo próprio agente (Gemini listou as 4 abas do Workspace em 2026-12-26 01:03). Skill `conectar-cockpit-agente-mcp` criada com `mestre_sync: true`; merges seguem gate R2 de Leandro.
+
 ## [Não lançado] — 2026-12-25
 - Missão #702 criada e Fase 0 + MVP Gemini concluídos: cockpits isolados por IA em repo privado próprio `leon337/mcf-cockpits` (um núcleo comum; Gemini → ChatGPT → Claude → Atlas, um por vez, decisão de Leandro 23:21); MVP Gemini Cockpit Electron provado em Xvfb (unitários 10/10, smoke E2E 18/18, screenshot versionado), perfil/partition/fila/token próprios, API/MCP só loopback, ACL por cockpit, pausa/kill switch e restauração de abas; ChatGPT/Claude/Atlas apenas contratados, login Gemini e instalação na máquina de Leandro como gates, snapshot em `docs/missions/MCF-COCKPITS-ISOLADOS-20261225.md`, revisão R1 pendente e merge como gate R2.
 
