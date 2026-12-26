@@ -188,7 +188,7 @@ anotação/captura; Atlas aprova a escolha arquitetural antes dele
 codar. Instrução estruturada enviada ao painel via porta de
 manutenção nesta etapa.
 
-## Reconciliação 2026-12-26 — Fatia A mergeada, médias follow-up, Fatia B em desenho
+## Reconciliação 2026-12-26 — Fatia A mergeada, médias #712 bloqueantes, desenho Fatia B aprovado com ressalvas
 
 - **Fatia A (fundação) mergeada:** PR `leon337/mcf-cockpits#3`, head exato
   `807df048a0c628b430df3cbd807469168ca8b6ba`, merge commit `0b1c041`
@@ -205,15 +205,29 @@ manutenção nesta etapa.
   `profileDir`; (2) TOCTOU pathname-based; (3) `fsOps` sem
   `realpathSync` fail-open; (4) redação de segredos por denylist.
   **Sobem a pré-requisito bloqueante da Fatia B** (Emily, comentário
-  8089617762): fechadas em código + teste antes de conectar o Gemini
-  real, ou a Fatia B não conecta.
-- **Fatia B (conector de código do Gemini web):** desenho em
-  `leon337/mcf-cockpits` PR #4, branch `docs/702-fatia-b-desenho`,
-  `docs/FATIA-B-DESENHO.md` — threat model, ferramentas exatas sem
-  shell, schemas, worktree/realpath, OAuth/identidade, ledger,
-  kill/cota e testes negativos nomeados. Aguardando R1 da Emily do
-  desenho; sem código de conexão externa antes desse R1; nenhum
-  segredo OAuth sem gate direto de Leandro.
-- **Estado das fases:** Gemini em expansão (Fatias A feita, B em
-  desenho); ChatGPT/Claude/Atlas não iniciados, um por vez, só com
+  8089617762), com dono/prazo na issue **#712**: fechadas em código +
+  teste, em PR próprio com R1, antes de conectar o Gemini real, ou a
+  Fatia B não conecta.
+- **Fatia B (conector de código do Gemini web): desenho APROVADO COM
+  RESSALVAS, só o desenho** — Emily, issue #702 comentário 8090061090
+  (2026-12-26 06:46 America/Recife), re-R1 do delta B1–B5 sobre
+  `leon337/mcf-cockpits` PR #4, head exato
+  `b2a08bfeaee91224b4edcf5641d432b599481568`, integral de
+  `docs/FATIA-B-DESENHO.md` conferido por ela (19.724 bytes, 291
+  linhas, sha256
+  `75ff7cc1bdfd8362539d1c6fff4695d472a68c8206ef47c1c98e743ce71cb788`;
+  vínculo integral↔head declaratório do Atlas, repo 404 para
+  `emily-mcf[bot]`). B1–B5 fechados no desenho. Ressalvas não
+  bloqueantes p/ implementação: (1) §10 "13 negativas" → 16 + 3a;
+  (2) negativa de `file_patch` em path denylistado explícita;
+  (3) R1 de implementação prova o sandbox escolhido (negativa 14
+  executada/linkável); (4) publicar hash-gênese do ledger já na
+  criação da sessão. **Não aprova** código, conexão do Gemini real,
+  cliente/segredo OAuth, ruleset, exposição de código nem merge.
+  Ordem (§9): fechar médias #712 → implementar atrás de flag
+  desligada, negativas verdes/linkáveis e R1 no head exato → gate
+  direto de Leandro (§9.4) nomeando OAuth, ruleset e exposição.
+  Sem palavra direta de Leandro: nada disso é feito.
+- **Estado das fases:** Gemini em expansão (Fatia A feita; desenho da
+  B aprovado com ressalvas, implementação não iniciada); ChatGPT/Claude/Atlas não iniciados, um por vez, só com
   ordem expressa de Leandro.
