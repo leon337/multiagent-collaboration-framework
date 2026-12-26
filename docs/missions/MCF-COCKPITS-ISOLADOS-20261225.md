@@ -187,3 +187,33 @@ Gemini propõe com justificativa entre fundação
 anotação/captura; Atlas aprova a escolha arquitetural antes dele
 codar. Instrução estruturada enviada ao painel via porta de
 manutenção nesta etapa.
+
+## Reconciliação 2026-12-26 — Fatia A mergeada, médias follow-up, Fatia B em desenho
+
+- **Fatia A (fundação) mergeada:** PR `leon337/mcf-cockpits#3`, head exato
+  `807df048a0c628b430df3cbd807469168ca8b6ba`, merge commit `0b1c041`
+  ("Merge Fatia A #702"). SemVer 0.4.0, contratos v1, pastas de missão
+  externas e observabilidade atômica. Emily aprovou com ressalvas nesse
+  head (issue #702, comentário 8088877399); smoke foundation 20/20
+  registrado (8088513702).
+- **Aceite:** Leandro aceitou diretamente o merge e as médias como
+  follow-up em 2026-12-26 06:22 e mandou parar o boletim de 5 minutos
+  (job removido). Representação não é aprovação de Leandro; o aceite
+  acima é palavra direta dele.
+- **Médias aceitas como follow-up rastreável** (decisão registrada na
+  issue #702, comentário 8089347675): (1) ancestral symlink sob
+  `profileDir`; (2) TOCTOU pathname-based; (3) `fsOps` sem
+  `realpathSync` fail-open; (4) redação de segredos por denylist.
+  **Sobem a pré-requisito bloqueante da Fatia B** (Emily, comentário
+  8089617762): fechadas em código + teste antes de conectar o Gemini
+  real, ou a Fatia B não conecta.
+- **Fatia B (conector de código do Gemini web):** desenho em
+  `leon337/mcf-cockpits` PR #4, branch `docs/702-fatia-b-desenho`,
+  `docs/FATIA-B-DESENHO.md` — threat model, ferramentas exatas sem
+  shell, schemas, worktree/realpath, OAuth/identidade, ledger,
+  kill/cota e testes negativos nomeados. Aguardando R1 da Emily do
+  desenho; sem código de conexão externa antes desse R1; nenhum
+  segredo OAuth sem gate direto de Leandro.
+- **Estado das fases:** Gemini em expansão (Fatias A feita, B em
+  desenho); ChatGPT/Claude/Atlas não iniciados, um por vez, só com
+  ordem expressa de Leandro.
