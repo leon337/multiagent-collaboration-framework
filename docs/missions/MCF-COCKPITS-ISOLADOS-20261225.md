@@ -107,3 +107,83 @@ Procedimento executável: skill `conectar-cockpit-agente-mcp`
 Estado: Gemini conectado e provado em `list_tabs`; PRs
 mcf-cockpits#1/#2 sem merge (gate R2 de Leandro), R1 do #2 pendente;
 ChatGPT/Claude/Atlas só após aceite do Gemini, um por vez.
+
+## Expansão da Fase Gemini — contrato (Leandro, 2026-12-26 02:16–02:22)
+
+Leandro corrigiu: a Fase Gemini **não está encerrada** no aceite do
+conector. Ele testou o Gemini operando (AI Studio com 1 aba,
+Passaporte) e pediu navegação + vídeo + prints virando tutorial
+YouTube. O Gemini sugeriu Playwright+ffmpeg **fora** do cockpit;
+decisão de Leandro: implementar **dentro** do cockpit. Autorização:
+"Podem começar. Mande ele acionar os subagentes dele pra essa tarefa".
+**ChatGPT não começar.**
+
+### Modelo de trabalho (corrigido por Leandro)
+
+Atlas estrutura, explica, autoriza e revisa. **O Gemini mesmo altera
+repositório e código, acionando os subagentes dele**, em branch
+própria, commits atômicos, PR e testes. Atlas não implementa no lugar
+dele, exceto skills, memória, contrato e revisão. Emily R1 no head
+exato; Leandro R2 em merge e release. Sem merge, release ou segredo
+pelo Gemini.
+
+### Escopo
+
+1. Skills `explicar-detalhadamente` (gatilho "me explique
+   detalhadamente") e `manutencao-cockpit-agente`, memória
+   persistente. **Feito por Atlas nesta etapa.**
+2. Vídeo/prints de navegação para tutorial dentro do cockpit:
+   captura nativa Electron primeiro; Playwright/Puppeteer avaliado
+   com prova, não assumido.
+3. Anotação/desenho/seleção de texto/captura de região levando
+   contexto direto ao Gemini operador (imagem, coordenadas, URL,
+   trecho de DOM), como na extensão.
+4. Otimização extrema de recursos com medição (RAM/PSS/CPU) e
+   orçamento de performance, sem perder funcionalidade.
+5. API/Bridge Google Drive e entrega de arquivo ao Gemini para
+   gerar conteúdo, escopo OAuth mínimo.
+6. Upload/download determinístico pelo main process: pasta da
+   missão, fila com estado, hash, confirmação; quebras previstas
+   tratadas.
+7. Design minimalista + painel de configurações + observabilidade
+   atômica (saúde, última ação, erro, fila, recursos, versão).
+8. Responsividade: redimensionar operador e Workspace com
+   persistência.
+9. Pastas de projeto/missão fora da pasta da aplicação; artefatos
+   por missão.
+10. Regressão automatizada, E2E e fault injection (forçar erro).
+11. Iframe dentro de iframe (caso Google Flow) implementado e
+    testado.
+12. Versionamento SemVer, tags, CHANGELOG, GitHub Releases;
+    contratos internos versionados com migração testada.
+13. Aplicação instalável e portável Linux (AppImage/deb) e Windows
+    (NSIS/portable); dados do usuário e missões fora da aplicação;
+    pipeline de release reproduzível com checksum.
+
+### Fora de escopo
+
+ChatGPT/Claude/Atlas Cockpit; publicação automática no YouTube;
+merge/release sem gate; senha/2FA por agente; segredo em
+chat/log/repositório.
+
+### Aceite mensurável
+
+Cada fatia: branch + PR com testes verdes (unitário/regressão/E2E),
+prova na tela de Leandro, medição de recursos quando aplicável,
+registro nesta issue com links e head exato. Release só com tag,
+artefatos Linux/Windows, checksum e rollback escritos.
+
+### Risco, gates e rollback
+
+R1 Emily por fatia relevante; R2 Leandro merge/release/instalação.
+Rollback: branch descartável antes do merge; após merge, revert do
+merge commit; release anterior permanece instalável. Dados de missão
+fora da aplicação não são tocados por rollback de código.
+
+### Primeira fatia
+
+Gemini propõe com justificativa entre fundação
+(versionamento/release/pastas de missão/observabilidade mínima) e
+anotação/captura; Atlas aprova a escolha arquitetural antes dele
+codar. Instrução estruturada enviada ao painel via porta de
+manutenção nesta etapa.
