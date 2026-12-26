@@ -3,6 +3,7 @@
 Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live, tags/releases e PRFs prevalecem para detalhes operacionais. Estados antigos como `BLOCKED`, `NOT_PUBLISHED` e `NOT_APPROVED` descrevem o momento histórico correspondente quando aparecem em artifacts anteriores.
 
 ## [Não lançado] — 2026-12-26
+- Missão #702, expansão da Fase Gemini contratada (2026-12-26): Gemini implementador com subagentes dele, Atlas estrutura/autoriza/revisa; vídeo tutorial e anotação dentro do cockpit, otimização medida, Drive, upload/download determinístico, observabilidade atômica, pastas de missão, regressão/fault injection, iframe aninhado, SemVer/release e aplicação instalável/portável Linux/Windows. ChatGPT não começar. Contrato na issue #702.
 - Missão #702, lições dos erros da noite registradas por ordem de Leandro (01:04) no snapshot `docs/missions/MCF-COCKPITS-ISOLADOS-20261225.md`: cockpit exige painel + Workspace visível provado na tela dele; extensão/serviço/Funnel/conector são por boot e por conta (verificar ao vivo, memória de outro boot é hipótese); MCP de agente web exige HTTP público autenticado (OAuth, ID+segredo preenchidos, senha do dono só Leandro, ponte Vercel, Funnel só porta 10000); porta de manutenção Atlas-only obrigatória; cadastro em aba normal, ferramentas em Permitir e prova final pelo próprio agente (Gemini listou as 4 abas do Workspace em 2026-12-26 01:03). Skill `conectar-cockpit-agente-mcp` criada com `mestre_sync: true`; merges seguem gate R2 de Leandro.
 
 ## [Não lançado] — 2026-12-25
