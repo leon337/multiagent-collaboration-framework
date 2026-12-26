@@ -157,3 +157,12 @@ Auditoria de 2026-12-18 reproduziu ao vivo o defeito central: marcador único en
 ## Regra de atualização
 
 Toda conclusão atualiza este snapshot, o CHANGELOG e a issue #629. Nada de estado só em conversa.
+
+## Atualização — fases 1–3 (registro do PR #631, integrado na sanitização Onda 4)
+
+- Revisor independente: revisão R1 das fases 2–3 realizada (autor ≠ validador); achados A1–A3/M1–M5/B1–B2 remediados na branch do cockpit PR #48.
+- Estado: **fases 1–3 implementadas em PRs sem merge** (aprovada por Leandro em 2026-12-17 21:46 -03; prova ao vivo pendente de restart coordenado do cockpit).
+- Fase 1 — protocolo + nomes: `docs/protocols/MCF-PROTOCOLO-SESSOES-PARALELAS-POR-MISSAO-AGENTE.md` (este PR).
+- Fase 2 — registro na bridge + dedupe: cockpit PR #48 (`feat/missao-629-sessoes-paralelas`, commit `ac8bca0`): módulo puro `mission-sessions`, store persistente, planner reusar/acordar/reabrir/criar, tetos/LRU/dwell/idle/slot, rotas `/v1/mission-sessions*`; revisão R1 remediada.
+- Fase 3 — flag de missão no envio: cockpit PR #48: `mcf-msg send/read/recovery --mission`, `sessions`, ambiguidade explícita sem flag, envelope com missão+origem; suíte do cockpit 284/284 (baseline 262).
+- Prova ao vivo (reuso/wake/RAM/conversa limpa): **gate pendente** — depende de restart coordenado do cockpit com a branch do PR #48 no `leo-N43SM`; nada foi reiniciado.
