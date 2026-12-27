@@ -1,6 +1,8 @@
 # Changelog
 
 Marcos materiais do **MCF — Multiagent Collaboration Framework**. GitHub live, tags/releases e PRFs prevalecem para detalhes operacionais. Estados antigos como `BLOCKED`, `NOT_PUBLISHED` e `NOT_APPROVED` descrevem o momento histórico correspondente quando aparecem em artifacts anteriores.
+## [Não lançado] — 2026-12-25
+- Missão #699 criada: Flow Lab MCF — exploração documentada das ferramentas do Google Flow em pt-BR (repositório próprio `leon337/flow-lab`, vídeos com apresentador reutilizável, estúdio local FFmpeg/Whisper/CDP, nossa versão do Character X-Ray reaproveitando o Dual Browser Cockpit); aprovada por Leandro em 2026-12-25 20:23 -03; Fase 0 (base) em execução com repo criado e primeiro documento (Character X-Ray, teste Dandara) no commit `e3258ee`; snapshot em `docs/missions/MCF-FLOW-LAB-20261225.md`; prova do estúdio e bloqueio de acesso ao computador novo registrados na issue.
 
 ## [Não lançado] — 2026-12-26
 - Missão #702, lições dos erros da noite registradas por ordem de Leandro (01:04) no snapshot `docs/missions/MCF-COCKPITS-ISOLADOS-20261225.md`: cockpit exige painel + Workspace visível provado na tela dele; extensão/serviço/Funnel/conector são por boot e por conta (verificar ao vivo, memória de outro boot é hipótese); MCP de agente web exige HTTP público autenticado (OAuth, ID+segredo preenchidos, senha do dono só Leandro, ponte Vercel, Funnel só porta 10000); porta de manutenção Atlas-only obrigatória; cadastro em aba normal, ferramentas em Permitir e prova final pelo próprio agente (Gemini listou as 4 abas do Workspace em 2026-12-26 01:03). Skill `conectar-cockpit-agente-mcp` criada com `mestre_sync: true`; merges seguem gate R2 de Leandro.
