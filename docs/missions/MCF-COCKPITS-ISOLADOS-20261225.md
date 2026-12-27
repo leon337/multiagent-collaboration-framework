@@ -5,8 +5,10 @@
 - **Decisão:** Leandro, 2026-12-25 23:21 — arquitetura confirmada; provar um
   por vez: **Gemini → ChatGPT → Claude → Atlas**; Atlas incluído na mesma
   tarefa, por último.
-- **Estado:** Fase 0 + MVP Gemini concluídos em Xvfb; revisão R1 pendente;
-  merge deste snapshot é gate R2.
+- **Estado (reconciliado 2026-12-27):** Fase Gemini em expansão, v0.5.6
+  deployada na mcf-gpu-x99 (main `79c3b98`); Fatia B implementada atrás de
+  flag desligada, fiação pendente autorizada dentro do desenho; gate só
+  §9.4 (OAuth/identidade/exposição) e merge deste snapshot (R2 Leandro).
 
 ## Objetivo
 
@@ -231,3 +233,50 @@ manutenção nesta etapa.
 - **Estado das fases:** Gemini em expansão (Fatia A feita; desenho da
   B aprovado com ressalvas, implementação não iniciada); ChatGPT/Claude/Atlas não iniciados, um por vez, só com
   ordem expressa de Leandro.
+
+
+## Reconciliação 2026-12-27 (sprint Flow Lab + Cockpit)
+
+- **Estado vivo 11:42 America/Recife, mcf-gpu-x99, sem restart:** serviço
+  `gemini-cockpit` enabled+active desde 03:49, NRestarts=0, health
+  watchdog timer enabled+active; repo `~/mcf-cockpits` na main
+  `79c3b981e46b7a82570088186c07181977f09035` (merge PR #10), árvore
+  limpa, versão **0.5.6**, main deployada = GitHub; health MCP
+  127.0.0.1:8846 ok; testes no head deployado **80/80**.
+- **Mergeados no mcf-cockpits:** #5 médias #712 (head `f46f560`), #6
+  Fatia B núcleo flag off + negativas (head `83ccaf7`, merge `54d4699`,
+  2026-12-27T05:39Z), #7 hardening Fatia B (head `b708306`, merge
+  `274cfc4`, 05:48Z), #8 navegação Workspace v0.5.2 (merge `dd7651a`),
+  #9 screenshot v0.5.4 (merge `d364bc4`), #10 screenshot
+  EmbeddedResource v0.5.6 (merge `79c3b98`). Reteste de navegação
+  Workspace 4/4 PASS na v0.5.6.
+- **PR #4 (desenho Fatia B, head `b2a08bf`) fechado como superado** em
+  2026-12-27, desenho implementado por #6/#7; evidência no comentário
+  8122957096 do PR; fechamento reversível.
+- **Achado — fiação pendente:** `src/core/code-connector.mjs` + testes
+  prontos e flag `MCF_CODE_CONNECTOR` desligada/ausente do ambiente,
+  mas o módulo não está ligado em `src/main/main.mjs` nem em
+  `src/core/tools.mjs`; ligar a flag hoje não expõe ferramenta nenhuma.
+  Falta instanciar atrás da flag, expor ferramentas no MCP com escopo
+  próprio, worktree/branch/ledger por sessão e provar com testes
+  negativos + R1 no head exato.
+- **Correção de rota (representação digital de Leandro, conexão nativa,
+  2026-12-27 11:44):** a fiação atrás da flag está dentro do desenho
+  aprovado — não é gate; gate é só o **§9.4** (OAuth/identidade
+  própria/exposição, com ruleset de branch). Instrução estruturada ao
+  Gemini pronta (branch própria, commits atômicos, PR, sem
+  merge/release/segredo, flag desligada, §9.4 fora); envio aguarda
+  composer do painel limpo — texto não salvo intocável, vigia watchdog
+  até 15:15 de 2026-12-27, sem restart.
+- **Desvio de processo registrado (#702, comentário 8122962852):**
+  pareceres R1 de #6/#7/#8 registrados na issue depois do merge;
+  #9/#10 sem parecer registrado. Causa: registro tratado como etapa
+  posterior e pacote enviado confundido com leitura/parecer. Regra
+  corretiva vigente: nenhum merge no mcf-cockpits sem parecer R1
+  citando head exato + sha256 do diff registrado na #702 **antes** do
+  merge; pacote enviado/`queued`/ack não é leitura nem aprovação.
+- **Gates restantes de Leandro:** §9.4 (OAuth/identidade/exposição/
+  ruleset), merge deste snapshot (#705) e merge R2 da fiação quando o
+  PR existir com R1 registrado antes. ChatGPT Cockpit não começa.
+  Restart do cockpit congelado enquanto houver estado não salvo no
+  painel do Gemini.
